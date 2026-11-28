@@ -683,6 +683,38 @@ function BotHeroHeldBonus($cardID, $playerID)
   return in_array("blasmophet_the_soul_harvester", $allies, true) ? 0.0 : BOT_SOUL_HARVESTER_VALUE;
 }
 
+const BOT_OPENING_GRAVEYARD_VALUE = 1.5;
+const BOT_OPENING_RESERVE_VALUE = 2.5;
+const BOT_CHARGE_SETUP_VALUE = 2.0;
+const BOT_BELLOW_ARSENAL_BONUS = 3.0;
+const BOT_GUARDIAN_ARSENAL_BONUS = 2.0;
+
+function BotIsOpeningTurnFor($playerID)
+{
+  global $currentTurn, $mainPlayer, $firstPlayer;
+  return intval($currentTurn) == 0 && intval($mainPlayer) == intval($playerID) && intval($firstPlayer) == intval($playerID);
+}
+
+function BotOpeningAttackValue($attack, $value, $playerID)
+{
+  if (!$attack["isAA"]) return 0.0;
+  if (HasDominate($attack["id"])) return $value;
+  if ($attack["cost"] >= 3 && BotHeroID($playerID) == "bravo_star_of_the_show" && SearchCurrentTurnEffects("bravo_star_of_the_show", $playerID)) return $value;
+  if (BotIsLeviaFamily($playerID) && $attack["power"] >= 6) return BOT_OPENING_GRAVEYARD_VALUE;
+  return 0.0;
+}
+
+function BotHeroArsenalBonus($cardID, $playerID)
+{
+  if ($cardID == "bloodrush_bellow_yellow" && BotIsLeviaFamily($playerID)) return BOT_BELLOW_ARSENAL_BONUS;
+  if (BotExperiment("gar1", $playerID) && ClassContains(BotHeroID($playerID), "GUARDIAN", $playerID)) {
+    $type = CardType($cardID);
+    if ($type == "DR") return BOT_GUARDIAN_ARSENAL_BONUS;
+    if ($type == "AA" && intval(PitchValue($cardID)) == 1) return BOT_GUARDIAN_ARSENAL_BONUS + 0.1 * intval(PowerValue($cardID, $playerID, "ARS", -1, false, false));
+  }
+  return 0.0;
+}
+
 function BotHeroCardDead($cardID, $playerID)
 {
   return $cardID == "celestial_cataclysm_yellow" && count(GetSoul($playerID)) < 3;

@@ -208,7 +208,45 @@ function BotArsenalUses($uses, $cardID)
 function BotArsenalCardValue($cardID, $playerID)
 {
   if (BotHeroCardDead($cardID, $playerID)) return -BOT_DRAW_VALUE;
-  return BotArsenalValue(BotArsenalUses(BotCardUses($cardID, $playerID), $cardID), BotDisruptionDiscount($playerID), BotDefenderProfile($playerID, true));
+  $uses = BotCardUses($cardID, $playerID);
+  if (BotExperiment("fix1", $playerID)) {
+    $uses = BotPatchedValueUses(BotHeroCardPatch($uses + [
+      "id" => $cardID, "zone" => "ARS", "inHand" => false, "held" => 0.0, "raw" => 0.0, "arsenal" => 0.0,
+      "isAA" => $uses["kind"] == "attack", "subtype" => strtolower(CardSubType($cardID)),
+    ], $playerID, BotNextTurnContext($playerID)));
+  }
+  return BotArsenalValue(BotArsenalUses($uses, $cardID), BotDisruptionDiscount($playerID), BotDefenderProfile($playerID, true))
+    + (BotExperiment("open1", $playerID) ? BotHeroArsenalBonus($cardID, $playerID) : 0.0);
+}
+
+function BotPatchedValueUses($item)
+{
+  if (($item["needFlags"] ?? 0) & BOT_FLAG_NEVER) {
+    $item["power"] = 0;
+    $item["pump"] = 0.0;
+    $item["pumpGoAgain"] = false;
+    $item["bonus"] = 0.0;
+    $item["onHit"] = 0.0;
+  }
+  return $item;
+}
+
+function BotExperiment($name, $playerID)
+{
+  global $botExperimentPlayer, $botExperiments, $gameName;
+  static $fromFile = null;
+  if (empty($botExperiments)) {
+    if ($fromFile === null) {
+      $fromFile = [[], 2];
+      $path = __DIR__ . "/../Games/" . strval($gameName ?? "") . "/botexp.txt";
+      if (strval($gameName ?? "") !== "" && is_file($path)) {
+        $parts = explode(" ", trim(strval(file_get_contents($path))));
+        $fromFile = [array_values(array_filter(explode(",", $parts[0] ?? ""))), intval($parts[1] ?? 2)];
+      }
+    }
+    return in_array($name, $fromFile[0], true) && intval($playerID) == $fromFile[1];
+  }
+  return in_array($name, $botExperiments, true) && intval($playerID) == intval($botExperimentPlayer ?? 2);
 }
 
 function BotOffensiveHandCards($playerID)
@@ -236,8 +274,7 @@ function BotSolverWeapons($playerID, $currentTurn)
     $cardID = $character[$i];
     if ($cardID === "" || CardType($cardID) != "W") continue;
     $status = intval($character[$i + 1] ?? 0);
-    if ($status == 0 || ($currentTurn && ($status != 2 || intval($character[$i + 5] ?? 0) < 1))) continue;
-    if (!BotWeaponSwingAllowed($cardID, $playerID)) continue;
+    if ($status == 0 || ($currentTurn && ($status != 2 || intval($character[$i + 5] ?? 0) < 1))) continue;    if (!BotWeaponSwingAllowed($cardID, $playerID)) continue;
     $power = BotWeaponSolverPower($cardID, $playerID, max(0, intval(PowerValue($cardID, $playerID, "CHAR", $i, false, false)) + intval($character[$i + 3] ?? 0)));
     if ($power == 0) continue;
     $weapon = BotHeroWeaponPatch([
@@ -291,7 +328,14 @@ function BotSolverContext($playerID, $ap, $resources, $currentTurn)
   $flagValues = BotHeroFlagValues($playerID);
   $gates = BotHeroGateCards($playerID);
   $briar = BotIsBriar($playerID);
+  global $mainPlayer;
+  $tax = BotExperiment("fix1", $playerID) && ($currentTurn || intval($mainPlayer) != intval($playerID)) ? SearchCount(SearchAurasForCard("frostbite", $playerID)) : 0;
+  $opening = $currentTurn && BotExperiment("open1", $playerID) && BotIsOpeningTurnFor($playerID);
+  $chargeBonus = BotExperiment("chg1", $playerID) && BotIsBoltyn($playerID) ? BOT_CHARGE_SETUP_VALUE : 0.0;
   return [
+    "opening" => $opening,
+    "chargeBonus" => $chargeBonus,
+    "tax" => $tax,
     "briar" => $briar,
     "gates" => $gates,
     "ap" => $ap,
@@ -304,7 +348,7 @@ function BotSolverContext($playerID, $ap, $resources, $currentTurn)
     "flagValues" => $flagValues,
     "key" => ($currentTurn ? "now" : "next") . ":$ap:$resources:" . implode(",", array_map(fn($weapon) => $weapon["id"] . $weapon["needFlags"], $weapons))
       . ":" . $profile["key"] . ":" . implode(",", array_column($abilities, "id")) . ":" . count($pending) . ":$flags:" . json_encode($flagValues)
-      . ":" . implode(",", array_column($gates, "id")) . ($briar ? ":briar" : ""),
+      . ":" . implode(",", array_column($gates, "id")) . ($briar ? ":briar" : "") . ($tax ? ":tax$tax" : "") . ($opening ? ":open" : "") . ($chargeBonus ? ":chg" : ""),
   ];
 }
 
@@ -380,19 +424,28 @@ function BotSolveHand($cards, $playerID, $context = null)
   $profile = $context["profile"];
   $items = [];
   $arsenalOpen = true;
+  $patchValues = BotExperiment("fix1", $playerID);
+  $arsenalBonus = BotExperiment("open1", $playerID);
+  $opening = !empty($context["opening"]);
+  $chargeBonus = $context["chargeBonus"] ?? 0.0;
   foreach ($cards as $card) {
     $uses = BotCardUses($card["id"], $playerID);
     if ($card["zone"] == "ARS") $arsenalOpen = false;
-    $items[] = BotHeroCardPatch($uses + [
+    $item = BotHeroCardPatch($uses + [
       "id" => $card["id"],
       "zone" => $card["zone"],
       "inHand" => $card["zone"] == "HAND",
-      "held" => max(0.0, BotStandaloneValue($uses, $futureProfile) - $average) + BotHeroHeldBonus($card["id"], $playerID),
-      "raw" => BotStandaloneValue($uses, $futureProfile),
-      "arsenal" => BotArsenalValue(BotArsenalUses($uses, $card["id"]), $discount, $futureProfile),
+      "held" => 0.0,
+      "raw" => 0.0,
+      "arsenal" => 0.0,
       "isAA" => $uses["kind"] == "attack",
       "subtype" => strtolower(CardSubType($card["id"])),
     ], $playerID, $context);
+    $valueUses = $patchValues ? BotPatchedValueUses($item) : $uses;
+    $item["raw"] = BotStandaloneValue($valueUses, $futureProfile);
+    $item["held"] = max(0.0, $item["raw"] - $average) + BotHeroHeldBonus($card["id"], $playerID);
+    $item["arsenal"] = BotArsenalValue(BotArsenalUses($valueUses, $card["id"]), $discount, $futureProfile) + ($arsenalBonus ? BotHeroArsenalBonus($card["id"], $playerID) : 0.0);
+    $items[] = $item;
   }
   foreach ($context["abilities"] as $ability) {
     $items[] = $ability;
@@ -423,16 +476,17 @@ function BotSolveHand($cards, $playerID, $context = null)
   };
   $weapons = $context["weapons"];
   $resources = $context["resources"];
+  $tax = $context["tax"] ?? 0;
   $count = count($items);
 
   $leftoverMemo = [];
-  $leftover = function ($mask, $weaponMask) use (&$leftoverMemo, $items, $weapons, $resources, $count, $arsenalOpen, $usedMask) {
+  $leftover = function ($mask, $weaponMask) use (&$leftoverMemo, $items, $weapons, $resources, $count, $arsenalOpen, $usedMask, $tax, $opening) {
     $key = $mask . ":" . $weaponMask;
     if (isset($leftoverMemo[$key])) return $leftoverMemo[$key];
     $cost = 0;
     foreach ($items as $index => $item) if ($mask & (1 << $index)) $cost += $item["cost"];
     foreach ($weapons as $index => $weapon) if ($weaponMask & (1 << $index)) $cost += $weapon["cost"];
-    $need = max(0, $cost - $resources);
+    $need = max(0, $cost + ($mask || $weaponMask ? $tax : 0) - $resources);
     $mask = $usedMask($mask);
     $best = [0 => [0.0, 0]];
     for ($s = 1; $s <= $need; ++$s) $best[$s] = [INF, 0];
@@ -449,6 +503,7 @@ function BotSolveHand($cards, $playerID, $context = null)
     $pitched = $best[$need][1];
     $value = 0.0;
     $arsenalGain = 0.0;
+    $reserve = 0.0;
     $slotOpen = $arsenalOpen;
     foreach ($items as $index => $item) {
       if ($item["zone"] == "ARS" && ($mask & (1 << $index))) $slotOpen = true;
@@ -463,8 +518,9 @@ function BotSolveHand($cards, $playerID, $context = null)
       }
       $value += $item["held"];
       if ($slotOpen) $arsenalGain = max($arsenalGain, $item["arsenal"] - $item["held"]);
+      if ($slotOpen && $opening) $reserve = BOT_OPENING_RESERVE_VALUE;
     }
-    return $leftoverMemo[$key] = $value + $arsenalGain;
+    return $leftoverMemo[$key] = $value + $arsenalGain + $reserve;
   };
 
   $pitchAvailable = function ($mask) use ($items, $usedMask) {
@@ -475,8 +531,8 @@ function BotSolveHand($cards, $playerID, $context = null)
     }
     return $total;
   };
-  $costOf = function ($mask, $weaponMask) use ($items, $weapons) {
-    $cost = 0;
+  $costOf = function ($mask, $weaponMask) use ($items, $weapons, $tax) {
+    $cost = $mask || $weaponMask ? $tax : 0;
     foreach ($items as $index => $item) if ($mask & (1 << $index)) $cost += $item["cost"];
     foreach ($weapons as $index => $weapon) if ($weaponMask & (1 << $index)) $cost += $weapon["cost"];
     return $cost;
@@ -502,7 +558,7 @@ function BotSolveHand($cards, $playerID, $context = null)
   $memo = [];
   $roots = [];
   $search = function ($mask, $weaponMask, $ap, $chain, $pending, $flags, $depth)
-    use (&$search, &$memo, &$roots, $items, $weapons, $resources, $count, $leftover, $pitchAvailable, $costOf, $profile, $flagsMet, $flagValues, $usedMask, $actionPending, $keyMask) {
+    use (&$search, &$memo, &$roots, $items, $weapons, $resources, $count, $leftover, $pitchAvailable, $costOf, $profile, $flagsMet, $flagValues, $usedMask, $actionPending, $keyMask, $opening, $chargeBonus, $playerID) {
     $key = "$mask:$weaponMask:$ap:" . ($flags & $keyMask) . ":" . ($chain === null ? "-" : $chain["key"] . ($chain["ga"] ? "g" : "")) . ":" . implode(",", array_map(fn($p) => $p["key"], $pending));
     if ($depth > 0 && isset($memo[$key])) return $memo[$key];
     $stop = $leftover($mask, $weaponMask);
@@ -527,7 +583,7 @@ function BotSolveHand($cards, $playerID, $context = null)
       if ($total > $best[0]) $best = [$total, $damage + $result[1], $result[2]];
     };
 
-    $attack = function ($attackInfo, $moveKey, $nextMask, $nextWeaponMask, $extraFlags = 0) use ($ap, $pending, $flags, $consider, $profile, $flagsMet) {
+    $attack = function ($attackInfo, $moveKey, $nextMask, $nextWeaponMask, $extraFlags = 0) use ($ap, $pending, $flags, $consider, $profile, $flagsMet, $opening, $chargeBonus, $playerID) {
       $flagsNow = $flags | $extraFlags;
       $power = $attackInfo["power"] + (!empty($attackInfo["brute"]) && ($flags & BOT_FLAG_BLOODRUSH) ? 2 : 0) + BotConditionalPower($attackInfo, $flagsNow);
       $goAgain = $attackInfo["goAgain"] || ($attackInfo["goAgainFlags"] > 0 && $flagsMet($flagsNow, $attackInfo["goAgainFlags"])) || BotConditionalGoAgain($attackInfo, $flagsNow);
@@ -543,6 +599,8 @@ function BotSolveHand($cards, $playerID, $context = null)
       if ($goAgain && !empty($attackInfo["cond"]["gap"])) $power += $attackInfo["cond"]["gap"];
       $onHit = $attackInfo["onHit"];
       $value = $power + ($onHit > 0 ? $onHit * BotHitChance($power, $onHit, $profile) : 0.0) - ($attackInfo["selfCost"] ?? 0) + ($attackInfo["cond"]["atk"] ?? 0);
+      if ($opening) $value = BotOpeningAttackValue($attackInfo, $value, $playerID);
+      if ($extraFlags & BOT_FLAG_CHARGED) $value += $chargeBonus;
       $chain = $attackInfo + ["ga" => $goAgain, "pumped" => $power > $attackInfo["power"] || !empty($attackInfo["chargedPower"]) || !empty($attackInfo["pumpedBase"])];
       $nextFlags = BotAttackedFlags($flagsNow | $attackInfo["setFlags"], $attackInfo) | (!empty($attackInfo["cond"]["atk"]) ? BOT_FLAG_DAMAGE_DEALT : 0);
       $chance = null;
@@ -616,7 +674,7 @@ function BotSolveHand($cards, $playerID, $context = null)
         $applies = $isPump && BotPumpApplies($item["pumpTarget"], $chain);
         $veinLink = !empty($item["draconic"]) && $chain["draconicGoAgain"] && !$chain["ga"];
         if (!$applies && !$veinLink) continue;
-        $gain = ($applies ? $item["pump"] : 0.0) + ($veinLink ? 1.0 : 0.0) + ($item["bonus"] ?? 0.0);
+        $gain = ($opening ? 0.0 : ($applies ? $item["pump"] : 0.0) + ($veinLink ? 1.0 : 0.0)) + ($item["bonus"] ?? 0.0);
         $nextAp = $ap;
         $nextChain = $chain;
         if ($applies && $item["pump"] > 0) $nextChain["pumped"] = true;

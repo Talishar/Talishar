@@ -110,7 +110,7 @@ function EncounterAI()
           $currentPlayerIsAI = IsPlayerAI($currentPlayer);
           continue;
         }
-        if (BotShouldPreserveOpeningHandForPlayer($currentPlayer)) {
+        if (BotShouldPreserveOpeningHandForPlayer($currentPlayer) && !BotExperiment("open1", $currentPlayer)) {
           PassInput();
           ProcessMacros();
           $currentPlayerIsAI = IsPlayerAI($currentPlayer);

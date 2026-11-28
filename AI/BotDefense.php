@@ -690,7 +690,11 @@ function BotBestReactionPlan($player)
     $package = ["cards" => [], "amount" => 0, "consumed" => []];
     foreach ($pitch as $index) $package["consumed"]["HAND:" . $index] = true;
     $plan = BotScoreDefensePlan($player, $ctx, $set, $package);
-    if (empty($plan["lethal"]) && count($set) > 0 && !BotReactionStopsEnough($set, $ctx["incoming"])) continue;
+    $stopsOnHit = BotExperiment("dr1", $player) && !empty($plan["stopsHit"]) && $ctx["onHit"]["value"] > 0 && in_array("ARS", array_column($set, "zone"), true);
+    if (empty($plan["lethal"]) && count($set) > 0 && !$stopsOnHit && !BotReactionStopsEnough($set, $ctx["incoming"])) continue;
+    if ($stopsOnHit) {
+      foreach ($set as $card) if ($card["zone"] == "ARS") $plan["score"] += max(0.0, BotArsenalCardValue($card["id"], $player));
+    }
     if ($best === null || $plan["score"] > $best["score"] + 1e-9) $best = $plan;
   }
   return $best;

@@ -387,6 +387,12 @@ function BotActionPriority($cardID, $heroID, $playerID, $zone = "Hand")
   global $currentTurn;
   $heroPriority = BotHeroCardPriority($cardID, $playerID);
   if ($heroPriority !== null) return $heroPriority;
+  if (BotExperiment("open2", $playerID) && BotIsOpeningTurnFor($playerID)) {
+    $solverPriority = BotSolverActionPriority($cardID, $playerID, $zone);
+    if ($solverPriority !== null) return max(0.0, $solverPriority);
+    if ($zone != "Hand" && $zone != "Arsenal") return 0.0;
+    if (in_array(CardType($cardID), ["AA", "W", "E"], true)) return 0.0;
+  }
   if ($zone == "Character") {
     $enablerPriority = BotCharacterEnablerPriority($cardID, $heroID, $playerID);
     if ($enablerPriority !== null) return $enablerPriority;
@@ -957,7 +963,8 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
 
   $helpText = strtolower(str_replace("_", " ", strval(GetDQHelpText())));
   $charging = str_contains($helpText, "to charge");
-  if ($charging && str_starts_with($phase, "MAY") && BotSkipExtraCharge($playerID)) return "PASS";
+  $alwaysCharge = $charging && BotIsBoltyn($playerID) && BotExperiment("chg1", $playerID);
+  if ($charging && !$alwaysCharge && str_starts_with($phase, "MAY") && BotSkipExtraCharge($playerID)) return "PASS";
   if (str_contains($helpText, "target for the attack")) {
     $bestTarget = 0;
     $bestTargetScore = -INF;
@@ -992,6 +999,7 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
       $spendingChoice = preg_match("/discard|bottom|banish|charge|sink|remove/", $context . " " . $helpText) == 1;
       $score = $spendingChoice ? -$roles["retainValue"] : $roles["playValue"];
       if ($charging && intval(PitchValue($cardID)) == 2) $score += BotIsBoltyn($playerID) ? 5.0 : 0.01;
+      if ($alwaysCharge) $score += 50.0;
       if (str_contains($helpText, "banish") && BotLeviaSuppressionNeeded($playerID) && intval(PowerValue($cardID, $playerID, "GY")) >= 6) $score += 100;
       if (str_starts_with(strval($option), "MYBANISH") && $cardID === BotGateIntent()) $score += 1000;
     } else if ($normalizedOption == "pass" || $normalizedOption == "no") {
