@@ -27,23 +27,20 @@ if (!$source || !$target) {
   exit();
 }
 
-if (!preg_match('/^\d{1,12}-\d{1,2}$/', strval($source))) {
-  http_response_code(400);
-  echo json_encode(['error' => 'Bug report IDs look like 1234-0']);
-  exit();
-}
+// Validate that the bug report exists on the remote server
+$test_url = "https://api.talishar.net/game/BugReports/{$source}/gamestate.txt";
+$ch = curl_init();
+curl_setopt($ch, CURLOPT_URL, $test_url);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+curl_setopt($ch, CURLOPT_NOBODY, 1);
+curl_exec($ch);
+$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
 
-if (!IsGameNameValid($target) || !is_file("./Games/{$target}/gamestate.txt")) {
-  http_response_code(400);
-  echo json_encode(['error' => "Game {$target} does not exist locally"]);
-  exit();
-}
-
-// Bug reports are no longer reachable over HTTP; copy the report folder from
-// production into the local BugReports/ folder first.
-if (!is_file(BugReportFilePath($source, "gamestate.txt"))) {
+if ($http_code != 200) {
   http_response_code(404);
-  echo json_encode(['error' => "Bug report {$source} is not in the local BugReports folder. Copy BugReports/{$source}/ from the production server first."]);
+  echo json_encode(['error' => "Bug report {$source} does not exist"]);
   exit();
 }
 
@@ -70,14 +67,9 @@ GamestateUpdated($target);
 
 echo json_encode(['success' => true]);
 
-function BugReportFilePath($source, $file)
-{
-  return "./BugReports/{$source}/{$file}";
-}
-
 function SaveFile($source, $target, $file)
 {
-  $source_path = BugReportFilePath($source, $file);
+  $source_path = "https://api.talishar.net/game/BugReports/{$source}/{$file}";
   $target_path = "./Games/{$target}/{$file}";
   $target_realpath = "./$target_path";
   $gs_path = "./Games/{$target}/gamestate.txt";
@@ -89,11 +81,15 @@ function SaveFile($source, $target, $file)
     exit();
   }
 
-  $source_file_contents = is_file($source_path) ? file_get_contents($source_path) : false;
-  if ($source_file_contents === false) {
-    fclose($gs_file);
-    return;
+  //Try using cURL instead of ssh
+  $ch = curl_init();
+  curl_setopt($ch, CURLOPT_URL, $source_path); // Set the URL
+  curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1); // Return the response as a string
+  $source_file_contents = curl_exec($ch);
+  if (curl_errno($ch)) {
+      echo 'cURL error: ' . curl_error($ch);
   }
+  curl_close($ch);
 
   $gs_file_contents = stream_get_contents($gs_file);
 
