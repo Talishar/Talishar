@@ -962,6 +962,17 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
   }
 
   $helpText = strtolower(str_replace("_", " ", strval(GetDQHelpText())));
+  $visage = str_contains($context, "imposing visage");
+  if ($phase == "DYNPITCH" && ($visage || ($options[0] ?? "") === "3" && end($options) === "15")) {
+    $total = 3 + BotNumericCost(CardCost(BOT_VISAGE_TARGET, "DECK"));
+    $resources = &GetResources($playerID);
+    $budget = intval($resources[0] ?? 0);
+    foreach (GetHand($playerID) as $cardID) $budget += intval(PitchValue($cardID));
+    return BotVisageTargetInDeck($playerID) && $budget >= $total && in_array(strval($total), $options, true) ? strval($total) : $options[0];
+  }
+  if ($visage && str_ends_with($phase, "CHOOSEDECK")) {
+    foreach ($options as $option) if (BotCardFromDecisionOption($phase, $option, $playerID) === BOT_VISAGE_TARGET) return $option;
+  }
   $charging = str_contains($helpText, "to charge");
   $alwaysCharge = $charging && BotIsBoltyn($playerID) && BotExperiment("chg1", $playerID);
   if ($charging && !$alwaysCharge && str_starts_with($phase, "MAY") && BotSkipExtraCharge($playerID)) return "PASS";
@@ -999,6 +1010,7 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
       $spendingChoice = preg_match("/discard|bottom|banish|charge|sink|remove/", $context . " " . $helpText) == 1;
       $score = $spendingChoice ? -$roles["retainValue"] : $roles["playValue"];
       if ($charging && intval(PitchValue($cardID)) == 2) $score += BotIsBoltyn($playerID) ? 5.0 : 0.01;
+      if ($charging && (BotCardUses($cardID, $playerID)["needFlags"] & BOT_FLAG_CHARGED)) $score -= 20.0;
       if ($alwaysCharge) $score += 50.0;
       if (str_contains($helpText, "banish") && BotLeviaSuppressionNeeded($playerID) && intval(PowerValue($cardID, $playerID, "GY")) >= 6) $score += 100;
       if (str_starts_with(strval($option), "MYBANISH") && $cardID === BotGateIntent()) $score += 1000;
@@ -1013,6 +1025,10 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
       $bestScore = $score;
       $bestIndex = $index;
     }
+  }
+  if ($charging && str_starts_with($phase, "MAY") && BotIsBoltyn($playerID)) {
+    $bestCard = BotCardFromDecisionOption($phase, $options[$bestIndex], $playerID);
+    if ($bestCard !== null && (BotCardUses($bestCard, $playerID)["needFlags"] & BOT_FLAG_CHARGED)) return "PASS";
   }
   return $options[$bestIndex];
 }

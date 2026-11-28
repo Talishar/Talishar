@@ -418,7 +418,7 @@ function BotContinuationResponse($player, $consumed, $representative, $weight = 
   $candidates = [];
   $hand = &GetHand($player);
   foreach ($hand as $index => $cardID) {
-    if ($cardID === "" || isset($consumed["HAND:" . $index]) || CardType($cardID) == "DR") continue;
+    if ($cardID === "" || isset($consumed["HAND:" . $index]) || CardType($cardID) == "DR" || BotHeroBlockReserved($cardID, $player)) continue;
     $defense = max(0, intval(BlockValue($cardID, $player, "HAND", false)));
     if ($defense > 0) $candidates[] = ["key" => "HAND:" . $index, "defense" => $defense, "opportunity" => BotCardOpportunityValue($cardID, $player) * 0.1];
   }
@@ -460,7 +460,7 @@ function BotHasSpareHandBlocker($player, $ctx, $consumed)
   $spares = [];
   $restriction = "";
   foreach ($hand as $index => $cardID) {
-    if ($cardID === "" || isset($consumed["HAND:" . $index]) || CardType($cardID) == "DR") continue;
+    if ($cardID === "" || isset($consumed["HAND:" . $index]) || CardType($cardID) == "DR" || BotHeroBlockReserved($cardID, $player)) continue;
     if (intval(BlockValue($cardID, $player, "HAND", false)) <= 0) continue;
     if (!IsPlayable($cardID, "B", "HAND", $index, $restriction, $player)) continue;
     $spares[] = "HAND:" . $index;
@@ -534,6 +534,7 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
   $forbid = ["score" => -1000000.0, "set" => $set, "package" => $package];
 
   if (!$lethal) {
+    foreach ($handBlockers as $card) if ($card["zone"] == "HAND" && BotHeroBlockReserved($card["id"], $player)) return $forbid;
     foreach ($equipment as $card) {
       $cardID = $card["id"];
       if ($cardID == "fyendals_spring_tunic") {
@@ -746,6 +747,20 @@ function BotChooseArcaneBarrier($player, $options)
     }
   }
   return $best === null ? ($options[0] ?? "0") : $best[2];
+}
+
+function BotBlizzardNode($player)
+{
+  global $mainPlayer, $turn;
+  if (intval($mainPlayer) == intval($player) || SearchCurrentTurnEffects("blizzard_blue", $mainPlayer)) return null;
+  if (!DoesAttackHaveGoAgain() || count(GetHand($mainPlayer)) == 0) return null;
+  $resources = &GetResources($mainPlayer);
+  if (intval($resources[0] ?? 0) >= 2) return null;
+  $restriction = "";
+  foreach (GetHand($player) as $index => $cardID) {
+    if ($cardID == "blizzard_blue" && IsPlayable($cardID, $turn[0], "HAND", $index, $restriction, $player)) return [$cardID, "Hand", $index, 1];
+  }
+  return null;
 }
 
 function BotSurvivalRisk($lifeAfter)

@@ -73,7 +73,7 @@ function BotCardFactOverrides()
     "beaming_bravado_red" => ["ycp" => 1], "beaming_bravado_yellow" => ["ycp" => 1], "beaming_bravado_blue" => ["ycp" => 1],
     "duty_bound_blitz_red" => ["nf" => BOT_FLAG_YELLOW_SOUL], "duty_bound_blitz_yellow" => ["nf" => BOT_FLAG_YELLOW_SOUL], "duty_bound_blitz_blue" => ["nf" => BOT_FLAG_YELLOW_SOUL],
     "courageous_steelhand_red" => ["nf" => BOT_FLAG_CHARGED], "courageous_steelhand_yellow" => ["nf" => BOT_FLAG_CHARGED], "courageous_steelhand_blue" => ["nf" => BOT_FLAG_CHARGED],
-    "lumina_ascension_yellow" => ["p" => 1, "pt" => "w", "sf" => BOT_FLAG_LUMINA],
+    "lumina_ascension_yellow" => ["p" => 0, "bv" => 0.05, "sf" => BOT_FLAG_LUMINA, "nf" => BOT_FLAG_CHARGED],
     "blessing_of_suraya_yellow" => ["bv" => 1.5], "blessing_of_bellona_yellow" => ["bv" => 1.5],
     "beacon_of_victory_yellow" => ["p" => 1, "pt" => "any", "nf" => BOT_FLAG_SOUL],
     "rites_of_nightfall_blue" => ["bv" => 2.0],
@@ -85,6 +85,10 @@ function BotCardFactOverrides()
     "ancestral_empowerment_red" => ["bv" => BOT_DRAW_VALUE],
     "provoke_blue" => ["pt" => "w", "bv" => 2.0],
     "throw_dagger_blue" => ["bv" => 1.0],
+    "crumble_to_eternity_blue" => ["bv" => 2.0],
+    "winters_bite_red" => ["bv" => 1.5], "winters_bite_yellow" => ["bv" => 1.5], "winters_bite_blue" => ["bv" => 1.5],
+    "channel_lake_frigid_blue" => ["bv" => 2.0],
+    "goremass_summoning_blue" => ["bv" => 4.0, "nf" => BOT_FLAG_BLOOD_DEBT_SUPPRESSED],
     "relentless_pursuit_blue" => ["bv" => 1.5],
   ];
   return $overrides;
@@ -182,7 +186,18 @@ function BotConditionalPower($attack, $flags)
   if (isset($cond["combo"]) && ($flags & $cond["combo"])) $bonus += $cond["cp"] ?? 0;
   if (isset($cond["lgp"]) && ($flags & BOT_FLAG_LIGHTNING_PLAYED)) $bonus += $cond["lgp"];
   if (isset($cond["dgp"]) && ($flags & BOT_FLAG_DAGGER_HIT)) $bonus += $cond["dgp"];
+  if (BotLuminaWeapon($attack, $flags)) $bonus += 1;
   return $bonus;
+}
+
+function BotLuminaWeapon($attack, $flags)
+{
+  return ($flags & BOT_FLAG_LUMINA) && empty($attack["isAA"]) && CardType($attack["id"] ?? "") == "W";
+}
+
+function BotConditionalOnHit($attack, $flags)
+{
+  return BotLuminaWeapon($attack, $flags) ? BotOnHitFactValue(BotCardFacts("lumina_ascension_yellow")["goh"] ?? null) : 0.0;
 }
 
 function BotConditionalGoAgain($attack, $flags)
@@ -362,6 +377,12 @@ function BotHeroCardPatch($item, $playerID, $context)
   if (BotIsLookTuff($item["id"])) $item["cost"] += 1;
   if ($item["kind"] == "attack" && BotKayoHandPowerBonus($playerID)) $item["power"] = max(0, $item["power"] - 1);
   if ($item["id"] == "hunt_to_the_ends_of_rathe_red" && CheckMarked(3 - $playerID)) $item["power"] += 2;
+  if (BotIsEarthBanishPayoff($item["id"]) && BotEarthBanishReady($playerID)) $item["power"] += 4;
+  if ($item["id"] == "overcrowded_blue") $item["power"] += BotAuraTokenNames();
+  if ($item["id"] == "imposing_visage_blue" && BotVisageTargetInDeck($playerID)) {
+    $item["cost"] += BotNumericCost(CardCost(BOT_VISAGE_TARGET, "DECK"));
+    $item["bonus"] = floatval(BotCardFacts(BOT_VISAGE_TARGET)["bv"] ?? 0);
+  }
   if (str_starts_with($item["id"], "wild_ride_") || str_starts_with($item["id"], "bare_fangs_")) {
     $chance = BotDiscardSixChance($item["id"], $playerID);
     if (str_starts_with($item["id"], "wild_ride_")) $item["cond"]["gop"] = $chance;
@@ -523,7 +544,7 @@ function BotHeroOwnSolverSources($playerID, $currentTurn)
   $heroID = BotHeroID($playerID);
   if (BotHeroAbilityUses($heroID) === null) return [];
   $character = &GetPlayerCharacter($playerID);
-  if ($heroID == "ser_boltyn_breaker_of_dawn") return intval($character[1] ?? 0) == 2 ? [["id" => $heroID, "zone" => "CHAR", "index" => 0]] : [];
+  if ($heroID == "ser_boltyn_breaker_of_dawn") return intval($character[1] ?? 0) == 2 ? array_fill(0, min(3, count(GetSoul($playerID)) + 1), ["id" => $heroID, "zone" => "CHAR", "index" => 0]) : [];
   if ($currentTurn && (intval($character[1] ?? 0) != 2 || !IsPlayable($heroID, $turn[0], "CHAR", 0))) return [];
   if ($heroID == "hala_bladesaint_of_the_vow" && FindCharacterIndex($playerID, "zenith_blade") == -1) return [];
   if ($heroID == "aurora_legacy_of_tempest" && SearchAurasForCard("lightning_flow", $playerID) === "") return [];
@@ -688,6 +709,8 @@ const BOT_OPENING_RESERVE_VALUE = 2.5;
 const BOT_CHARGE_SETUP_VALUE = 2.0;
 const BOT_BELLOW_ARSENAL_BONUS = 3.0;
 const BOT_GUARDIAN_ARSENAL_BONUS = 2.0;
+const BOT_LUMINA_ARSENAL_BONUS = 10.0;
+const BOT_VISAGE_TARGET = "channel_lake_frigid_blue";
 
 function BotIsOpeningTurnFor($playerID)
 {
@@ -713,6 +736,49 @@ function BotHeroArsenalBonus($cardID, $playerID)
     if ($type == "AA" && intval(PitchValue($cardID)) == 1) return BOT_GUARDIAN_ARSENAL_BONUS + 0.1 * intval(PowerValue($cardID, $playerID, "ARS", -1, false, false));
   }
   return 0.0;
+}
+
+function BotIsEarthBanishPayoff($cardID)
+{
+  return $cardID == "felling_of_the_crown_red" || $cardID == "plow_under_yellow" || str_starts_with($cardID, "strength_of_four_seasons_");
+}
+
+function BotEarthBanishReady($playerID)
+{
+  $banished = SearchCount(SearchMultiZone($playerID, "MYBANISH:talent=EARTH"));
+  if ($banished >= 4) return true;
+  if ($banished < 2) return false;
+  $earth = SearchCount(SearchMultiZone($playerID, "MYDISCARD:talent=EARTH"));
+  $actions = SearchCount(SearchMultiZone($playerID, "MYDISCARD:type=A&MYDISCARD:type=AA"));
+  return $earth >= 2 && $actions >= 3;
+}
+
+function BotVisageTargetInDeck($playerID)
+{
+  return in_array(BOT_VISAGE_TARGET, GetDeck($playerID), true);
+}
+
+function BotAuraTokenNames()
+{
+  $names = [];
+  $pieces = AuraPieces();
+  for ($player = 1; $player <= 2; ++$player) {
+    $auras = GetAuras($player);
+    for ($i = 0, $count = count($auras); $i < $count; $i += $pieces) {
+      if (TypeContains($auras[$i], "T") || ($auras[$i + 4] ?? 0) == 1) $names[NameOverride($auras[$i], $player)] = true;
+    }
+  }
+  return count($names);
+}
+
+function BotHeroArsenalPin($cardID, $playerID)
+{
+  return $cardID == "lumina_ascension_yellow" && BotIsBoltyn($playerID) ? BOT_LUMINA_ARSENAL_BONUS : 0.0;
+}
+
+function BotHeroBlockReserved($cardID, $playerID)
+{
+  return $cardID == "lumina_ascension_yellow" && BotIsBoltyn($playerID) && count(GetHand($playerID)) > 1;
 }
 
 function BotHeroCardDead($cardID, $playerID)
