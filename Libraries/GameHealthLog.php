@@ -11,7 +11,7 @@ function GameHealthFixKind($mode)
 {
   static $kinds = [
     10002 => "ap", 10004 => "ap",
-    10005 => "life", 10006 => "life", 10007 => "life", 10008 => "life",
+    10005 => "life", 10006 => "life", 10008 => "life",
     10009 => "draws", 10010 => "draws",
     10011 => "cards",
     10012 => "resources", 10013 => "resources", 10014 => "resources", 10015 => "resources",
@@ -27,6 +27,19 @@ function IsGameHealthLoggedMode($mode)
   return GameHealthFixKind($mode) !== null;
 }
 
+function IsGameHealthBotGame()
+{
+  return IsPlayerAI(1) || IsPlayerAI(2);
+}
+
+function IsGameHealthNoOpFix($player, $mode)
+{
+  global $actionPoints;
+  if ($mode == 10004) return (int)$actionPoints <= 0;
+  if ($mode == 10016 || $mode == 10017) return ArsenalEmpty($mode == 10016 ? $player : OtherPlayer($player));
+  return false;
+}
+
 function IsGameHealthPromptPhase($phase)
 {
   static $skip = [
@@ -34,6 +47,15 @@ function IsGameHealthPromptPhase($phase)
     "PDECK" => true, "ENDPHASE" => true, "STARTTURN" => true, "OVER" => true, "CHOOSEFIRSTPLAYER" => true
   ];
   return $phase !== "" && !isset($skip[$phase]);
+}
+
+function IsGameHealthTurnAction($mode)
+{
+  static $turnActions = [
+    3 => true, 5 => true, 10 => true, 14 => true, 15 => true, 21 => true, 22 => true, 24 => true, 25 => true,
+    27 => true, 34 => true, 35 => true, 36 => true, 37 => true, 38 => true, 39 => true, 100 => true, 101 => true
+  ];
+  return isset($turnActions[(int)$mode]);
 }
 
 function GameHealthTriggerSetContext($parameter)
@@ -72,7 +94,8 @@ function WriteGameHealthLine($player, $mode, $context)
 
   $phase = substr((string)($turn[0] ?? ""), 0, 48);
   $context = substr(str_replace(["\t", "\r", "\n"], " ", $context), 0, 96);
-  $line = (int)(microtime(true) * 1000) . "\t$player\t$mode\t$phase\t$context\t" . trim((string)($lastPlayed[0] ?? "")) . "\n";
+  $cardID = IsGameHealthBotGame() ? "" : trim((string)($lastPlayed[0] ?? ""));
+  $line = (int)(microtime(true) * 1000) . "\t$player\t$mode\t$phase\t$context\t$cardID\n";
   @file_put_contents(__DIR__ . "/../Games/$gameName/" . GAME_HEALTH_LOG_FILE, $line, FILE_APPEND);
 }
 
@@ -81,8 +104,10 @@ function LogGameHealthInput($player, $mode, $buttonInput = "")
   global $turn;
   $mode = (int)$mode;
   if (!IsGameHealthLoggedMode($mode)) return;
+  if ($mode >= 10000 && (IsGameHealthBotGame() || IsGameHealthNoOpFix($player, $mode))) return;
 
   $phase = (string)($turn[0] ?? "");
+  if ($mode < 10000 && IsGameHealthTurnAction($mode) && IsGameHealthPromptPhase($phase)) return;
   $context = "-";
   if ($mode == 27) $context = (string)$buttonInput ?: "-";
   else if ($mode < 10000 && IsGameHealthPromptPhase($phase)) $context = GameHealthPromptContext($phase);
@@ -120,6 +145,7 @@ function SummarizeGameHealthLog($lines)
       if (!isset($cards[$lastPlayed])) $cards[$lastPlayed] = ["fixed" => 0] + array_fill_keys(GAME_HEALTH_FIX_KINDS, 0);
     }
 
+    if ($mode < 10000 && IsGameHealthTurnAction($mode) && IsGameHealthPromptPhase($phase)) continue;
     if ($mode < 10000) {
       $key = null;
       if (IsGameHealthPromptPhase($phase)) {
@@ -151,7 +177,7 @@ function SummarizeGameHealthLog($lines)
       $kind = GameHealthFixKind($mode);
       if ($kind === null) continue;
       foreach (array_unique($recentCards) as $cardID) {
-        ++$cards[$cardID][$kind];
+        $cards[$cardID][$kind] = 1;
         $cards[$cardID]["fixed"] = 1;
       }
     }
@@ -236,6 +262,28 @@ function RecordGameHealth($conn, $misclicks, $cards)
   }
 }
 
+function GameHealthFlushConnection()
+{
+  static $conn = null;
+  if ($conn !== null) return $conn;
+  include_once __DIR__ . "/../includes/dbh.inc.php";
+  $conn = GetDBConnection(DBL_FLUSH_GAME_HEALTH_LOG) ?: false;
+  if ($conn) {
+    try {
+      mysqli_query($conn, "SET SESSION innodb_lock_wait_timeout = 3");
+    } catch (Throwable $e) {
+      error_log("FlushGameHealthLog lock timeout failed: " . $e->getMessage());
+    }
+    register_shutdown_function(function () use ($conn) {
+      try {
+        mysqli_close($conn);
+      } catch (Throwable $e) {
+      }
+    });
+  }
+  return $conn;
+}
+
 function FlushGameHealthLog($gameName)
 {
   $path = __DIR__ . "/../Games/$gameName/" . GAME_HEALTH_LOG_FILE;
@@ -247,16 +295,13 @@ function FlushGameHealthLog($gameName)
   [$misclicks, $cards] = SummarizeGameHealthLog($lines);
   if (count($misclicks) == 0 && count($cards) == 0) return;
 
-  include_once __DIR__ . "/../includes/dbh.inc.php";
-  $conn = GetDBConnection(DBL_FLUSH_GAME_HEALTH_LOG);
+  $conn = GameHealthFlushConnection();
   if (!$conn) return;
   try {
-    mysqli_query($conn, "SET SESSION innodb_lock_wait_timeout = 3");
     RecordGameHealth($conn, $misclicks, $cards);
   } catch (Throwable $e) {
     error_log("FlushGameHealthLog failed: " . $e->getMessage());
   }
-  mysqli_close($conn);
 }
 
 function GameHealthWilsonLow($hits, $total)

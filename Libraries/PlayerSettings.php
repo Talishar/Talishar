@@ -76,6 +76,8 @@ $SET_DisableMiddleClickPass = 62;
 $SET_HideLogNoise = 63;
 $SET_FannedHandTipSeen = 64;
 $SET_DisableEffectPopups = 65;
+$SET_LeftHanded = 66;
+$SET_AppearOffline = 67; //Show as offline in your friends' friend lists
 
 function SettingsPieces()
 {
@@ -93,14 +95,14 @@ function IsUnsetAwareSetting($setting)
     global $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize;
     global $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound;
     global $SET_DisableSpacePass, $SET_DisableMiddleClickPass;
-    global $SET_HideLogNoise, $SET_DisableEffectPopups;
+    global $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded;
     $unsetAware = array_fill_keys([
       $SET_DisableParticles, $SET_DisableCardTilt, $SET_TapToPreviewPlay, $SET_DisableEquipmentGemButtons,
       $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity,
       $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize,
       $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound,
       $SET_DisableSpacePass, $SET_DisableMiddleClickPass,
-      $SET_HideLogNoise, $SET_DisableEffectPopups,
+      $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded,
     ], true);
   }
   return isset($unsetAware[$setting]);
@@ -743,6 +745,8 @@ function SettingsIdMap()
     "HideLogNoise" => 63,
     "FannedHandTipSeen" => 64,
     "DisableEffectPopups" => 65,
+    "LeftHanded" => 66,
+    "AppearOffline" => 67,
   ];
   return $settingsToId;
 }
@@ -797,7 +801,7 @@ function SaveSettingInDatabase($setting)
     global $SET_Format, $SET_FavoriteDeckIndex, $SET_GameVisibility, $SET_AlwaysHoldPriority, $SET_ManualMode;
     global $SET_StreamerMode, $SET_AutotargetArcane, $SET_Playmat, $SET_AlwaysAllowUndo, $SET_DisableAltArts, $SET_AlwaysShowCounters;
     global $SET_ManualTunic, $SET_DisableFabInsights, $SET_DisableHeroIntro, $SET_MirroredBoardLayout, $SET_MirroredPlayerBoardLayout, $SET_HideHandFromFriends;
-    global $SET_HideGamesFromFriends;
+    global $SET_HideGamesFromFriends, $SET_AppearOffline;
     global $SET_GemsOffByDefault, $SET_DisableHoldToAutoPass, $SET_ManualDynamo;
     global $SET_DisableParticles, $SET_DisableCardTilt, $SET_TapToPreviewPlay, $SET_DisableEquipmentGemButtons;
     global $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity;
@@ -805,21 +809,21 @@ function SaveSettingInDatabase($setting)
     global $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize;
     global $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound;
     global $SET_DisableSpacePass, $SET_DisableMiddleClickPass;
-    global $SET_HideLogNoise, $SET_FannedHandTipSeen, $SET_DisableEffectPopups;
+    global $SET_HideLogNoise, $SET_FannedHandTipSeen, $SET_DisableEffectPopups, $SET_LeftHanded;
     $persistable = array_fill_keys([
       $SET_DarkMode, $SET_ColorblindMode, $SET_Mute, $SET_Cardback, $SET_DisableStats,
       $SET_Language, $SET_Format, $SET_FavoriteDeckIndex, $SET_GameVisibility, $SET_AlwaysHoldPriority,
       $SET_ManualMode, $SET_StreamerMode, $SET_AutotargetArcane, $SET_Playmat, $SET_AlwaysAllowUndo,
       $SET_DisableAltArts, $SET_ManualTunic, $SET_DisableFabInsights, $SET_DisableHeroIntro,
       $SET_MirroredBoardLayout, $SET_MirroredPlayerBoardLayout, $SET_AlwaysShowCounters, $SET_HideHandFromFriends,
-      $SET_GemsOffByDefault, $SET_HideGamesFromFriends, $SET_DisableHoldToAutoPass, $SET_ManualDynamo,
+      $SET_GemsOffByDefault, $SET_HideGamesFromFriends, $SET_AppearOffline, $SET_DisableHoldToAutoPass, $SET_ManualDynamo,
       $SET_DisableParticles, $SET_DisableCardTilt, $SET_TapToPreviewPlay, $SET_DisableEquipmentGemButtons,
       $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity,
       $SET_HideLayerGoAgain, $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen,
       $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize,
       $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound,
       $SET_DisableSpacePass, $SET_DisableMiddleClickPass,
-      $SET_HideLogNoise, $SET_FannedHandTipSeen, $SET_DisableEffectPopups,
+      $SET_HideLogNoise, $SET_FannedHandTipSeen, $SET_DisableEffectPopups, $SET_LeftHanded,
     ], true);
   }
   return isset($persistable[$setting]);

@@ -180,6 +180,7 @@ function BotDefenseContext($player)
     $representative = min(6, 3 + $attackerHand + $attackerArsenal);
   }
   $required = isset($CCS_RequiredEquipmentBlock) ? max(0, intval(GetCombatChainState($CCS_RequiredEquipmentBlock)) - NumEquipBlock("EQUIP")) : 0;
+  $responseWeight = BotResponseLossWeight($player);
   return [
     "attack" => $attack,
     "incoming" => $incoming,
@@ -196,16 +197,40 @@ function BotDefenseContext($player)
     "phantasm" => IsPhantasmActive(),
     "weaponSwingLeft" => BotOpponentWeaponSwingLeft(),
     "weaponLockValue" => min(6, 3 + $attackerHand + $attackerArsenal),
+    "fragment" => (bool)HasFragment($attack["id"]),
+    "responseWeight" => $responseWeight,
+    "fullResponse" => $responseWeight == 1.0 ? 0.0 : BotResponseValue($player),
   ];
+}
+
+function BotResponseLossWeight($player)
+{
+  return BotHeroID($player) == "aurora_legacy_of_tempest" ? 1.35 : 1.0;
+}
+
+function BotWeightedResponse($full, $remaining, $weight)
+{
+  return $weight == 1.0 ? $remaining : $full - max(0.0, $full - $remaining) * $weight;
+}
+
+function BotReactionStopsEnough($reactions, $incoming)
+{
+  foreach ($reactions as $reaction) {
+    $defense = max(0, intval($reaction["defense"]));
+    if (min($incoming, $defense) * 2 < min($defense, BOT_TYPICAL_INCOMING)) return false;
+  }
+  return true;
 }
 
 function BotBlockCandidates($player, $ctx)
 {
   $candidates = [];
   $restriction = "";
+  $mirage = DoesAttackTriggerMirage();
   $hand = &GetHand($player);
   foreach ($hand as $index => $cardID) {
     if ($cardID === "" || CardType($cardID) == "DR") continue;
+    if ($mirage && HasMirage($cardID)) continue;
     if (!IsPlayable($cardID, "B", "HAND", $index, $restriction, $player)) continue;
     $defense = max(0, intval(BlockValue($cardID, $player, "HAND", false)));
     if ($defense == 0) continue;
@@ -277,7 +302,7 @@ function BotCheapestPitch($player, $need, $excluded, $context = null)
   foreach ($hand as $index => $cardID) {
     if ($cardID === "" || isset($excluded["HAND:" . $index])) continue;
     $pitch = intval(PitchValue($cardID));
-    if ($pitch > 0 && CanPitch($cardID, "HAND")) $pitchable[] = [$index, $pitch];
+    if ($pitch > 0 && CanPitch($cardID, "HAND")) $pitchable[] = [$index, $pitch, BotStandaloneValue(BotCardUses($cardID, $player), BotDefenderProfile($player, true))];
   }
   $count = count($pitchable);
   if ($count > 12) $count = 12;
@@ -285,12 +310,14 @@ function BotCheapestPitch($player, $need, $excluded, $context = null)
   for ($mask = 1; $mask < (1 << $count); ++$mask) {
     $total = 0;
     $selected = [];
+    $raw = 0.0;
     $minimum = PHP_INT_MAX;
     for ($i = 0; $i < $count; ++$i) {
       if (!($mask & (1 << $i))) continue;
       $total += $pitchable[$i][1];
       $minimum = min($minimum, $pitchable[$i][1]);
       $selected[] = $pitchable[$i][0];
+      $raw += $pitchable[$i][2];
     }
     if ($total < $need || $total - $minimum >= $need) continue;
     $after = $excluded;
@@ -303,6 +330,7 @@ function BotCheapestPitch($player, $need, $excluded, $context = null)
       $afterPitch["key"] .= ":" . ($total - $need);
       $value = BotSolveHand(BotRemainingOffense($player, $after), $player, $afterPitch)["value"];
     }
+    $value -= $raw * BOT_PITCH_TIE_WEIGHT;
     $candidate = ["indices" => $selected, "value" => $value, "overpay" => $total - $need];
     if ($best === null || $value > $best["value"] + 1e-9
       || (abs($value - $best["value"]) <= 1e-9 && (count($selected) < count($best["indices"])
@@ -380,12 +408,12 @@ function BotHandLossScenarios($player, $onHit, $consumed)
   return [[$chosen, 1.0]];
 }
 
-function BotContinuationResponse($player, $consumed, $representative)
+function BotContinuationResponse($player, $consumed, $representative, $weight = 1.0, $full = 0.0)
 {
   static $cache = [];
   $keys = array_keys($consumed);
   sort($keys);
-  $cacheKey = $player . "|" . $representative . "|" . implode(",", $keys) . "|" . count(GetHand($player));
+  $cacheKey = $player . "|" . $representative . "|" . implode(",", $keys) . "|" . count(GetHand($player)) . "|" . $weight . "|" . $full;
   if (isset($cache[$cacheKey])) return $cache[$cacheKey];
   $candidates = [];
   $hand = &GetHand($player);
@@ -394,7 +422,7 @@ function BotContinuationResponse($player, $consumed, $representative)
     $defense = max(0, intval(BlockValue($cardID, $player, "HAND", false)));
     if ($defense > 0) $candidates[] = ["key" => "HAND:" . $index, "defense" => $defense, "opportunity" => BotCardOpportunityValue($cardID, $player) * 0.1];
   }
-  $evaluate = function ($defenders) use ($player, $consumed, $representative) {
+  $evaluate = function ($defenders) use ($player, $consumed, $representative, $weight, $full) {
     $spent = $consumed;
     $defense = 0;
     $opportunity = 0.0;
@@ -404,7 +432,7 @@ function BotContinuationResponse($player, $consumed, $representative)
       $opportunity += $defender["opportunity"];
     }
     $continuation = [
-      "response" => BotResponseValue($player, $spent),
+      "response" => BotWeightedResponse($full, BotResponseValue($player, $spent), $weight),
       "prevented" => min($representative, $defense),
       "overblock" => max(0, $defense - $representative),
       "opportunity" => $opportunity,
@@ -481,6 +509,12 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
       }
     }
   }
+  $fromHand = 0;
+  foreach ($handBlockers as $card) if ($card["zone"] == "HAND") ++$fromHand;
+  foreach ($set as $card) {
+    if ($fromHand > 0 && $card["equipment"] && GeneratedHasUnity($card["id"])) ++$defense;
+    if ($ctx["fragment"] && $card["defense"] >= 2) $defense += 2;
+  }
   $consumed += $package["consumed"];
   $prevention = $package["amount"];
   $incoming = $ctx["incoming"] + $backlash;
@@ -544,10 +578,10 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
   $stopProbability = $ctx["stopProbability"];
   foreach ($scenarios as [$lost, $weight]) {
     $spent = $consumed + $lost;
-    $response = BotResponseValue($player, $spent);
+    $response = BotWeightedResponse($ctx["fullResponse"], BotResponseValue($player, $spent), $ctx["responseWeight"]);
     $stopResponse += $response * $weight;
     if ($ctx["representative"] > 0 && $stopProbability < 1) {
-      $next = BotContinuationResponse($player, $spent, $ctx["representative"]);
+      $next = BotContinuationResponse($player, $spent, $ctx["representative"], $ctx["responseWeight"], $ctx["fullResponse"]);
       foreach (["response", "prevented", "overblock", "opportunity"] as $field) $continuation[$field] += $next[$field] * $weight;
     } else {
       $continuation["response"] += $response * $weight;
@@ -615,9 +649,14 @@ function BotBestBlockPlan($player)
   $best = null;
   foreach (BotBlockSubsets(BotBlockCandidates($player, $ctx), $ctx) as $set) {
     $consumed = [];
-    foreach ($set as $card) $consumed[BotCardKey($card)] = true;
+    $blocked = 0;
+    foreach ($set as $card) {
+      $consumed[BotCardKey($card)] = true;
+      $blocked += $card["defense"];
+    }
     foreach (BotReactionPackages($player, $reactions, $consumed, $ctx) as $package) {
       $plan = BotScoreDefensePlan($player, $ctx, $set, $package);
+      if (empty($plan["lethal"]) && count($package["cards"]) > 0 && !BotReactionStopsEnough($package["cards"], max(0, $ctx["incoming"] - $blocked))) continue;
       if ($best === null || $plan["score"] > $best["score"] + 1e-9) $best = $plan;
     }
   }
@@ -651,6 +690,11 @@ function BotBestReactionPlan($player)
     $package = ["cards" => [], "amount" => 0, "consumed" => []];
     foreach ($pitch as $index) $package["consumed"]["HAND:" . $index] = true;
     $plan = BotScoreDefensePlan($player, $ctx, $set, $package);
+    $stopsOnHit = BotExperiment("dr1", $player) && !empty($plan["stopsHit"]) && $ctx["onHit"]["value"] > 0 && in_array("ARS", array_column($set, "zone"), true);
+    if (empty($plan["lethal"]) && count($set) > 0 && !$stopsOnHit && !BotReactionStopsEnough($set, $ctx["incoming"])) continue;
+    if ($stopsOnHit) {
+      foreach ($set as $card) if ($card["zone"] == "ARS") $plan["score"] += max(0.0, BotArsenalCardValue($card["id"], $player));
+    }
     if ($best === null || $plan["score"] > $best["score"] + 1e-9) $best = $plan;
   }
   return $best;
@@ -710,19 +754,42 @@ function BotSurvivalRisk($lifeAfter)
   return is_infinite($risk) ? 100000.0 : $risk;
 }
 
+function BotExtraActionValue($player, $excludeCardID)
+{
+  $cards = [];
+  $skipped = false;
+  foreach (BotOffensiveHandCards($player) as $card) {
+    if (!$skipped && $card["zone"] == "HAND" && $card["id"] == $excludeCardID) {
+      $skipped = true;
+      continue;
+    }
+    $cards[] = $card;
+  }
+  $context = BotCurrentTurnContext($player);
+  $extra = ["ap" => $context["ap"] + 1, "key" => $context["key"] . ":extra"] + $context;
+  return max(0.0, BotSolveHand($cards, $player, $extra)["value"] - BotSolveHand($cards, $player, $context)["value"]);
+}
+
 function BotAttackReactionValue($cardID, $player)
 {
   global $defPlayer;
   $attack = BotAttackInfo();
   if ($attack === null) return 0.0;
   $uses = BotCardUses($cardID, $player);
-  if ($uses["pump"] <= 0 || $uses["pumpNext"] || !BotPumpApplies($uses["pumpTarget"], $attack)) return 0.0;
+  $veinBonus = BotDraconicVeinBonus($cardID, $player);
+  $applies = !$uses["pumpNext"] && BotPumpApplies($uses["pumpTarget"], $attack);
+  $pump = $applies ? $uses["pump"] : 0.0;
+  $bonus = $applies ? floatval($uses["bonus"] ?? 0) : 0.0;
+  $goAgain = $applies && $uses["pumpGoAgain"] && !DoesAttackHaveGoAgain();
+  if ($pump <= 0 && $veinBonus <= 0 && $bonus <= 0 && !$goAgain) return 0.0;
   $power = intval(CachedTotalPower());
   $block = intval(CachedTotalBlock());
-  $gained = max(0, $power + $uses["pump"] - $block) - max(0, $power - $block);
-  if ($uses["pumpGoAgain"] && !DoesAttackHaveGoAgain()) $gained += 2;
-  $value = $gained - BotHeldCardValue($cardID, $player);
-  if ($power - $block < intval(GetHealth($defPlayer)) && $power + $uses["pump"] - $block >= intval(GetHealth($defPlayer))) $value += 100000;
+  $gained = max(0, $power + $pump - $block) - max(0, $power - $block) + $veinBonus + $bonus;
+  if ($goAgain) $gained += BotExtraActionValue($player, $cardID);
+  $resources = &GetResources($player);
+  $cost = max(0, BotEffectiveCost($cardID, "HAND", -1, CardCost($cardID, "HAND")) + intval(SelfCostModifier($cardID, "HAND")));
+  $value = $gained - BotHeldCardValue($cardID, $player) - max(0, $cost - intval($resources[0] ?? 0)) * BOT_PITCH_FUNDING_RATE;
+  if ($power - $block < intval(GetHealth($defPlayer)) && $power + $pump - $block >= intval(GetHealth($defPlayer))) $value += 100000;
   return $value > 0 ? 20 + $value * 10 : 0.0;
 }
 

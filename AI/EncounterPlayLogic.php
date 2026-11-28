@@ -64,11 +64,17 @@ function CardIsPlayable($storedPriorityNode, $hand, $resources)
       $baseCost = CardCost($storedPriorityNode[0]);
       $from = "BANISH";
       break;
+    case "Aura":
+      $index = -1;
+      $baseCost = AbilityCost($storedPriorityNode[0]);
+      $from = "PLAY";
+      break;
     default:
       WriteLog("ERROR: The AI's stored priority node is not a card that can be checked for playability. Please submit a bug report.");
       return false;
   }
   if(!IsPlayable($storedPriorityNode[0], $turn[0], $from, $storedPriorityNode[2])) return false;
+  if($from == "HAND" && BotBanishIntent($storedPriorityNode[0])) $baseCost = max(0, -(BOT_LEVIA_HAND_BANISHERS[$storedPriorityNode[0]] ?? 0));
   $finalCost = BotEffectiveCost($storedPriorityNode[0], $from, $storedPriorityNode[2], $baseCost);
   $totalPitch = $resources[0];
   $handCount = count($hand);
@@ -76,7 +82,21 @@ function CardIsPlayable($storedPriorityNode, $hand, $resources)
   {
     if($i != $index) $totalPitch += PitchValue($hand[$i]);
   }
-  return $finalCost <= $totalPitch;
+  if($finalCost > $totalPitch) return false;
+  return BotKeepsCardForExtraCost($storedPriorityNode[0], $hand, $index, $finalCost, intval($resources[0]));
+}
+
+function BotKeepsCardForExtraCost($cardID, $hand, $index, $cost, $floating)
+{
+  if(!RequiresDiscard($cardID) && !RequiresBanish($cardID) && $cardID != "enlightened_strike_red") return true;
+  $pitches = [];
+  foreach($hand as $i => $handCard)
+  {
+    if($i !== $index && $handCard !== "") $pitches[] = intval(PitchValue($handCard));
+  }
+  if(count($pitches) == 0) return false;
+  $need = max(0, $cost - $floating);
+  return array_sum($pitches) - min($pitches) >= $need;
 }
 
 function ReactionCardIsPlayable($storedPriorityNode, $hand, $resources)
@@ -230,6 +250,14 @@ function PlayCardAttempt($storedPriorityNode)
       break;
     case "Banish":
       ProcessInput($currentPlayer, 14, "", $storedPriorityNode[2], 0, "");
+      CacheCombatResult();
+      break;
+    case "Aura":
+      ProcessInput($currentPlayer, 22, "", $storedPriorityNode[2], 0, "");
+      CacheCombatResult();
+      break;
+    case "Permanent":
+      ProcessInput($currentPlayer, 34, "", $storedPriorityNode[2], 0, "");
       CacheCombatResult();
       break;
     default: WriteLog("ERROR: AI attempting to play an unplayable card. Please log a bug report."); PassInput(); break;

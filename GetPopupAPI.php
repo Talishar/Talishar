@@ -49,11 +49,37 @@ include_once "./includes/functions.inc.php";
 include_once "./Libraries/ValidationLibraries.php";
 ob_end_clean();
 
+function CanSpectateFinishedGame($gameName)
+{
+  include_once "./AccountFiles/AccountSessionAPI.php";
+  include_once "./Libraries/FriendLibraries.php";
+  if (!IsUserLoggedIn()) {
+    ob_start();
+    loginFromCookie();
+    ob_end_clean();
+  }
+  $loggedIn = IsUserLoggedIn();
+  $userId = $loggedIn ? LoggedInUser() : null;
+  if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+  if (!$loggedIn || !is_numeric($userId)) return false;
+  if (GetCachePiece($gameName, 9) === "1") return true;
+  $gameFileLines = @file("./Games/" . $gameName . "/GameFile.txt", FILE_IGNORE_NEW_LINES);
+  if ($gameFileLines === false || count($gameFileLines) < 11) return false;
+  $friendSet = array_flip(GetUserFriendUsernames((int)$userId));
+  return isset($friendSet[trim($gameFileLines[9])]) || isset($friendSet[trim($gameFileLines[10])]);
+}
+
 $requestedPopup = explode("-", $popupType)[0];
-$publicAfterGameOver = $requestedPopup === "myStatsPopup" && ($turn[0] ?? "") === "OVER";
-if (($playerID == 1 || $playerID == 2) && !$publicAfterGameOver) {
+$gameOverStats = $requestedPopup === "myStatsPopup" && ($turn[0] ?? "") === "OVER";
+if ($playerID == 1 || $playerID == 2) {
   if ($authKey === "" && isset($_COOKIE["lastAuthKey"])) $authKey = $_COOKIE["lastAuthKey"];
-  if (!validateGameAuthKey($playerID, $authKey, $p1Key, $p2Key)) {
+  $authorized = validateGameAuthKey($playerID, $authKey, $p1Key, $p2Key);
+  if (!$authorized && $gameOverStats) {
+    $authorized = validateGameAuthKey(1, $authKey, $p1Key, $p2Key)
+      || validateGameAuthKey(2, $authKey, $p1Key, $p2Key)
+      || CanSpectateFinishedGame($gameName);
+  }
+  if (!$authorized) {
     SetHeaders();
     http_response_code(403);
     echo json_encode(["error" => "Invalid Authkey"]);
@@ -61,7 +87,7 @@ if (($playerID == 1 || $playerID == 2) && !$publicAfterGameOver) {
   }
 }
 $spectatorBlockedPopups = ["myDeckPopup" => true, "myStatsPopup" => true];
-if ($playerID == 3 && !$publicAfterGameOver && isset($spectatorBlockedPopups[$requestedPopup])) {
+if ($playerID == 3 && isset($spectatorBlockedPopups[$requestedPopup])) {
   SetHeaders();
   http_response_code(403);
   echo json_encode(["error" => "Not available to spectators"]);
@@ -181,14 +207,14 @@ switch ($popupType) {
     global $SET_Mute, $SET_Cardback, $SET_IsPatron, $SET_MuteChat, $SET_DisableStats, $SET_CasterMode, $SET_StreamerMode, $SET_AlwaysShowCounters;
     global $SET_Playmat, $SET_AlwaysAllowUndo, $SET_DisableAltArts, $SET_ManualTunic, $SET_DisableFabInsights, $SET_DisableHeroIntro, $SET_MirroredBoardLayout, $SET_MirroredPlayerBoardLayout, $SET_HideHandFromFriends;
     global $SET_GemsOffByDefault, $SET_DisableHoldToAutoPass, $SET_ManualDynamo;
-    global $SET_HideGamesFromFriends;
+    global $SET_HideGamesFromFriends, $SET_AppearOffline;
     global $SET_DisableParticles, $SET_DisableCardTilt, $SET_TapToPreviewPlay, $SET_DisableEquipmentGemButtons;
     global $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity;
     global $SET_HideLayerGoAgain, $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen;
     global $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize;
     global $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound;
     global $SET_DisableSpacePass, $SET_DisableMiddleClickPass;
-    global $SET_HideLogNoise, $SET_FannedHandTipSeen, $SET_DisableEffectPopups;
+    global $SET_HideLogNoise, $SET_FannedHandTipSeen, $SET_DisableEffectPopups, $SET_LeftHanded;
 
     $response->Settings = [];
     
@@ -235,6 +261,7 @@ switch ($popupType) {
       AddSettingFromDB($response->Settings, "HideHandFromFriends", 33, $dbSettings);
       AddSettingFromDB($response->Settings, "GemsOffByDefault", 34, $dbSettings);
       AddSettingFromDB($response->Settings, "HideGamesFromFriends", 35, $dbSettings);
+      AddSettingFromDB($response->Settings, "AppearOffline", 67, $dbSettings);
       AddSettingFromDB($response->Settings, "DisableHoldToAutoPass", 37, $dbSettings);
       AddSettingFromDB($response->Settings, "ManualDynamo", 38, $dbSettings);
       AddSettingFromDB($response->Settings, "DisableParticles", 39, $dbSettings);
@@ -263,6 +290,7 @@ switch ($popupType) {
       AddSettingFromDB($response->Settings, "HideLogNoise", 63, $dbSettings);
       AddSettingFromDB($response->Settings, "FannedHandTipSeen", 64, $dbSettings);
       AddSettingFromDB($response->Settings, "DisableEffectPopups", 65, $dbSettings);
+      AddSettingFromDB($response->Settings, "LeftHanded", 66, $dbSettings);
     } else {
       // Normal game settings
       $playerSettings = GetSettings($playerID);
@@ -296,6 +324,7 @@ switch ($popupType) {
       AddSetting($response->Settings, "HideHandFromFriends", $SET_HideHandFromFriends, $playerSettings);
       AddSetting($response->Settings, "GemsOffByDefault", $SET_GemsOffByDefault, $playerSettings);
       AddSetting($response->Settings, "HideGamesFromFriends", $SET_HideGamesFromFriends, $playerSettings);
+      AddSetting($response->Settings, "AppearOffline", $SET_AppearOffline, $playerSettings);
       $response->Settings[] = ["name" => "DisableHoldToAutoPass", "value" => (($playerSettings[$SET_DisableHoldToAutoPass] ?? "1") == "1") ? "1" : "0"];
       AddUnsetAwareSetting($response->Settings, "DisableParticles", $SET_DisableParticles, $playerSettings);
       AddUnsetAwareSetting($response->Settings, "DisableCardTilt", $SET_DisableCardTilt, $playerSettings);
@@ -323,6 +352,7 @@ switch ($popupType) {
       AddUnsetAwareSetting($response->Settings, "HideLogNoise", $SET_HideLogNoise, $playerSettings);
       AddSetting($response->Settings, "FannedHandTipSeen", $SET_FannedHandTipSeen, $playerSettings);
       AddUnsetAwareSetting($response->Settings, "DisableEffectPopups", $SET_DisableEffectPopups, $playerSettings);
+      AddUnsetAwareSetting($response->Settings, "LeftHanded", $SET_LeftHanded, $playerSettings);
       $response->isSpectatingEnabled = GetCachePiece($gameName, 9) == "1";
     }
     break;

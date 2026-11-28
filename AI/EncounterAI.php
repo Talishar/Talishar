@@ -70,6 +70,11 @@ function EncounterAI()
           if($AIDebug) WriteLog("AI Branch - Input Arcane");
           ProcessInput($currentPlayer, 30, "-", 0, 0, "-", false, "Crouching Tiger");
         }
+        else if(str_starts_with($turn[0], "MULTICHOOSE") || str_starts_with($turn[0], "MAYMULTICHOOSE"))
+        {
+          if($AIDebug) WriteLog("AI Branch - Multi Choose");
+          ContinueDecisionQueue(BotChooseMultiOptions($turn[0], $turn[2], $currentPlayer, $EffectContext ?? ""));
+        }
         else
         {
           if($AIDebug) WriteLog("AI Branch -  Decision Policy");
@@ -78,7 +83,7 @@ function EncounterAI()
           $decisionContext = $isYesNo ? $turn[2] : ($EffectContext ?? "");
           $choice = BotChooseDecisionOption($turn[0], $options, $currentPlayer, $decisionContext);
           //Some things automatically adjust the data
-          if($turn[0] == "CHOOSEDECK" || $turn[0] == "MAYCHOOSEDECK") {
+          if(($turn[0] == "CHOOSEDECK" || $turn[0] == "MAYCHOOSEDECK") && is_numeric($choice)) {
             $deck = &GetDeck($currentPlayer);
             $choice = $deck[$choice * $deckPieces];
           }
@@ -98,7 +103,14 @@ function EncounterAI()
       else if($turn[0] == "M" && $mainPlayer == $currentPlayer && $actionPoints > 0)//AIs turn
       {
         if($AIDebug) WriteLog("AI Branch - AI's Turn");
-        if (BotShouldPreserveOpeningHandForPlayer($currentPlayer)) {
+        if (($redeemedNode = BotLeviaRedeemedNode($currentPlayer)) !== null) {
+          PlayCardAttempt($redeemedNode);
+          CacheCombatResult();
+          ProcessMacros();
+          $currentPlayerIsAI = IsPlayerAI($currentPlayer);
+          continue;
+        }
+        if (BotShouldPreserveOpeningHandForPlayer($currentPlayer) && !BotExperiment("open1", $currentPlayer)) {
           PassInput();
           ProcessMacros();
           $currentPlayerIsAI = IsPlayerAI($currentPlayer);
@@ -124,6 +136,11 @@ function EncounterAI()
           PlayCardAttempt($storedPriorityNode);
           CacheCombatResult();
         }
+        else if(($endTurnNode = BotHeroEndTurnNode($currentPlayer)) !== null)
+        {
+          PlayCardAttempt($endTurnNode);
+          CacheCombatResult();
+        }
         else
         {
           PassInput();
@@ -143,6 +160,11 @@ function EncounterAI()
         if($found == true)
         {
           PlayCardAttempt($storedPriorityNode);
+          CacheCombatResult();
+        }
+        else if(($endTurnNode = BotHeroEndTurnNode($currentPlayer)) !== null)
+        {
+          PlayCardAttempt($endTurnNode);
           CacheCombatResult();
         }
         else
