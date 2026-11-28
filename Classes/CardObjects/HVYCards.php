@@ -781,7 +781,9 @@ class commanding_performance_red extends Card {
   }
 
   function CurrentEffectOnBlockEffect($chainInd, $from, $start=-1, $effectIndex=-1) {
-    global $combatChain, $defPlayer;
+    global $combatChain, $defPlayer, $CombatChain;
+    if (!ClassContains($CombatChain->AttackCard()->ID(), "WARRIOR", $this->controller))
+      return false;
     $combatChainCount = count($combatChain);
     $combatChainPieces = CombatChainPieces();
     $Effect = new CurrentEffect($effectIndex);
