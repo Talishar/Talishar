@@ -216,7 +216,7 @@ function BotArsenalCardValue($cardID, $playerID)
     ], $playerID, BotNextTurnContext($playerID)));
   }
   return BotArsenalValue(BotArsenalUses($uses, $cardID), BotDisruptionDiscount($playerID), BotDefenderProfile($playerID, true))
-    + (BotExperiment("open1", $playerID) ? BotHeroArsenalBonus($cardID, $playerID) : 0.0);
+    + (BotExperiment("open1", $playerID) ? BotHeroArsenalBonus($cardID, $playerID) : 0.0) + BotHeroArsenalPin($cardID, $playerID);
 }
 
 function BotPatchedValueUses($item)
@@ -597,7 +597,7 @@ function BotSolveHand($cards, $playerID, $context = null)
         }
       }
       if ($goAgain && !empty($attackInfo["cond"]["gap"])) $power += $attackInfo["cond"]["gap"];
-      $onHit = $attackInfo["onHit"];
+      $onHit = $attackInfo["onHit"] + BotConditionalOnHit($attackInfo, $flagsNow);
       $value = $power + ($onHit > 0 ? $onHit * BotHitChance($power, $onHit, $profile) : 0.0) - ($attackInfo["selfCost"] ?? 0) + ($attackInfo["cond"]["atk"] ?? 0);
       if ($opening) $value = BotOpeningAttackValue($attackInfo, $value, $playerID);
       if ($extraFlags & BOT_FLAG_CHARGED) $value += $chargeBonus;
@@ -648,7 +648,7 @@ function BotSolveHand($cards, $playerID, $context = null)
           $chargedOther = false;
           $used = $usedMask($nextMask);
           foreach ($items as $other => $fuel) {
-            if (($used & (1 << $other)) || !$fuel["inHand"]) continue;
+            if (($used & (1 << $other)) || !$fuel["inHand"] || ($fuel["needFlags"] & BOT_FLAG_CHARGED)) continue;
             $yellow = $fuel["pitch"] == 2;
             if ($yellow ? $chargedYellow : $chargedOther) continue;
             if ($yellow) $chargedYellow = true; else $chargedOther = true;
