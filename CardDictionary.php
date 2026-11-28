@@ -3473,7 +3473,6 @@ function HasBattleworn($cardID)
     case "prizeworn_pathfinders":
     case "longsword_leggings":
     case "undead_grasp":
-    case "cadaver_handlers":
       return true;
     case "heirloom_of_snake_hide":
       $char = &GetPlayerCharacter($defPlayer);

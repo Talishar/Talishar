@@ -502,8 +502,24 @@ class cadaver_handlers extends Card {
     global $CombatChain, $defPlayer;
     if (!ClassContains($CombatChain->AttackCard()->ID(), "ASSASSIN", $this->controller))
       return;
-    AddCurrentTurnEffect($this->cardID, $defPlayer);
+    for ($i = 1; $i < $CombatChain->NumCardsActiveLink(); ++$i) {
+      $LinkCard = $CombatChain->Card($i, true);
+      AddCurrentTurnEffect($this->cardID, $LinkCard->PlayerID(), uniqueID:$LinkCard->UniqueID());
+    }
+    AddCurrentTurnEffect("$this->cardID-SPAWNER", $this->controller); // controls future blocking cards
     return "";
+  }
+
+  function CurrentEffectOnBlockEffect($chainInd, $from, $start = -1, $effectIndex = -1) {
+    global $CombatChain;
+    $Effect = new CurrentEffect($effectIndex);
+    $start = $start == -1 ? $CombatChain->NumCardsActiveLink() - 1 : intdiv($start, CombatChainPieces());
+    if ($Effect->EffectID() == "$this->cardID-SPAWNER") {
+      for ($i = $start; $i < $CombatChain->NumCardsActiveLink(); ++$i) {
+        $LinkCard = $CombatChain->Card($i, true);
+        AddCurrentTurnEffect($this->cardID, $LinkCard->PlayerID(), uniqueID:$LinkCard->UniqueID());
+      }
+    }
   }
 
   function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
@@ -511,7 +527,11 @@ class cadaver_handlers extends Card {
   }
 
   function EffectBlockModifier($index, $from, $effectInd) {
-    return -1;
+    $Effect = new CurrentEffect($effectInd);
+    $ChainCard = new ChainCard($index);
+    if (DelimStringContains($Effect->AppliestoUniqueID(), $ChainCard->UniqueID())) return -1;
+    // elseif (DelimStringContains($Effect->AppliestoUniqueID(), $ChainCard->OriginUniqueID())) return -1;
+    return 0;
   }
 
   function AbilityType($index = -1, $from = '-') {
