@@ -2020,18 +2020,64 @@ class long_whisker_loyalty_red extends Card {
 //   }
 // }
 
+class huntsman_mark extends BaseCard {
+	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+		return "";
+	}
 
-// class mark_of_the_huntsman extends Card {
+	function WeaponPowerModifier($basePower, $from) {
+		global $defPlayer;
+		if (!IsHeroAttackTarget() || $from != "CC") return $basePower;
+		else return CheckMarked($defPlayer) ? $basePower+1 : $basePower;
+	}
 
-//   function __construct($controller) {
-//     $this->cardID = "mark_of_the_huntsman";
-//     $this->controller = $controller;
-//     }
+	function AddOnHitTrigger($uniqueID, $source, $targetPlayer, $check) {
+		if (IsHeroAttackTarget() || $targetPlayer != "-") {
+			if (!$check) AddLayer("TRIGGER", $this->controller, $this->cardID, $targetPlayer, "ONHITEFFECT", $uniqueID);
+			return true;
+		}
+	}
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+	function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {
+		$context = "if you want to destroy " . CardLink($this->cardID) . " and mark the opponent";
+		Await($this->controller, "YesNo", context: $context, subsequent:0);
+		Await($this->controller, $this->cardID, target:$target, uniqueID:$uniqueID, final:true);
+	}
+
+	function SpecificLogic() {
+		global $dqVars;
+		$targetPlayer = $dqVars["target"] ?? OtherPlayer($this->controller);
+		$uid = $dqVars["uniqueID"] ?? "-";
+		$Character = new PlayerCharacter($this->controller);
+		$CharacterCard = $Character->FindCardUID($uid);
+		if ($CharacterCard->Index() != -1) $CharacterCard->Destroy();
+		MarkHero($targetPlayer);
+	}
+
+	function AbilityType($index = -1, $from = '-') {
+		return "AA";
+	}
+
+	function AbilityCost() {
+		return 2;
+	}
+}
+
+class mark_of_the_huntsman extends Card {
+	function __construct($controller) {
+		$this->cardID = "mark_of_the_huntsman";
+		$this->controller = $controller;
+		$this->baseCard = new huntsman_mark($this->cardID, $this->controller);
+	}
+}
+
+class mark_of_the_huntsman_r extends Card {
+	function __construct($controller) {
+		$this->cardID = "mark_of_the_huntsman_r";
+		$this->controller = $controller;
+		$this->baseCard = new huntsman_mark($this->cardID, $this->controller);
+	}
+}
 
 
 // class mark_the_prey_red extends Card {

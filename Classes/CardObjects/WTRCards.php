@@ -91,7 +91,7 @@ class anothos extends Card {
     return "";
   }
 
-  function WeaponPowerModifier($basePower) {
+  function WeaponPowerModifier($basePower, $from) {
     return SearchCount(SearchPitch($this->controller, minCost: 3)) >= 2 ? $basePower+2 : $basePower;
   }
 

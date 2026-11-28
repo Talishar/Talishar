@@ -980,7 +980,7 @@ function PowerValue($cardID, $player="-", $from="CC", $index=-1, $base=false, $a
   if (!$base) {
     $basePower = PowerValue($cardID, $player, $from, $index, true);
     $card = GetClass($cardID, $player);
-    if ($card != "-") return $card->WeaponPowerModifier($basePower);
+    if ($card != "-") return $card->WeaponPowerModifier($basePower, $from);
     switch ($cardID) {
       case "summit_the_unforgiving": return CheckHeavy($mainPlayer) ? $basePower + 2 : $basePower;
       case "nebula_blade": return GetClassState($mainPlayer, $CS_NumNonAttackCards) > 0 ? $basePower+3 : $basePower;
@@ -989,10 +989,6 @@ function PowerValue($cardID, $player="-", $from="CC", $index=-1, $base=false, $a
       case "ball_breaker": return GetClassState($mainPlayer, $CS_Num6PowDisc) >= 1 ? $basePower+1 : $basePower;
       case "high_riser": return GetClassState($mainPlayer, $CS_NumCardsDrawn) >= 1 ? $basePower+1 : $basePower;
       case "rotwood_reaper": return GetClassState($mainPlayer, $CS_NumAuras) > 0 ? $basePower+2 : $basePower;
-      case "mark_of_the_huntsman":
-      case "mark_of_the_huntsman_r":
-        if (!IsHeroAttackTarget() || $from != "CC") return $basePower;
-        else return CheckMarked($defPlayer) ? $basePower+1 : $basePower;
       default: break;
     }
   }
@@ -1091,7 +1087,6 @@ function HasGoAgain($cardID, $from="-"): bool|int
     "call_to_the_grave_blue" => 1, "sigil_of_cycles_blue" => 1, "sigil_of_fyendal_blue" => 1,
     "unsheathed_red" => 1, "regrowth__shock_blue" => 1, "heavy_industry_power_plant" => 1,
     "channel_mount_isen_blue" => 1, "hunters_klaive_r" => 1,
-    "mark_of_the_huntsman" => 1, "mark_of_the_huntsman_r" => 1,
     "orb_weaver_spinneret_red" => 1, "orb_weaver_spinneret_yellow" => 1, "orb_weaver_spinneret_blue" => 1,
     "kunai_of_retribution" => 1, "kunai_of_retribution_r" => 1,
     "ignite_red" => 1, "wrath_of_retribution_red" => 1,

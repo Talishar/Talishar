@@ -36,7 +36,7 @@ class unstable_plasma_pistol extends Card {
 		return 2;
 	}
 
-	function WeaponPowerModifier($basePower) {
+	function WeaponPowerModifier($basePower, $from) {
 		global $CS_OppCardsBoosted;
 		return GetClassState($this->controller, $CS_OppCardsBoosted) > 0 ? $basePower+2 : $basePower;
 	}

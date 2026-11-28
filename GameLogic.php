@@ -3984,14 +3984,6 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       RemoveDeck($player, $index);
       WriteLog("Player {$player} banishes a card face down");
       return $lastResult;
-    case "HUNTSMANMARK":
-      if ($lastResult != "PASS") {
-        $otherPlayer = 3 - $player;
-        $index = $parameter == -1 ? -1 : SearchCharacterForUniqueID($parameter, $player);
-        if ($index != -1) DestroyCharacter($player, $index);
-        MarkHero($otherPlayer);
-      }
-      return $lastResult;
     case "IFTYPEREVEALED":
       $cards = explode(",", $lastResult);
       foreach ($cards as $cardID) {

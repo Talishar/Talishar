@@ -1105,8 +1105,6 @@ function AddOnHitTrigger($cardID, $uniqueID = -1, $source = "-", $targetPlayer =
       break;
     case "hunters_klaive":
     case "hunters_klaive_r":
-    case "mark_of_the_huntsman":
-    case "mark_of_the_huntsman_r":
     case "spiders_bite":
     case "nerve_scalpel":
     case "nerve_scalpel_r":

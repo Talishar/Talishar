@@ -27,7 +27,7 @@ class moment_maker extends Card {
     return 3;
   }
 
-  function WeaponPowerModifier($basePower) {
+  function WeaponPowerModifier($basePower, $from) {
     $search = SearchMultizone($this->controller, "MYAURAS:hasSuspense=1");
     return SearchCount($search) >= 3 ? $basePower + 2 : $basePower;
   }
