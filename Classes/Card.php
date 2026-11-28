@@ -497,7 +497,7 @@ class Card {
 
   function WeaponPowerModifier($basePower, $from) {
     if (isset($this->baseCard) && method_exists($this->baseCard, "WeaponPowerModifier"))
-      return $this->baseCard->WeaponPowerModifier($basePower);
+      return $this->baseCard->WeaponPowerModifier($basePower, $from);
     // this function is distinct for PowerModifier, use if for weapons that buff themselves
     // (like anothos) rather than weapons that buff their attacks (like starfall)
     return $basePower;
