@@ -570,8 +570,10 @@ if (isset($_SESSION["userid"])) LogIPHistory($_SESSION["userid"]);
      exit;
    }
 
+   FitStartingHands($character, $weapon1, $weapon2, $offhand, $weaponSideboard, $offhandSideboard);
+
    //We have the decklist, now write to file
-   $filename = "../Games/" . $gameName . "/p" . $playerID . "Deck.txt";
+   $filename ="../Games/" . $gameName . "/p" . $playerID . "Deck.txt";
    $origFilename = "../Games/" . $gameName . "/p" . $playerID . "DeckOrig.txt";
 
    $arenaLocked = ($p1EquipmentSubmitted == "1" && $p2EquipmentSubmitted == "1");
@@ -1223,7 +1225,25 @@ function ProcessCard($id, $count, $numSideboard, $isFaBDB, &$totalCards, &$modul
   }
 }
 
-function ProcessEquipment($id, $numMainBoard, $numSideboard, &$head, &$headSideboard, &$chest, &$chestSideboard, &$arms, &$armsSideboard, &$legs, &$legsSideboard, &$offhand, &$offhandSideboard, &$quiver, &$quiverSideboard) {
+function FitStartingHands($character, &$weapon1, &$weapon2, &$offhand, &$weaponSideboard, &$offhandSideboard) {
+  $handsLeft = HeroHandCount($character);
+  foreach ([[&$weapon1, &$weaponSideboard], [&$weapon2, &$weaponSideboard], [&$offhand, &$offhandSideboard]] as [&$slot, &$sideboard]) {
+    if ($slot == "") continue;
+    $used = StartingHandsUsed($slot, $character);
+    if ($used <= $handsLeft) {
+      $handsLeft -= $used;
+      continue;
+    }
+    $sideboard = $sideboard == "" ? $slot : $slot . " " . $sideboard;
+    $slot = "";
+  }
+  if ($weapon1 == "" && $weapon2 != "") {
+    $weapon1 = $weapon2;
+    $weapon2 = "";
+  }
+}
+
+function ProcessEquipment($id,$numMainBoard, $numSideboard, &$head, &$headSideboard, &$chest, &$chestSideboard, &$arms, &$armsSideboard, &$legs, &$legsSideboard, &$offhand, &$offhandSideboard, &$quiver, &$quiverSideboard) {
   if (SubtypeContains($id, "Head")) {
       for ($j = 0; $j < $numMainBoard; ++$j) {
           if ($head == "") $head = $id;

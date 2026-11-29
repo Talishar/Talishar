@@ -4355,6 +4355,23 @@ function Is1H($cardID, $hero="-"): bool|int
   return $oneHandedCache[$cardID] = GeneratedIs1H($cardID);
 }
 
+function HeroHandCount($hero): int
+{
+  return match ($hero) {
+    "kayo_armed_and_dangerous", "kayo","kayo_underhanded_cheat", "kayo_strong_arm" => 1,
+    default => 2,
+  };
+}
+
+function StartingHandsUsed($cardID, $hero = "-"): int
+{
+  if ($cardID == "" || $cardID == "NONE00") return 0;
+  $subtype = CardSubtype($cardID);
+  if (DelimStringContains($subtype, "Quiver") || HasPerched($cardID)) return 0;
+  if (DelimStringContains($subtype, "Off-Hand")) return 1;
+  return Is1H($cardID, $hero) ? 1 : 2;
+}
+
 function AbilityPlayableFromCombatChain($cardID, $index="-"): bool
 {
   global $currentPlayer, $mainPlayer;
