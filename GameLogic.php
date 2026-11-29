@@ -1382,6 +1382,9 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
     case "WRITELOGCARDLINK":
       WriteLog(CardLink($parameter, $parameter) . " was chosen");
       return $lastResult;
+    case "LOGWAGER":
+      WriteLog("Player $player " . ($lastResult == "YES" ? "wagered" : "chose not to wager") . " for " . CardLink($parameter));
+      return $lastResult;
     case "WRITELOGMZCARDLINK":
       if (str_contains($parameter, "THEIR")) $player = (OtherPlayer($player));
       WriteLog(GetMZCardLink($player, $parameter) . " was chosen");
