@@ -2,6 +2,9 @@
 
 include "HostFiles/Redirector.php";
 include_once "AccountFiles/AccountSessionAPI.php";
+include_once __DIR__ . "/Libraries/ReplayLibraries.php";
+
+ClearReplayHistory($filepath);
 
 // Initialize game state
 AddLayer("STARTTURN", $mainPlayer, "-");

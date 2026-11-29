@@ -105,6 +105,16 @@ function SaveReplayStateSnapshot(string $gameDirectory, ?string $gamestate = nul
   ) === false ? null : $pointer;
 }
 
+function ClearReplayHistory(string $gameDirectory): void
+{
+  $gameDirectory = rtrim($gameDirectory, "/\\") . "/";
+  @unlink($gameDirectory . "commandfile.txt");
+  @unlink($gameDirectory . REPLAY_LOG_FILENAME);
+  @unlink($gameDirectory . REPLAY_LOG_INDEX_FILENAME);
+  foreach (ReplayStatePointers($gameDirectory) as $pointer) @unlink(ReplayStateFilename($gameDirectory, $pointer));
+  foreach (glob($gameDirectory . "turn_*-*_Gamestate.txt") ?: [] as $filename) @unlink($filename);
+}
+
 function ReplayStatePointers(string $directory): array
 {
   $pointers = [];
