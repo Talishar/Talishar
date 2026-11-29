@@ -315,8 +315,9 @@ function BotAvailablePitch($playerID)
   $resources = &GetResources($playerID);
   $total = max(0, intval($resources[0] ?? 0));
   $hand = &GetHand($playerID);
-  foreach ($hand as $cardID) {
-    if ($cardID !== "") $total += max(0, intval(PitchValue($cardID)));
+  foreach ($hand as $index => $cardID) {
+    $restrictedBy = "";
+    if ($cardID !== "" && !IsPitchRestricted($cardID, $restrictedBy, "HAND", $index, player: $playerID)) $total += max(0, intval(PitchValue($cardID)));
   }
   return $total;
 }

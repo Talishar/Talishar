@@ -1863,7 +1863,7 @@ function IsPlayable($cardID, $phase, $from, $index = -1, &$restriction = null, $
     return !$ItemCard->OnChain();
   }
   if (($from != "PLAY") && $from != "GY" && $phase == "B" && $cardType != "DR") return BlockValue($cardID) > -1;
-  if (($phase == "P" || $phase == "CHOOSEHANDCANCEL") && IsPitchRestricted($cardID, $restriction, $from, $index, $pitchRestriction, phase:$phase)) return false;
+  if (($phase == "P" || $phase == "CHOOSEHANDCANCEL") && IsPitchRestricted($cardID, $restriction, $from, $index, $pitchRestriction, phase:$phase, player:$player)) return false;
   elseif ($phase == "CHOOSEHANDCANCEL" && $from == "HAND") {
     if (count($layers) > 0) {
       $topLayer = $layers[0];
@@ -2282,15 +2282,17 @@ function IsCardSpecificPitchRestricted($cardID, $player, $from, &$restrictedBy):
   return true;
 }
 
-function IsPitchRestricted($cardID, &$restrictedBy, $from = "", $index = -1, $pitchRestriction = "", $phase = "P")
+function IsPitchRestricted($cardID, &$restrictedBy, $from = "", $index = -1, $pitchRestriction = "", $phase = "P", $player = "")
 {
-  global $playerID, $currentTurnEffects;
+  global $currentTurnEffects;
+  if ($player === "") $player = $GLOBALS["playerID"];
+  $playerID = $player;
   if(PitchValue($cardID) <= 0) return true; //Can't pitch mentors or landmarks
   if (IsCardSpecificPitchRestricted($cardID, $playerID, $from, $restrictedBy)) return true;
   $countCurrentTurnEffects = count($currentTurnEffects);
   $currentTurnEffectsPieces = CurrentTurnEffectsPieces();
   for ($i = $countCurrentTurnEffects - $currentTurnEffectsPieces; $i >= 0; $i -= $currentTurnEffectsPieces) {
-    if ($currentTurnEffects[$i + 1] !== $playerID) continue;
+    if ($currentTurnEffects[$i + 1] != $playerID) continue;
     $effectStr = $currentTurnEffects[$i];
     $effectSuffix = null;
     $effectID = StripCardIDSuffix($effectStr, $effectSuffix);

@@ -325,7 +325,8 @@ function BotCheapestPitch($player, $need, $excluded, $context = null)
   foreach ($hand as $index => $cardID) {
     if ($cardID === "" || isset($excluded["HAND:" . $index])) continue;
     $pitch = intval(PitchValue($cardID));
-    if ($pitch > 0 && CanPitch($cardID, "HAND")) $pitchable[] = [$index, $pitch, BotStandaloneValue(BotCardUses($cardID, $player), BotDefenderProfile($player, true))];
+    $restrictedBy = "";
+    if ($pitch > 0 && CanPitch($cardID, "HAND") && !IsPitchRestricted($cardID, $restrictedBy, "HAND", $index, player: $player)) $pitchable[] = [$index, $pitch, BotStandaloneValue(BotCardUses($cardID, $player), BotDefenderProfile($player, true))];
   }
   $count = count($pitchable);
   if ($count > 12) $count = 12;

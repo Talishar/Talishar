@@ -106,18 +106,10 @@ function ReactionCardIsPlayable($storedPriorityNode, $hand, $resources)
 
 function CardIsPitchable($storedPriorityNode)
 {
-  global $currentTurnEffects, $currentPlayer;
-  $currentTurnEffectsPieces = CurrentTurnEffectsPieces();
-  for ($i = count($currentTurnEffects) - $currentTurnEffectsPieces; $i >= 0; $i -= $currentTurnEffectsPieces) {
-    if ($currentTurnEffects[$i + 1] == $currentPlayer) {
-      switch ($currentTurnEffects[$i]) {
-        case "frost_lock_blue": return CardCost($storedPriorityNode[0]) != 0;
-        default:
-          break;
-      }
-    }
-  }
-  return true;
+  global $currentPlayer;
+  if ($storedPriorityNode[1] != "Hand") return false;
+  $restrictedBy = "";
+  return !IsPitchRestricted($storedPriorityNode[0], $restrictedBy, "HAND", $storedPriorityNode[2], player: $currentPlayer);
 }
 
 function CardIsArsenalable($storedPriorityNode)

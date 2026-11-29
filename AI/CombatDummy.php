@@ -43,6 +43,8 @@ function PracticeDummyPitchIndex()
   $best = -1;
   for ($index = 0, $count = count($hand); $index < $count; ++$index) {
     if ($hand[$index] === "") continue;
+    $restrictedBy = "";
+    if (IsPitchRestricted($hand[$index], $restrictedBy, "HAND", $index, player: $currentPlayer)) continue;
     if ($best < 0 || PitchValue($hand[$index]) > PitchValue($hand[$best])) $best = $index;
   }
   return $best;
