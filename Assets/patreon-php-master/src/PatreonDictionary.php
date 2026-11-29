@@ -415,7 +415,7 @@ enum PatreonCampaign : string
       "36" => ["zerodois", "HosterX", "Lanless", "leozzato", "LilJosh", "Ruri", "spirus", "XandreBorges", "Marcel",
         "brunohm", "boanoite", "Patolouco4", "PvtVoid"],
       "37" => ["iaphin", "IceJuggernaut", "mehall", "Synergistic", "drougal", "anarchyplz", "Draco108",
-        "SJ1123", "NateFrautschy", "foxfirerandom", "HugsTimeOver", "Aegisworn"],
+        "SJ1123", "NateFrautschy", "foxfirerandom", "HugsTimeOver", "cakevin"],
       "279086" => ["brandaotcg", "OotTheMonk", "Aegisworn"],
       "1787491" => ["RedZoneRogue"],
       "1919413" => ["DMArmada"],
