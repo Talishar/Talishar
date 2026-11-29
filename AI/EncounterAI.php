@@ -190,7 +190,7 @@ function EncounterAI()
       else if($turn[0] == "D" && $mainPlayer != $currentPlayer)//Defense reaction phase
       {
         if($AIDebug) WriteLog("AI Branch - Defense Reactions");
-        if(($blizzard = BotBlizzardNode($currentPlayer)) !== null)
+        if(($blizzard = BotBlizzardNode($currentPlayer) ?? BotFangBalanceNode($currentPlayer) ?? BotToeTheLineNode($currentPlayer)) !== null)
         {
           PlayCardAttempt($blizzard);
           ProcessMacros();

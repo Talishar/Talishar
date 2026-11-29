@@ -453,7 +453,7 @@ function BotSolverActionPriority($cardID, $playerID, $zone)
     "Hand" => "HAND:" . $cardID,
     "Arsenal" => "ARS:" . $cardID,
     "Character" => CardType($cardID) == "W" ? "W:" . $cardID : (BotHeroHasSolverSource($cardID, $playerID) ? "CHAR:" . $cardID : null),
-    "Aura" => $cardID == "gate_to_iarathael" ? "GATE" : null,
+    "Aura" => $cardID == "gate_to_iarathael" ? "GATE" : ($cardID == "fealty" && BotIsFang($playerID) ? "AURA:fealty" : null),
     "Ally" => $cardID == "blasmophet_the_soul_harvester" ? "W:" . $cardID : null,
     default => null,
   };
@@ -470,7 +470,8 @@ function BotSolverActionPriority($cardID, $playerID, $zone)
   }
   if ($zone == "Hand" || $zone == "Arsenal") {
     $uses = BotCardUses($cardID, $playerID);
-    $modelled = $uses["kind"] == "attack" || ($uses["pump"] > 0 && ($uses["kind"] == "action" || $uses["pumpNext"])) || ($uses["kind"] == "action" && $uses["bonus"] > 0);
+    $modelled = $uses["kind"] == "attack" || ($uses["pump"] > 0 && ($uses["kind"] == "action" || $uses["pumpNext"])) || ($uses["kind"] == "action" && $uses["bonus"] > 0)
+      || (BotIsFang($playerID) && $uses["kind"] == "instant" && ($cardID == "pledge_fealty_red" || $cardID == "lessons_learned_blue"));
     if (!$modelled) return null;
   }
   $plan = BotSolveHand(BotOffensiveHandCards($playerID), $playerID, BotCurrentTurnContext($playerID));
@@ -731,6 +732,10 @@ function BotDefenseReactionPriority($cardID, $playerID)
 
 function BotReactionPriority($cardID, $playerID, $zone = "Hand")
 {
+  if ($cardID == "fealty" && BotIsFang($playerID)) {
+    $value = BotFangReactionValue($cardID, $playerID) ?? 0.0;
+    return $value > 0.05 ? 20 + $value * 10 : 0.0;
+  }
   $type = CardType($cardID);
   $roles = BotCardRoles($cardID, $playerID);
   if ($type == "DR") return BotDefenseReactionPriority($cardID, $playerID);
@@ -852,8 +857,35 @@ function BotWarOrPeace($playerID)
   return $attackValue >= $nonAttackValue ? "War" : "Peace";
 }
 
+function BotFangDaggerTarget($options, $playerID, $mark)
+{
+  global $CombatChain;
+  $character = &GetPlayerCharacter($playerID);
+  $current = $CombatChain->HasCurrentLink() ? $CombatChain->AttackCard()->ID() : "";
+  $fresh = null;
+  $used = null;
+  $attacking = null;
+  foreach ($options as $option) {
+    $parts = explode("-", strval($option));
+    if (($parts[0] ?? "") != "MYCHAR" || !isset($parts[1])) continue;
+    $index = intval($parts[1]);
+    $ready = intval($character[$index + 1] ?? 0) == 2 && intval($character[$index + 5] ?? 0) > 0;
+    if ($character[$index] === $current && !$ready && $attacking === null) $attacking = $option;
+    else if ($ready && $fresh === null) $fresh = $option;
+    else if (!$ready && $used === null) $used = $option;
+  }
+  if (!$mark) return $used ?? $attacking ?? $fresh;
+  $markNow = BotFealtyCount($playerID) == 2 || $fresh === null;
+  return $markNow ? ($attacking ?? $fresh) : $fresh;
+}
+
 function BotModeOptionScore($option, $playerID)
 {
+  if (BotIsFang($playerID)) {
+    $online = BotFealtyCount($playerID) >= 3;
+    if ($option == "Mark") return $online ? (BotFangPayoffShare($playerID) > 0 ? 2.5 : 1.0) : 4.0;
+    if ($option == "Additional_Attack") return $online || BotAvailablePitch($playerID) >= 1 ? 3.0 : 0.5;
+  }
   $hasAttack = BotHasAttackInHand($playerID);
   return match ($option) {
     "Go_Again" => $hasAttack && count(BotOffensiveHandCards($playerID)) >= 2 ? 3.0 : 0.5,
@@ -950,6 +982,10 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
   }
 
   $helpText = strtolower(str_replace("_", " ", strval(GetDQHelpText())));
+  if (BotIsFang($playerID) && (str_contains($helpText, "on-hit mark") || str_contains($helpText, "additional attack"))) {
+    $choice = BotFangDaggerTarget($options, $playerID, str_contains($helpText, "on-hit mark"));
+    if ($choice !== null) return $choice;
+  }
   $visage = str_contains($context, "imposing visage");
   if ($phase == "DYNPITCH" && ($visage || ($options[0] ?? "") === "3" && end($options) === "15")) {
     $total = 3 + BotNumericCost(CardCost(BOT_VISAGE_TARGET, "DECK"));
@@ -983,7 +1019,10 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
   $noIndex = array_search("no", $normalized, true);
   if ($yesIndex !== false && $noIndex !== false) {
     $resources = &GetResources($playerID);
+    if (str_contains($context, "sharpen an additional time") && BotIsHala($playerID)) return $options[BotHalaRerebraceChoice($playerID) ? $yesIndex : $noIndex];
     $floatPays = (str_contains($context, "vigor") || str_contains($context, "losing 1 power")) && intval($resources[0] ?? 0) >= 1;
+    if (str_contains($context, "vigor") && $floatPays && !BotVigorPayKeepsLine($playerID)) $floatPays = false;
+    if (str_contains($context, "vigor") && BotHalaGrainsPay($playerID)) $floatPays = true;
     $decline = str_contains($context, "pay") && !$floatPays;
     return $options[$decline ? $noIndex : $yesIndex];
   }
@@ -1002,6 +1041,7 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
       if ($alwaysCharge) $score += 50.0;
       if (str_contains($helpText, "banish") && BotLeviaSuppressionNeeded($playerID) && intval(PowerValue($cardID, $playerID, "GY")) >= 6) $score += 100;
       if (str_starts_with(strval($option), "MYBANISH") && $cardID === BotGateIntent()) $score += 1000;
+      if (str_starts_with(strval($option), "MYARS") && BotArsenalThreatened($playerID)) $score += 1000;
     } else if ($normalizedOption == "pass" || $normalizedOption == "no") {
       $score = -2;
     } else if (preg_match('/^pay[ _-]?(\d+)$/i', strval($option), $matches)) {

@@ -66,6 +66,7 @@ function GeneratePriorityValues($hand, $character, $arsenal, $items, $allies, $b
       $priorityArray = PushArray($priorityArray, "Hand", $hand, $character, 3);
       $priorityArray = PushArray($priorityArray, "Character", $character, $character, 3);
       $priorityArray = PushArray($priorityArray, "Arsenal", $arsenal, $character, 4);
+      $priorityArray = PushArray($priorityArray, "Auras", GetAuras($GLOBALS["currentPlayer"]), $character, 3);
       return SortPriorityArray($priorityArray);
       
     default:
@@ -128,7 +129,10 @@ function PushArray($priorityArray, $zone, $zoneArr, $character, $priorityIndex)
     case "Auras":
       $auraPieces = AuraPieces();
       for ($i = 0, $zoneCount = count($zoneArr); $i < $zoneCount; $i += $auraPieces) {
-        if ($zoneArr[$i] != "gate_to_iarathael") continue;
+        if ($zoneArr[$i] == "fealty" && $priorityIndex != 1 && $priorityIndex != 3) continue;
+        if ($zoneArr[$i] == "fealty" && (!BotIsFang($GLOBALS["currentPlayer"]) || isset($fealtySeen))) continue;
+        if ($zoneArr[$i] != "gate_to_iarathael" && $zoneArr[$i] != "fealty") continue;
+        if ($zoneArr[$i] == "fealty") $fealtySeen = true;
         $priorityArray[] = [$zoneArr[$i], "Aura", $i, GetPriority($zoneArr[$i], $character[0], $priorityIndex, "Aura")];
       }
       return $priorityArray;

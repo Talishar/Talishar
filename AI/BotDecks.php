@@ -66,17 +66,21 @@ function BotDeckPools()
       "hero" => "hala_bladesaint_of_the_vow",
       "weapons" => ["zenith_blade"],
       "deck" => ["brimming_blade_red", "brimming_blade_red", "brimming_blade_red", "command_and_conquer_red", "command_and_conquer_red",
-        "command_and_conquer_red", "edict_of_steel_red", "edict_of_steel_red", "edict_of_steel_red", "swordmasters_shine_red",
-        "swordmasters_shine_red", "swordmasters_shine_red", "toe_the_line_red", "toe_the_line_red", "toe_the_line_red", "drawn_to_the_blade_yellow",
-        "drawn_to_the_blade_yellow", "drawn_to_the_blade_yellow", "edict_of_steel_yellow", "edict_of_steel_yellow", "edict_of_steel_yellow",
-        "point_of_escalation_yellow", "point_of_escalation_yellow", "point_of_escalation_yellow", "and_again_blue", "and_again_blue",
-        "and_again_blue", "beckon_steel_blue", "beckon_steel_blue", "beckon_steel_blue", "cut_n_carve_blue", "cut_n_carve_blue", "cut_n_carve_blue",
-        "display_of_craftsmanship_blue", "edict_of_steel_blue", "edict_of_steel_blue", "edict_of_steel_blue", "ole_blue", "ole_blue", "ole_blue",
-        "overcrowded_blue", "provoke_blue", "provoke_blue", "provoke_blue", "ripple_away_blue", "ripple_away_blue", "ripple_away_blue",
-        "sharp_incline_blue", "sharp_incline_blue", "sharp_incline_blue", "shove_off_blue", "shove_off_blue", "big_blinder_red", "showdown_red",
-        "showdown_red", "swordmasters_path_red", "swordmasters_path_red", "swordmasters_path_red", "the_weakest_link_red", "the_weakest_link_red"],
-      "sideboard" => ["shelter_from_the_storm_red", "shelter_from_the_storm_red", "shelter_from_the_storm_red", "sink_below_red", "sink_below_red",
-        "sink_below_red", "slice_up_red", "slice_up_red", "blunten_yellow", "blunten_yellow", "blunten_yellow"],
+        "command_and_conquer_red", "display_of_craftsmanship_red", "edict_of_steel_red", "edict_of_steel_red",
+        "edict_of_steel_red", "fate_foreseen_red", "fate_foreseen_red", "fate_foreseen_red", "fiddlers_green_red",
+        "fiddlers_green_red", "fiddlers_green_red", "shelter_from_the_storm_red", "shelter_from_the_storm_red",
+        "shelter_from_the_storm_red", "sigil_of_solace_red", "sigil_of_solace_red", "sigil_of_solace_red", "sink_below_red",
+        "sink_below_red", "sink_below_red", "sirens_of_safe_harbor_red", "sirens_of_safe_harbor_red",
+        "sirens_of_safe_harbor_red", "swordmasters_path_red", "swordmasters_path_red", "swordmasters_path_red",
+        "swordmasters_shine_red", "swordmasters_shine_red", "toe_the_line_red", "toe_the_line_red", "edict_of_steel_yellow",
+        "edict_of_steel_yellow", "edict_of_steel_yellow", "and_again_blue", "and_again_blue", "and_again_blue",
+        "beckon_steel_blue", "beckon_steel_blue", "beckon_steel_blue", "display_of_craftsmanship_blue",
+        "display_of_craftsmanship_blue", "donkey_blue", "donkey_blue", "edict_of_steel_blue", "edict_of_steel_blue",
+        "edict_of_steel_blue", "honed_for_honor_blue", "honed_for_honor_blue", "ole_blue", "ole_blue", "overcrowded_blue",
+        "provoke_blue", "provoke_blue", "provoke_blue", "ripple_away_blue", "ripple_away_blue", "ripple_away_blue",
+        "sirens_of_safe_harbor_blue", "sirens_of_safe_harbor_blue", "sirens_of_safe_harbor_blue"],
+      "sideboard" => ["toe_the_line_red", "blunten_yellow", "blunten_yellow", "blunten_yellow", "lessons_learned_blue"],
+      "inventory" => ["boots_of_astral_sanctuary", "kabuto_of_imperial_authority", "nullrune_boots", "nullrune_gloves", "nullrune_hood"],
     ],
     "LeviaCC" => [
       "hero" => "levia_shadowborn_abomination",
@@ -209,19 +213,21 @@ function BotDeckPools()
     "FangCC" => [
       "hero" => "fang_dracai_of_blades",
       "weapons" => ["obsidian_fire_vein", "obsidian_fire_vein_r"],
-      "deck" => ["affirm_loyalty_red", "affirm_loyalty_red", "affirm_loyalty_red", "blade_flurry_red", "blade_flurry_red", "blade_flurry_red",
-        "blistering_blade_red", "blistering_blade_red", "blistering_blade_red", "fire_and_brimstone_red", "for_the_dracai_red",
-        "for_the_dracai_red", "for_the_dracai_red", "hunts_end_red", "hunts_end_red", "hunts_end_red", "imperial_intent_red", "imperial_intent_red",
+      "deck" => [
+        "affirm_loyalty_red", "affirm_loyalty_red", "affirm_loyalty_red", "draco_fire_red", "draco_fire_red", "draco_fire_red", "for_the_dracai_red",
+        "for_the_dracai_red", "for_the_dracai_red", "fresh_from_the_forge_red", "fresh_from_the_forge_red", "fresh_from_the_forge_red",
+        "hunt_the_hunter_red", "hunt_the_hunter_red", "hunt_the_hunter_red", "hunts_end_red", "hunts_end_red", "hunts_end_red",
         "long_whisker_loyalty_red", "long_whisker_loyalty_red", "long_whisker_loyalty_red", "oath_of_loyalty_red", "oath_of_loyalty_red",
-        "oath_of_loyalty_red", "pledge_fealty_red", "pledge_fealty_red", "pledge_fealty_red", "savor_bloodshed_red", "savor_bloodshed_red",
-        "savor_bloodshed_red", "scar_tissue_red", "scar_tissue_red", "scar_tissue_red", "searing_gaze_red", "searing_gaze_red", "searing_gaze_red",
-        "sink_below_red", "sink_below_red", "sink_below_red", "smoke_out_red", "smoke_out_red", "smoke_out_red", "tooth_of_the_dragon_red",
-        "tooth_of_the_dragon_red", "tooth_of_the_dragon_red", "glint_the_quicksilver_blue", "glint_the_quicksilver_blue",
-        "glint_the_quicksilver_blue", "overcrowded_blue", "overcrowded_blue", "overcrowded_blue", "overpower_blue", "overpower_blue",
-        "overpower_blue", "provoke_blue", "provoke_blue", "provoke_blue", "relentless_pursuit_blue", "relentless_pursuit_blue",
-        "relentless_pursuit_blue"],
-      "sideboard" => ["blaze_headlong_red", "blaze_headlong_red", "blaze_headlong_red", "sworn_vengeance_red", "sworn_vengeance_red", "sworn_vengeance_red",
-        "fate_foreseen_red", "fate_foreseen_red", "fate_foreseen_red", "parched_terrain_red", "parched_terrain_red"],
+        "oath_of_loyalty_red", "savor_bloodshed_red", "savor_bloodshed_red", "savor_bloodshed_red", "scar_tissue_red", "scar_tissue_red",
+        "scar_tissue_red", "searing_gaze_red", "searing_gaze_red", "searing_gaze_red", "smoldering_steel_red", "smoldering_steel_red",
+        "smoldering_steel_red", "glint_the_quicksilver_blue", "glint_the_quicksilver_blue", "glint_the_quicksilver_blue", "overcrowded_blue",
+        "overcrowded_blue", "overcrowded_blue", "provoke_blue", "provoke_blue", "provoke_blue", "ripple_away_blue", "ripple_away_blue",
+        "ripple_away_blue", "den_of_the_spider_red", "den_of_the_spider_red", "den_of_the_spider_red", "pledge_fealty_red", "pledge_fealty_red",
+        "fire_and_brimstone_red", "lessons_learned_blue", "lessons_learned_blue", "cut_from_the_same_cloth_red", "cut_from_the_same_cloth_red",
+        "cut_from_the_same_cloth_red", "sink_below_red"],
+      "sideboard" => [
+        "blade_flurry_red", "blade_flurry_red", "blade_flurry_red", "fate_foreseen_red", "fate_foreseen_red", "sink_below_red", "sink_below_red",
+        "blunten_yellow", "blunten_yellow", "blunten_yellow"],
     ],
   ];
   return $pools;
@@ -402,34 +408,16 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       break;
 
     case "HalaCC":
-      $flex = ["big_blinder_red", "showdown_red", "swordmasters_path_red", "the_weakest_link_red", "shelter_from_the_storm_red", "sink_below_red", "slice_up_red", "blunten_yellow"];
-      $deck = array_values(array_filter([...$pool["deck"], ...$pool["sideboard"]], fn($cardID) => !in_array($cardID, $flex, true)));
-      $assertive = ["big_blinder_red", "showdown_red", "showdown_red", "swordmasters_path_red", "swordmasters_path_red", "swordmasters_path_red", "the_weakest_link_red", "the_weakest_link_red"];
-      $defensive = ["shelter_from_the_storm_red", "shelter_from_the_storm_red", "shelter_from_the_storm_red", "sink_below_red", "sink_below_red", "sink_below_red"];
-      $blunten = ["blunten_yellow", "blunten_yellow", "blunten_yellow"];
-      $warrior = $hasClass("warrior");
       $oscilio = str_contains($name, "oscilio");
-      if (str_contains($name, "arakni, marionette")) {
-        BotRemoveCopies($deck, "point_of_escalation_yellow", 1);
-        $package = [...$defensive, ...$blunten];
-      } else if (str_contains($name, "cindra")) {
-        $package = [...$defensive, "slice_up_red", "slice_up_red"];
-      } else if ($warrior) {
-        $package = [...$defensive, "swordmasters_path_red", "swordmasters_path_red", "swordmasters_path_red", ...$blunten];
-      } else if (BotNameHasAny($name, ["jarl", "betsy", "arakni, huntsman"])) {
-        $package = [...$assertive, ...$defensive, ...$blunten];
-      } else if ($oscilio) {
-        $package = ["the_weakest_link_red", "the_weakest_link_red", "slice_up_red", "slice_up_red", "showdown_red", "showdown_red", "swordmasters_path_red", "swordmasters_path_red"];
-      } else {
-        $package = $assertive;
-      }
-      array_push($deck, ...$package);
+      $kabuto = BotNameHasAny($name, ["arakni, marionette", "tuffnut"]);
       $equipment = [
-        "head" => $warrior && !str_contains($name, "olympia") ? "kabuto_of_imperial_authority" : ($oscilio || BotNameHasAny($name, ["aurora", "vynnset"]) ? "nullrune_hood" : "crown_of_providence"),
-        "chest" => $oscilio ? "nullrune_robe" : "grains_of_bloodspill",
-        "arms" => "reverent_rerebrace",
+        "head" => $oscilio ? "nullrune_hood" : ($kabuto ? "kabuto_of_imperial_authority" : "crown_of_providence"),
+        "chest" => "grains_of_bloodspill",
+        "arms" => $oscilio ? "nullrune_gloves" : "reverent_rerebrace",
         "legs" => $oscilio ? "nullrune_boots" : "valiant_dynamo",
       ];
+      $gear = ["boots_of_astral_sanctuary", "crown_of_providence", "kabuto_of_imperial_authority", "reverent_rerebrace", "valiant_dynamo", "nullrune_hood", "nullrune_gloves", "nullrune_boots"];
+      $inventory = [...$pool["sideboard"], ...array_values(array_diff($gear, array_values($equipment)))];
       break;
 
     case "JarlCC":
@@ -610,25 +598,24 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       break;
 
     case "FangCC":
-      $stance = preg_match('/\b(?:cindra|kayo|katsu|kassai|fai|dash|levia|boltyn|zen|marlynn|azalea|aurora)\b/', $name) == 1 ? "defensive"
-        : (preg_match('/\b(?:arakni|florian|gravy bones|jarl|verdance|oscilio|iyslander|kano|bravo|betsy|victor|olympia|dromai|prism|enigma|nuu|uzuri|teklovossen|vynnset|chane|oldhim)\b/', $name) == 1
-          || $hasClass("wizard") || $hasClass("guardian") ? "aggro" : "default");
-      $head = match (true) {
-        preg_match('/\b(?:cindra|fang|kassai|dorinthea|hala|ira)\b/', $name) == 1 => "kabuto_of_imperial_authority",
-        preg_match('/\b(?:verdance|oscilio|iyslander|kano|aurora|vynnset)\b/', $name) == 1 || $hasClass("wizard") => "arcanite_skullcap",
-        preg_match('/\b(?:gravy bones|jarl|kayo|rhinar|katsu|olympia|betsy)\b/', $name) == 1 || $hasClass("brute") || $hasClass("pirate") => "balance_of_justice",
-        default => "crown_of_providence",
-      };
-      if ($stance == "aggro") {
-        BotSwapCards($deck, [["sink_below_red", 3], ["smoke_out_red", 3]], ["blaze_headlong_red", "blaze_headlong_red", "blaze_headlong_red", "sworn_vengeance_red", "sworn_vengeance_red", "sworn_vengeance_red"]);
-      } else if ($stance == "defensive") {
-        BotSwapCards($deck, [["fire_and_brimstone_red", 1], ["imperial_intent_red", 2]], ["fate_foreseen_red", "fate_foreseen_red", "fate_foreseen_red"]);
+      $aggro = preg_match('/\b(?:cindra|kayo|katsu|fai|dash|levia|boltyn|zen|azalea|aurora|ira|rhinar|marlynn)\b/', $name) == 1;
+      $slow = $hasClass("guardian") || preg_match('/\b(?:jarl|oldhim|betsy|victor|olympia|gravy bones|verdance|oscilio|teklovossen|pleiades|arakni, huntsman)\b/', $name) == 1;
+      $weaponHero = $hasClass("warrior") || preg_match('/\b(?:ira|kassai|dorinthea|hala|boltyn|cindra|fang)\b|arakni, marionette/', $name) == 1;
+      $arcane = $hasClass("wizard") || $hasClass("runeblade") || preg_match('/\b(?:kano|iyslander|oscilio|briar|viserai|aurora|vynnset|chane|florian|verdance)\b/', $name) == 1;
+      $balance = $hasClass("brute") || $hasClass("pirate") || preg_match('/\b(?:gravy bones|jarl|kayo|rhinar|katsu|olympia|betsy|levia)\b/', $name) == 1;
+      if ($aggro) {
+        BotSwapCards($deck, [["cut_from_the_same_cloth_red", 3]], ["sink_below_red", "sink_below_red", "fate_foreseen_red"]);
+      } else if ($weaponHero) {
+        BotSwapCards($deck, [["cut_from_the_same_cloth_red", 3]], ["blunten_yellow", "blunten_yellow", "blunten_yellow"]);
+      } else if ($slow) {
+        BotSwapCards($deck, [["sink_below_red", 1]], ["blade_flurry_red"]);
       }
-      if (preg_match('/\b(?:arakni|jarl|verdance|oldhim|victor|prism)\b/', $name) == 1) {
-        if ($head == "arcanite_skullcap" && in_array("imperial_intent_red", $deck, true)) BotRemoveCopies($deck, "imperial_intent_red", 2);
-        array_push($deck, "parched_terrain_red", "parched_terrain_red");
-      }
-      $equipment = ["head" => $head, "chest" => "grains_of_bloodspill", "arms" => "braveforge_bracers", "legs" => "valiant_dynamo"];
+      $equipment = [
+        "head" => $balance && !$weaponHero ? "balance_of_justice" : "kabuto_of_imperial_authority",
+        "chest" => "grains_of_bloodspill",
+        "arms" => $arcane ? "nullrune_gloves" : "braveforge_bracers",
+        "legs" => "valiant_dynamo",
+      ];
       break;
 
     default:

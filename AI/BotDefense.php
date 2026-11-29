@@ -227,6 +227,7 @@ function BotDefenseContext($player)
 
 function BotResponseLossWeight($player)
 {
+  if (BotIsFang($player)) return BotFangControl($player) ? BOT_FANG_CONTROL_WEIGHT : BOT_FANG_AGGRESSOR_WEIGHT;
   if (BotHeroID($player) == "kayo") return 2.0;
   return BotHeroID($player) == "aurora_legacy_of_tempest" ? 1.35 : 1.0;
 }
@@ -566,6 +567,11 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
         continue;
       }
       if (($stopsHit && $meaningfulOnHit) || $crushAvoided) continue;
+      if ($cardID == "valiant_dynamo" && (BotIsFang($player) || BotIsHala($player))) {
+        if ((!BotIsFang($player) || BotFangDynamoAllowed($player)) && BotDynamoResetPlanned($player, $consumed)) continue;
+        return $forbid;
+      }
+      if ($cardID == "crown_of_providence" && $onHit["arsenal"] && !$stopsHit) continue;
       if ($cardID == "kabuto_of_imperial_authority" && $ctx["weaponSwingLeft"]) continue;
       if (BotIsMidgameDurableArmor($cardID, $player) || HasGuardwell($cardID)) continue;
       if ($ctx["attack"]["isWeapon"] && str_starts_with($cardID, "blade_beckoner_")) continue;
@@ -574,6 +580,8 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
     }
     $spendsArmor = false;
     foreach ($equipment as $card) {
+      if ($card["id"] == "valiant_dynamo" && (BotIsFang($player) || BotIsHala($player))) continue;
+      if ($card["id"] == "crown_of_providence" && $onHit["arsenal"] && !$stopsHit) continue;
       if ($card["id"] != "kabuto_of_imperial_authority" || !$ctx["weaponSwingLeft"]) $spendsArmor = true;
     }
     if ($spendsArmor && $ctx["requiredEquipment"] == 0 && BotHasSpareHandBlocker($player, $ctx, $consumed)) return $forbid;
@@ -581,14 +589,20 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
 
   $equipmentCost = 0.0;
   foreach ($equipment as $card) {
-    $equipmentCost += BotEquipmentWearCost($card["id"], $card["defense"]);
+    $equipmentCost += $card["id"] == "valiant_dynamo" && (BotIsFang($player) || BotIsHala($player)) ? BOT_FANG_DYNAMO_WEAR : BotEquipmentWearCost($card["id"], $card["defense"]);
     if ($card["id"] == "kabuto_of_imperial_authority") {
       $equipmentCost += $ctx["weaponSwingLeft"] ? -$ctx["weaponLockValue"] : BOT_WASTED_WEAPON_LOCK;
     }
     if ($removesDefender) $equipmentCost += max(2, $card["defense"]);
   }
   $handOpportunity = 0.0;
-  foreach ($handBlockers as $card) $handOpportunity += BotCardOpportunityValue($card["id"], $player) * 0.1;
+  $graveLife = 0;
+  foreach ($handBlockers as $card) {
+    $handOpportunity += BotCardOpportunityValue($card["id"], $player) * 0.1;
+    if ($card["zone"] == "HAND") $graveLife += BotGraveLifeGain($card["id"]);
+  }
+  $arsenalSaved = 0.0;
+  foreach ($equipment as $card) if ($card["id"] == "crown_of_providence" && $onHit["arsenal"] && !$stopsHit) $arsenalSaved = 4.0;
   $plannedOpportunity = 0.0;
   foreach (array_keys($package["consumed"]) as $key) {
     [$zone, $index] = explode(":", $key);
@@ -619,8 +633,8 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
   $value = BotValueBreakdown([
     "strategicAdjustment" => $threatLost ? -BOT_LETHAL_THREAT_VALUE : 0.0,
     "damageThreatened" => $blendedResponse,
-    "damagePrevented" => $prevented + $continuation["prevented"] * $continueProbability,
-    "onHitValue" => $stopHitValue + ($crushAvoided ? $ctx["crush"] : 0.0),
+    "damagePrevented" => $prevented + $graveLife + $continuation["prevented"] * $continueProbability,
+    "onHitValue" => $arsenalSaved + $stopHitValue + ($crushAvoided ? $ctx["crush"] : 0.0) + BotFangDenMarkValue($player, $package),
     "equipmentCost" => $equipmentCost,
     "cardOpportunityCost" => $handOpportunity + $plannedOpportunity * 0.1 + $continuation["opportunity"] * $continueProbability,
     "overblockCost" => $overblock * 1.5 + $continuation["overblock"] * 1.5 * $continueProbability,
@@ -771,6 +785,11 @@ function BotChooseArcaneBarrier($player, $options)
   return $best === null ? ($options[0] ?? "0") : $best[2];
 }
 
+function BotDynamoResetPlanned($player, $consumed)
+{
+  return BotSolveHand(BotRemainingOffense($player, $consumed), $player)["swings2"] >= 0.5;
+}
+
 function BotBlizzardNode($player)
 {
   global $mainPlayer, $turn;
@@ -812,6 +831,20 @@ function BotAttackReactionValue($cardID, $player)
   global $defPlayer;
   $attack = BotAttackInfo();
   if ($attack === null) return 0.0;
+  if (BotIsFang($player)) {
+    $fangValue = BotFangReactionValue($cardID, $player);
+    if ($fangValue !== null) {
+      $uses = BotCardUses($cardID, $player);
+      $applies = BotPumpApplies(isset(BOT_FANG_DAGGER_REACTIONS[$cardID]) ? "w:dagger" : $uses["pumpTarget"], $attack);
+      $pump = $applies ? $uses["pump"] : 0.0;
+      $power = intval(CachedTotalPower());
+      $block = intval(CachedTotalBlock());
+      if ($pump > 0 && $power - $block < intval(GetHealth($defPlayer)) && $power + $pump - $block >= intval(GetHealth($defPlayer))) $fangValue += 100000;
+      return $fangValue > 0.05 ? 20 + $fangValue * 10 : 0.0;
+    }
+  }
+  $halaValue = BotHalaReactionValue($cardID, $player);
+  if ($halaValue !== null) return $halaValue;
   $uses = BotCardUses($cardID, $player);
   $veinBonus = BotDraconicVeinBonus($cardID, $player);
   $applies = !$uses["pumpNext"] && BotPumpApplies($uses["pumpTarget"], $attack);
