@@ -632,8 +632,7 @@ function CompletedGameResult($conceded = false)
 	$gameCacheArr = ReadCacheArray(intval($gameName));
 	$format = $gameCacheArr[12] ?? "";
 	if ($format == 7 || $format == 6) return null; // Don't send stats for draft (7) or sealed (6) formats
-	$isPublic = (($gameCacheArr[8] ?? "") === "1");
-	$shareGlobalStats = !$p1StatsDisabled || !$p2StatsDisabled;
+	$isPublic = (($gameCacheArr[8] ?? "") === "1"); 
 	$hashedP1Deck = "-";
 	$hashedP2Deck = "-";
 	$detailedResult1Json = SerializeDetailedGameResult(1, $hashedP1Deck, $p1Deck, $gameResultID, $p2Hero, $gameName, $p1deckbuilderID, $p1Hero, $p1StatsDisabled);
@@ -652,12 +651,10 @@ function CompletedGameResult($conceded = false)
 		);
 	}
 
-	if ($shareGlobalStats) {
-		$requests[] = PrepareFaBInsightsRequest($detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic, $p1StatsDisabled, $p2StatsDisabled);
-	}
+	$requests[] = PrepareFaBInsightsRequest($gameResultID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic);
 
 	$bazaarRequest = null;
-	if ($shareGlobalStats && (IsFaBBazaarDeckLink($p1DeckLink) || IsFaBBazaarDeckLink($p2DeckLink))) {
+	if (IsFaBBazaarDeckLink($p1DeckLink) || IsFaBBazaarDeckLink($p2DeckLink)) {
 		$bazaarRequest = PrepareFaBBazaarRequest($gameResultID, $p1DeckLink, $p2DeckLink, $p1deckbuilderID, $p2deckbuilderID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic);
 	}
 	$wasFaBBazaarResultsSent = ($bazaarRequest !== null);
@@ -670,8 +667,7 @@ function CompletedGameResult($conceded = false)
 
 	$otherSites = "<b>FaB Insights</b>";
 	if ($wasFaBBazaarResultsSent) $otherSites .= " and <b>FaBBazaar</b>";
-	if (!$shareGlobalStats)                          $otherSites = null;
-	elseif (!$p1StatsDisabled && !$p2StatsDisabled)  $otherSites .= "";
+	if (!$p1StatsDisabled && !$p2StatsDisabled)      $otherSites .= "";
 	elseif (!$p1StatsDisabled)                       $otherSites .= " (Player 1 only)";
 	elseif (!$p2StatsDisabled)                       $otherSites .= " (Player 2 only)";
 	else                                             $otherSites = null;
@@ -717,42 +713,26 @@ function HashPlayerName($name, $salt) {
     return hash_hmac('sha256', $name, $salt);
 }
 
-function StatsGameToken($gameGUID, $salt)
+function PrepareFaBInsightsRequest($gameID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID = "", $conceded = false, $countWinnerDeck = 0, $countLoserDeck = 0, $isPublic = true)
 {
-	if (empty($gameGUID) || empty($salt)) return bin2hex(random_bytes(16));
-	return hash_hmac('sha256', "game|" . $gameGUID, $salt);
-}
+	global $gameName, $p1uid, $p2uid, $playerHashSalt;
 
-function AnonymizedInsightsDeck($deckJson, $player)
-{
-	$deck = json_decode($deckJson);
-	if (!is_object($deck)) return $deck;
-	unset($deck->gameId, $deck->gameName, $deck->deckId, $deck->deckbuilderID);
-	foreach (["yourTime", "totalTime"] as $field) {
-		if (isset($deck->$field) && is_numeric($deck->$field)) $deck->$field = (int)(round($deck->$field / 60) * 60);
-	}
-	if (isset($deck->turnResults)) $deck->turnLog = GetCardTurnLog($player);
-	return $deck;
-}
-
-function PrepareFaBInsightsRequest($detailedResult1Json, $detailedResult2Json, $format, $gameGUID = "", $conceded = false, $countWinnerDeck = 0, $countLoserDeck = 0, $isPublic = true, $p1StatsDisabled = false, $p2StatsDisabled = false)
-{
-	global $p1uid, $p2uid, $p1id, $p2id, $playerHashSalt;
+	$hashedP1Name = HashPlayerName($p1uid, $playerHashSalt);
+	$hashedP2Name = HashPlayerName($p2uid, $playerHashSalt);
 
 	$url = "https://fab-insights.azurewebsites.net/api/send_results";
 
 	$payloadArr = [];
-	$payloadArr['gameID'] = StatsGameToken($gameGUID, $playerHashSalt);
-	foreach ([1, 2] as $player) {
-		$userName = $player == 1 ? $p1uid : $p2uid;
-		$userID = $player == 1 ? $p1id : $p2id;
-		$statsDisabled = $player == 1 ? $p1StatsDisabled : $p2StatsDisabled;
-		$payloadArr["player{$player}ID"] = bin2hex(random_bytes(16));
-		$payloadArr["player{$player}OwnerKey"] = ($statsDisabled || empty($userID)) ? "" : HashPlayerName($userName, $playerHashSalt);
-	}
-	$payloadArr['deck1'] = AnonymizedInsightsDeck($detailedResult1Json, 1);
-	$payloadArr['deck2'] = AnonymizedInsightsDeck($detailedResult2Json, 2);
+	$payloadArr['gameID'] = $gameID;
+	$payloadArr['gameName'] = $gameName;
+	$payloadArr['player1Name'] = $hashedP1Name;
+	$payloadArr['player2Name'] = $hashedP2Name;
+	$payloadArr['deck1'] = json_decode($detailedResult1Json);
+	$payloadArr['deck2'] = json_decode($detailedResult2Json);
+	if (isset($payloadArr['deck1']->turnResults)) $payloadArr['deck1']->turnLog = GetCardTurnLog(1);
+	if (isset($payloadArr['deck2']->turnResults)) $payloadArr['deck2']->turnLog = GetCardTurnLog(2);
 	$payloadArr["format"] = $format;
+	$payloadArr['gameGUID'] = $gameGUID;
 	$payloadArr['conceded'] = $conceded;
 	$payloadArr['countWinnerDeck'] = $countWinnerDeck;
 	$payloadArr['countLoserDeck'] = $countLoserDeck;
