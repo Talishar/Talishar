@@ -1119,13 +1119,21 @@ function isBannedInFormat($cardID, $format) {
     ];
   }
   if ($format == "futurecc") {
-    $futureBans = [];
-    $futureUnbans = [];
+    $futureBans = ["decimator_great_axe", "ripple_away_blue"];
+    $futureUnbans = ["bonds_of_ancestry_blue", "bonds_of_ancestry_yellow",
+                     "chart_the_high_seas_blue", "plume_of_evergrowth",
+                     "plunder_run_red", "plunder_run_yellow", "plunder_run_blue",
+                     "reaping_blade", "wrath_of_retribution_red"];
     return (in_array($cardID, $futureBans) || (isset($bannedSets["cc"][$cardID]) && !in_array($cardID, $futureUnbans)));
   }
   if ($format == "futuresage") {
-    $futureBans = [];
-    $futureUnbans = [];
+    $futureBans = ["bittering_thorns_red", "bittering_thorns_yellow", "bittering_thorns_blue",
+                   "decimator_great_axe", "flying_kick_red", "flying_kick_yellow", "flying_kick_blue",
+                   "mask_of_many_faces", "run_through_yellow", "run_through_blue",
+                   "sirens_of_safe_harbor_yellow", "sirens_of_safe_harbor_blue"];
+    $futureUnbans = ["bonds_of_ancestry_blue", "electromagnetic_somersault_blue",
+                     "emeritus_scolding_yellow", "honing_hood", "nimby_blue", "plunder_run_yellow",
+                     "pulping_red", "pulping_yellow", "pulping_blue"];
     return (in_array($cardID, $futureBans) || (isset($bannedSets["sage"][$cardID]) && !in_array($cardID, $futureUnbans)));
   }
   return isset($bannedSets[$format]) && isset($bannedSets[$format][$cardID]);
