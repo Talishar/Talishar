@@ -387,7 +387,7 @@ function BotActionPriority($cardID, $heroID, $playerID, $zone = "Hand")
   global $currentTurn;
   $heroPriority = BotHeroCardPriority($cardID, $playerID);
   if ($heroPriority !== null) return $heroPriority;
-  if (BotExperiment("open2", $playerID) && BotIsOpeningTurnFor($playerID)) {
+  if (BotIsOpeningTurnFor($playerID)) {
     $solverPriority = BotSolverActionPriority($cardID, $playerID, $zone);
     if ($solverPriority !== null) return max(0.0, $solverPriority);
     if ($zone != "Hand" && $zone != "Arsenal") return 0.0;
@@ -488,9 +488,9 @@ function BotSolverActionPriority($cardID, $playerID, $zone)
 function BotEquipmentWearCost($cardID, $defense)
 {
   $defense = max(0, intval($defense));
+  if (HasGuardwell($cardID)) return 0.5;
   if (HasBattleworn($cardID)) return 1.0;
   if (HasTemper($cardID)) return $defense <= 1 ? 2.0 : 1.5;
-  if (HasGuardwell($cardID)) return max(1.0, floatval($defense));
   if (HasBladeBreak($cardID)) return max(2.0, floatval($defense));
   return $defense > 0 ? 2.0 : 0.0;
 }
@@ -585,12 +585,6 @@ function BotProjectedDamage($cardIDs, $playerID)
   return $cache[$key] = $reactionDamage + BotBestAttackSequence($attacks, $pitchPool);
 }
 
-function BotIsOpeningTurnDefense($playerID)
-{
-  global $currentTurn, $mainPlayer;
-  return intval($currentTurn) == 0 && $mainPlayer != $playerID;
-}
-
 function BotStopHitValue()
 {
   return function_exists("ActiveOnHits") && ActiveOnHits() ? 3.0 : 0.0;
@@ -643,7 +637,6 @@ function BotScoreDefenseCandidate(
   $block,
   $opportunityCost,
   $isEquipment = false,
-  $firstTurn = false,
   $onHitValue = 0.0,
   $offenseLoss = 0.0,
   $equipmentCost = 2.0
@@ -665,10 +658,6 @@ function BotScoreDefenseCandidate(
     if ($unprevented >= $life) return $block * 100 - $equipmentCost - $preservation;
     return 100000 + $prevented * 10 + $onHitValue * 10
       - $preservation * 10 - $overblock * 2 - $equipmentCost;
-  }
-
-  if ($firstTurn) {
-    return $prevented * 100 + $onHitValue - $overblock * 1.5 - $equipmentCost;
   }
 
   $riskDelta = BotLifeThresholdRisk($life - $incoming) - BotLifeThresholdRisk($life - $unprevented);
@@ -709,7 +698,6 @@ function BotDefensePriority($cardID, $playerID, $zone)
     $block,
     $opportunity,
     $isEquipment,
-    BotIsOpeningTurnDefense($playerID),
     BotStopHitValue(),
     $offenseLoss,
     $isEquipment ? BotEquipmentWearCost($cardID, $block) : 0.0
@@ -735,7 +723,6 @@ function BotDefenseReactionPriority($cardID, $playerID)
     $defense,
     BotCardOpportunity($cardID, $playerID),
     false,
-    BotIsOpeningTurnDefense($playerID),
     BotStopHitValue(),
     BotBlockOffenseLoss($cardID, $playerID)
   );
@@ -974,7 +961,7 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
     foreach ($options as $option) if (BotCardFromDecisionOption($phase, $option, $playerID) === BOT_VISAGE_TARGET) return $option;
   }
   $charging = str_contains($helpText, "to charge");
-  $alwaysCharge = $charging && BotIsBoltyn($playerID) && BotExperiment("chg1", $playerID);
+  $alwaysCharge = $charging && BotIsBoltyn($playerID);
   if ($charging && !$alwaysCharge && str_starts_with($phase, "MAY") && BotSkipExtraCharge($playerID)) return "PASS";
   if (str_contains($helpText, "target for the attack")) {
     $bestTarget = 0;

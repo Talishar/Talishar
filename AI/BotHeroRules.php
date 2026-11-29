@@ -730,7 +730,7 @@ function BotOpeningAttackValue($attack, $value, $playerID)
 function BotHeroArsenalBonus($cardID, $playerID)
 {
   if ($cardID == "bloodrush_bellow_yellow" && BotIsLeviaFamily($playerID)) return BOT_BELLOW_ARSENAL_BONUS;
-  if (BotExperiment("gar1", $playerID) && ClassContains(BotHeroID($playerID), "GUARDIAN", $playerID)) {
+  if (ClassContains(BotHeroID($playerID), "GUARDIAN", $playerID)) {
     $type = CardType($cardID);
     if ($type == "DR") return BOT_GUARDIAN_ARSENAL_BONUS;
     if ($type == "AA" && intval(PitchValue($cardID)) == 1) return BOT_GUARDIAN_ARSENAL_BONUS + 0.1 * intval(PowerValue($cardID, $playerID, "ARS", -1, false, false));

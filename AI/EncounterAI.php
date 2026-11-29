@@ -110,12 +110,6 @@ function EncounterAI()
           $currentPlayerIsAI = IsPlayerAI($currentPlayer);
           continue;
         }
-        if (BotShouldPreserveOpeningHandForPlayer($currentPlayer) && !BotExperiment("open1", $currentPlayer)) {
-          PassInput();
-          ProcessMacros();
-          $currentPlayerIsAI = IsPlayerAI($currentPlayer);
-          continue;
-        }
         $priortyArray = GeneratePriorityValues($hand, $character, $arsenal, $items, $allies, $banish, "Action");
         //LogPriorityArray($priortyArray);
         $found = false;
