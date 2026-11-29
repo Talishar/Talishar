@@ -4,13 +4,20 @@ class vyle_base extends BaseCard {
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     $otherPlayer = $this->controller == 1 ? 2 : 1;
     foreach ([$this->controller, $otherPlayer] as $player) {
-      if (!ArsenalFull($player)) {
-        $deck = new Deck($player);
-        if (!$deck->Empty()) {
-          $topCard = $deck->Top(true);
-          AddArsenal($topCard, $player, "DECK", "UP");
-        }
+      if (ArsenalFull($player)) {
+        WriteLog(CardLink($this->cardID) . ": Player $player's arsenal is full");
+        AddEvent("VYLE", "{$this->controller}:$player:FULL");
+        continue;
       }
+      $deck = new Deck($player);
+      if ($deck->Empty()) {
+        WriteLog(CardLink($this->cardID) . ": Player $player's deck is empty");
+        AddEvent("VYLE", "{$this->controller}:$player:EMPTY");
+        continue;
+      }
+      $topCard = $deck->Top(true);
+      AddArsenal($topCard, $player, "DECK", "UP");
+      AddEvent("VYLE", "{$this->controller}:$player:$topCard");
     }
     return "";
   }
