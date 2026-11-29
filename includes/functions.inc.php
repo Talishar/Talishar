@@ -651,10 +651,13 @@ function CompletedGameResult($conceded = false)
 		);
 	}
 
-	$requests[] = PrepareFaBInsightsRequest($gameResultID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic);
+	$shareGlobalStats = !$p1StatsDisabled || !$p2StatsDisabled;
+	if ($shareGlobalStats) {
+		$requests[] = PrepareFaBInsightsRequest($gameResultID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic, $p1StatsDisabled, $p2StatsDisabled);
+	}
 
 	$bazaarRequest = null;
-	if (IsFaBBazaarDeckLink($p1DeckLink) || IsFaBBazaarDeckLink($p2DeckLink)) {
+	if ($shareGlobalStats && (IsFaBBazaarDeckLink($p1DeckLink) || IsFaBBazaarDeckLink($p2DeckLink))) {
 		$bazaarRequest = PrepareFaBBazaarRequest($gameResultID, $p1DeckLink, $p2DeckLink, $p1deckbuilderID, $p2deckbuilderID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic);
 	}
 	$wasFaBBazaarResultsSent = ($bazaarRequest !== null);
@@ -713,12 +716,12 @@ function HashPlayerName($name, $salt) {
     return hash_hmac('sha256', $name, $salt);
 }
 
-function PrepareFaBInsightsRequest($gameID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID = "", $conceded = false, $countWinnerDeck = 0, $countLoserDeck = 0, $isPublic = true)
+function PrepareFaBInsightsRequest($gameID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID = "", $conceded = false, $countWinnerDeck = 0, $countLoserDeck = 0, $isPublic = true, $p1StatsDisabled = false, $p2StatsDisabled = false)
 {
 	global $gameName, $p1uid, $p2uid, $playerHashSalt;
 
-	$hashedP1Name = HashPlayerName($p1uid, $playerHashSalt);
-	$hashedP2Name = HashPlayerName($p2uid, $playerHashSalt);
+	$hashedP1Name = $p1StatsDisabled ? "" : HashPlayerName($p1uid, $playerHashSalt);
+	$hashedP2Name = $p2StatsDisabled ? "" : HashPlayerName($p2uid, $playerHashSalt);
 
 	$url = "https://fab-insights.azurewebsites.net/api/send_results";
 
