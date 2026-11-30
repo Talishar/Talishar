@@ -27,21 +27,20 @@ if (!$source || !$target) {
   exit();
 }
 
-if (!preg_match('/^[0-9]+-[0-9]$/', (string)$source) || !ctype_digit((string)$target)) {
-  http_response_code(400);
-  echo json_encode(['error' => 'Invalid source or target parameter']);
-  exit();
-}
+// Validate that the bug report exists on the remote server
+$test_url = "https://api.talishar.net/game/BugReports/{$source}/gamestate.txt";
+$ch = curl_init();
+curl_setopt($ch, CURLOPT_URL, $test_url);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+curl_setopt($ch, CURLOPT_NOBODY, 1);
+curl_exec($ch);
+$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
 
-if (empty($FaBraryKey)) {
-  http_response_code(500);
-  echo json_encode(['error' => 'Set $FaBraryKey in APIKeys/APIKeys.php to load bug reports']);
-  exit();
-}
-
-if (FetchBugReportFile($source, "gamestate.txt") === null) {
+if ($http_code != 200) {
   http_response_code(404);
-  echo json_encode(['error' => "Bug report {$source} does not exist or your APIkey is not allowed."]);
+  echo json_encode(['error' => "Bug report {$source} does not exist"]);
   exit();
 }
 
@@ -68,29 +67,9 @@ GamestateUpdated($target);
 
 echo json_encode(['success' => true]);
 
-function FetchBugReportFile($source, $file)
-{
-  global $FaBraryKey;
-  static $cache = [];
-  if (array_key_exists($file, $cache)) return $cache[$file];
-  $ch = curl_init();
-  curl_setopt($ch, CURLOPT_URL, "https://api.talishar.net/game/APIs/GetBugReportFile.php");
-  curl_setopt($ch, CURLOPT_POST, 1);
-  curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query(['source' => $source, 'file' => $file]));
-  curl_setopt($ch, CURLOPT_HTTPHEADER, ["X-Bug-Report-Key: " . $FaBraryKey]);
-  curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-  curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-  $contents = curl_exec($ch);
-  $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-  curl_close($ch);
-  $cache[$file] = ($contents === false || $httpCode != 200) ? null : $contents;
-  return $cache[$file];
-}
-
 function SaveFile($source, $target, $file)
 {
-  $source_file_contents = FetchBugReportFile($source, $file);
-  if ($source_file_contents === null) return;
+  $source_path = "https://api.talishar.net/game/BugReports/{$source}/{$file}";
   $target_path = "./Games/{$target}/{$file}";
   $target_realpath = "./$target_path";
   $gs_path = "./Games/{$target}/gamestate.txt";
@@ -101,6 +80,16 @@ function SaveFile($source, $target, $file)
     echo json_encode(['error' => 'Failed to open target file on local']);
     exit();
   }
+
+  //Try using cURL instead of ssh
+  $ch = curl_init();
+  curl_setopt($ch, CURLOPT_URL, $source_path); // Set the URL
+  curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1); // Return the response as a string
+  $source_file_contents = curl_exec($ch);
+  if (curl_errno($ch)) {
+      echo 'cURL error: ' . curl_error($ch);
+  }
+  curl_close($ch);
 
   $gs_file_contents = stream_get_contents($gs_file);
 
