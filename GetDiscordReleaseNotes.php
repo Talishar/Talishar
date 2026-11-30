@@ -139,6 +139,7 @@ try {
     curl_multi_close($mh);
 
     $channelInfo = ($channelHttpCode === 200) ? json_decode($channelResponse, true) : null;
+    $guildId = $channelInfo['guild_id'] ?? null;
 
     if ($httpCode !== 200) {
         // If Discord API fails, return empty
@@ -186,6 +187,7 @@ try {
                 'embeds'      => $msg['embeds'] ?? [],
                 'attachments' => $attachments,
                 'reactions'   => $reactions,
+                'url'         => $guildId ? "https://discord.com/channels/{$guildId}/{$channelId}/{$msg['id']}" : null,
             ];
         }
     }

@@ -90,7 +90,14 @@ class CharacterCard {
     if ($this->index == 0 && GetClassState($this->controller, $CS_OriginalHero) == "-") {
       SetClassState($this->controller, $CS_OriginalHero, $this->CardID());
     }
-    if ($this->index == 0 && $this->CardID() != $cardID) LogHeroTransformStats($this->controller, $cardID);
+    if ($this->index == 0 && $this->CardID() != $cardID) {
+      LogHeroTransformStats($this->controller, $cardID);
+      $HeroObj = GetClass($this->CardID(), $this->controller);
+      if ($HeroObj != "-" && ($HeroObj->Backside() == $cardID || $HeroObj->Frontside() == $cardID)) {
+        $side = $HeroObj->Backside() == $cardID ? "BACK" : "FRONT";
+        AddEvent("HERO_FLIP", $this->controller . ":" . $this->CardID() . ":" . $cardID . ":" . $side);
+      }
+    }
     $this->pieces[$this->index] = $cardID;
   }
 
