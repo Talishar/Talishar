@@ -44,24 +44,6 @@ function BotDeckPools()
       "sideboard" => ["arcane_polarity_red", "arcane_polarity_red", "chokeslam_red", "chokeslam_red", "oasis_respite_red", "oasis_respite_red", "pummel_red",
         "pummel_red", "staunch_response_red", "staunch_response_red"],
     ],
-    "CindraCC" => [
-      "hero" => "cindra_dracai_of_retribution",
-      "weapons" => ["kunai_of_retribution", "kunai_of_retribution_r", "claw_of_vynserakai"],
-      "deck" => ["ancestral_empowerment_red", "ancestral_empowerment_red", "ancestral_empowerment_red", "art_of_the_dragon_blood_red",
-        "art_of_the_dragon_blood_red", "art_of_the_dragon_blood_red", "blaze_headlong_red", "blaze_headlong_red", "blaze_headlong_red",
-        "blood_runs_deep_red", "blood_runs_deep_red", "breaking_point_red", "breaking_point_red", "burning_blade_dance_red",
-        "burning_blade_dance_red", "burning_blade_dance_red", "cut_through_red", "cut_through_red", "cut_through_red", "demonstrate_devotion_red",
-        "demonstrate_devotion_red", "demonstrate_devotion_red", "display_loyalty_red", "display_loyalty_red", "display_loyalty_red",
-        "draco_fire_red", "draco_fire_red", "draco_fire_red", "enflame_the_firebrand_red", "fire_tenet_strike_first_red",
-        "fire_tenet_strike_first_red", "fire_tenet_strike_first_red", "hot_on_their_heels_red", "hot_on_their_heels_red", "hot_on_their_heels_red",
-        "hunt_the_hunter_red", "hunt_the_hunter_red", "ignite_red", "ignite_red", "ignite_red", "lava_burst_red", "lava_burst_red",
-        "oath_of_loyalty_red", "oath_of_loyalty_red", "ravenous_rabble_red", "ravenous_rabble_red", "ravenous_rabble_red", "rising_resentment_red",
-        "rising_resentment_red", "rising_resentment_red", "ronin_renegade_red", "ronin_renegade_red", "ronin_renegade_red", "snatch_red",
-        "snatch_red", "tag_the_target_red", "tag_the_target_red", "tag_the_target_red", "throw_dagger_blue", "throw_dagger_blue"],
-      "sideboard" => ["hunt_to_the_ends_of_rathe_red", "hunt_to_the_ends_of_rathe_red", "hunt_to_the_ends_of_rathe_red", "overcrowded_blue",
-        "shelter_from_the_storm_red", "shelter_from_the_storm_red", "shelter_from_the_storm_red", "sink_below_red", "sink_below_red",
-        "sink_below_red", "warmongers_diplomacy_blue", "warmongers_diplomacy_blue"],
-    ],
     "HalaCC" => [
       "hero" => "hala_bladesaint_of_the_vow",
       "weapons" => ["zenith_blade"],
@@ -270,7 +252,6 @@ function BotDeckKeyForHero($heroID)
     "hala" => "HalaSAGE",
     "fai" => "FaiSAGE",
     "ira_crimson_haze" => "IraSAGE",
-    "cindra_dracai_of_retribution" => "CindraCC",
     "hala_bladesaint_of_the_vow" => "HalaCC",
     "levia_shadowborn_abomination" => "LeviaCC",
     "jarl_vetreidi" => "JarlCC",
@@ -397,43 +378,6 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       } else {
         $equipment = $physical;
       }
-      break;
-
-    case "CindraCC":
-      $matchup = match (true) {
-        str_contains($name, "arakni, marionette") => "arakni-marionette",
-        str_contains($name, "oscilio") => "oscilio",
-        str_contains($name, "gravy bones") => "gravy",
-        str_contains($name, "vynnset") => "vynnset",
-        BotNameHasAny($name, ["kassai", "hala"]) => "warrior",
-        str_contains($name, "marlynn") => "marlynn",
-        str_contains($name, "cindra") => "cindra",
-        str_contains($name, "arakni, huntsman") => "huntsman",
-        str_contains($name, "katsu") => "katsu",
-        str_contains($name, "dorinthea") => "dorinthea",
-        BotNameHasAny($name, ["dash i/o", "dash io"]) => "dash-io",
-        str_contains($name, "boltyn") => "boltyn",
-        default => "stock",
-      };
-      $reactions = ["shelter_from_the_storm_red", "shelter_from_the_storm_red", "shelter_from_the_storm_red", "sink_below_red", "sink_below_red", "sink_below_red"];
-      $warmongers = ["warmongers_diplomacy_blue", "warmongers_diplomacy_blue"];
-      $huntsmanCards = ["hunt_to_the_ends_of_rathe_red", "hunt_to_the_ends_of_rathe_red", "hunt_to_the_ends_of_rathe_red", "overcrowded_blue"];
-      if ($matchup == "arakni-marionette") {
-        BotSwapCards($deck, [["breaking_point_red", 2], ["demonstrate_devotion_red", 3], ["draco_fire_red", 3], ["hunt_the_hunter_red", 2]], [...$huntsmanCards, ...$reactions]);
-      } else if (in_array($matchup, ["oscilio", "cindra", "katsu", "boltyn"], true)) {
-        BotSwapCards($deck, [["breaking_point_red", 1], ["demonstrate_devotion_red", 3], ["hunt_the_hunter_red", 2]], $reactions);
-      } else if ($matchup == "dorinthea") {
-        BotSwapCards($deck, [["breaking_point_red", 1], ["demonstrate_devotion_red", 3], ["hunt_the_hunter_red", 2], ["lava_burst_red", 2]], [...$reactions, ...$warmongers]);
-      } else if ($matchup == "dash-io") {
-        BotSwapCards($deck, [["breaking_point_red", 2], ["demonstrate_devotion_red", 3], ["hunt_the_hunter_red", 2], ["lava_burst_red", 1]], [...$reactions, ...$warmongers]);
-      } else if (in_array($matchup, ["gravy", "vynnset", "warrior", "marlynn"], true)) {
-        BotSwapCards($deck, [["lava_burst_red", 2]], $warmongers);
-      } else if ($matchup == "huntsman") {
-        array_push($deck, ...$huntsmanCards);
-      }
-      $furnace = in_array($matchup, ["arakni-marionette", "oscilio", "cindra", "katsu", "dorinthea", "dash-io", "boltyn"], true);
-      $weapons = $matchup == "oscilio" || $matchup == "vynnset" ? ["kunai_of_retribution", "claw_of_vynserakai"] : ["kunai_of_retribution", "kunai_of_retribution_r"];
-      $equipment = ["head" => "mask_of_momentum", "chest" => $furnace ? "flamescale_furnace" : "blood_splattered_vest", "arms" => "flick_knives", "legs" => "dragonscaler_flight_path"];
       break;
 
     case "HalaCC":

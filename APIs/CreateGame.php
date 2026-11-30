@@ -109,7 +109,6 @@ if ($deckTestMode != "") {
     "Dummy" => ["Dummy.txt", null],
     "IraCC" => ["IraCC.txt", false],
     "FaiCC" => ["FaiCC.txt", false],
-    "CindraCC" => ["CindraCC.txt", false],
     "HalaCC" => ["HalaCC.txt", false],
     "JarlCC" => ["JarlCC.txt", false],
     "LeviaCC" => ["LeviaCC.txt", false],
