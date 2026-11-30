@@ -357,7 +357,6 @@ class corrupted_corpse extends Card {
 }
 
 class viserai_base extends BaseCard {
-
   function ProcessTrigger() {
     global $CS_NumRunechantsCreated, $CS_OriginalHero;
     $Deck = new Deck($this->controller);
@@ -370,9 +369,13 @@ class viserai_base extends BaseCard {
         WriteLog(CardLink($Hero->CardID())." has usurped the Shadow Throne!");
         SetClassState($this->controller, $CS_OriginalHero, $this->cardID);
         $Hero = new CharacterCard(0, $this->controller);
-        $Hero->Become("viserai_usurper");
+        $Hero->Become($this->Backside());
       }
     }
+  }
+
+  function Backside() {
+    return "viserai_usurper";
   }
 }
 
@@ -430,15 +433,19 @@ class viserai_usurper extends Card {
   }
 
   function SpecificLogic() {
-    global $CS_OriginalHero;
     $Hero = new CharacterCard(0, $this->controller);
-    $Hero->Become(GetClassState($this->controller, $CS_OriginalHero));
+    $Hero->Become($this->Frontside());
   }
 
   function PermanentGivesAttackGoAgain($attackID) {
     global $mainPlayer, $CS_NumBloodDebtAttacksPlayed;
     $isFirstBloodDebtAttack = HasBloodDebt($attackID, $mainPlayer) && TypeContains($attackID, "AA") && GetClassState($mainPlayer, $CS_NumBloodDebtAttacksPlayed) == 1;
     return $isFirstBloodDebtAttack;
+  }
+
+  function Frontside() {
+    global $CS_OriginalHero;
+    return GetClassState($this->controller, $CS_OriginalHero);
   }
 }
 
