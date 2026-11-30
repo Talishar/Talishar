@@ -352,7 +352,7 @@ function MakeGamestateBackup($filename = "gamestateBackup.txt")
   if(!$result) WriteLog("Copy of gamestate into gamestateBackup_0.txt failed.");
 }
 
-function StripArsenalFromDeckEvents(&$lines)
+function StripAnimationEvents(&$lines)
 {
   $numChainLinks = isset($lines[56]) ? trim($lines[56]) : 0;
   if (!is_numeric($numChainLinks)) $numChainLinks = 0;
@@ -361,7 +361,7 @@ function StripArsenalFromDeckEvents(&$lines)
   $events = GetStringArray($lines[$index]);
   $kept = [];
   for ($i = 0; $i + 1 < count($events); $i += 2) {
-    if ($events[$i] == "ARSENALFROMDECK" || $events[$i] == "DECKBOLT") continue;
+    if ($events[$i] == "ARSENALFROMDECK" || $events[$i] == "DECKBOLT" || $events[$i] == "HERO_FLIP") continue;
     $kept[] = $events[$i];
     $kept[] = $events[$i + 1];
   }
@@ -379,7 +379,7 @@ function RevertGamestate($filename = "gamestateBackup.txt", $stepsBack = 1)
     $gamestateBackup = file($filepath . $filename);
     if (isset($gamestateBackup[18])) $gamestateBackup[18] = implode(" ", $p1Settings) . "\r\n";
     if (isset($gamestateBackup[36])) $gamestateBackup[36] = implode(" ", $p2Settings) . "\r\n";
-    StripArsenalFromDeckEvents($gamestateBackup);
+    StripAnimationEvents($gamestateBackup);
     $gamestate = implode('', $gamestateBackup);
     WriteGamestateFileAtomic($filepath . "gamestate.txt", $gamestate);
     $skipWriteGamestate = true;
@@ -411,7 +411,7 @@ function RevertGamestate($filename = "gamestateBackup.txt", $stepsBack = 1)
   $p2ClassState[$CS_PendingNAACard] = "-";
   $gamestateBackup[11] = ClassStateToString($p1ClassState) . "\r\n";
   $gamestateBackup[29] = ClassStateToString($p2ClassState) . "\r\n";
-  StripArsenalFromDeckEvents($gamestateBackup);
+  StripAnimationEvents($gamestateBackup);
   $gamestate = implode('', $gamestateBackup);
   if (!file_exists($backupFile)) {
     WriteLog("Cannot undo further: the game session was cleaned up before the undo could complete.");
