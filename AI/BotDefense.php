@@ -845,10 +845,12 @@ function BotAttackReactionValue($cardID, $player)
   }
   $halaValue = BotHalaReactionValue($cardID, $player);
   if ($halaValue !== null) return $halaValue;
+  $swingValue = BotWeaponSwingReactionValue($cardID, $player, $attack);
+  if ($swingValue !== null) return $swingValue;
   $uses = BotCardUses($cardID, $player);
   $veinBonus = BotDraconicVeinBonus($cardID, $player);
   $applies = !$uses["pumpNext"] && BotPumpApplies($uses["pumpTarget"], $attack);
-  $pump = $applies ? $uses["pump"] : 0.0;
+  $pump = $applies ? ($cardID == "shove_off_blue" ? BotShoveOffPump() : $uses["pump"]) : 0.0;
   $bonus = $applies ? floatval($uses["bonus"] ?? 0) : 0.0;
   $goAgain = $applies && $uses["pumpGoAgain"] && !DoesAttackHaveGoAgain();
   if ($pump <= 0 && $veinBonus <= 0 && $bonus <= 0 && !$goAgain) return 0.0;

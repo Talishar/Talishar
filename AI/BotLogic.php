@@ -221,7 +221,11 @@ function BotHeroAdjustment($cardID, $heroID, $context, $playerID)
     }
   }
 
-  if (($heroID == "fai_rising_rebellion" || $heroID == "fai") && $context == "Action") {
+  if ($heroID == "fai" && $context == "Action") {
+    global $chainLinks;
+    return $cardID === $heroID && (BotFaiHeroAdjustment($cardID, $playerID) < 0 || count($chainLinks ?? []) > 0) ? -100.0 : 0.0;
+  }
+  if ($heroID == "fai_rising_rebellion" && $context == "Action") {
     if ($cardID === $heroID) return BotFaiHeroAdjustment($cardID, $playerID);
     if (str_starts_with($cardID, "brand_with_cinderclaw_") && $attacksThisTurn == 0) $adjustment += 8;
     if ($cardID == "spreading_flames_red" && $attacksThisTurn == 0) $adjustment += 9;
@@ -294,6 +298,18 @@ function BotFaiSupportAdjustment($cardID, $playerID)
   $attacksThisTurn = isset($CS_NumAttacks) ? intval(GetClassState($playerID, $CS_NumAttacks)) : 0;
   if ($attacksThisTurn == 0) $score += 12;
   return $score;
+}
+
+function BotFaiReactionPriority($playerID)
+{
+  if (BotFaiHeroAdjustment("fai", $playerID) < 0 || !BotHeroHasSolverSource("fai", $playerID)) return 0.0;
+  $context = BotCurrentTurnContext($playerID);
+  if (DoesAttackHaveGoAgain()) $context = ["ap" => $context["ap"] + 1, "key" => $context["key"] . ":ga"] + $context;
+  $plan = BotSolveHand(BotOffensiveHandCards($playerID), $playerID, $context);
+  $value = $plan["first"]["CHAR:fai"] ?? null;
+  if ($value === null || $value < $plan["value"] - 0.01) return 0.0;
+  $gain = $value - ($plan["first"]["stop"] ?? 0.0);
+  return $gain > 0.05 ? 20 + $gain * 10 : 0.0;
 }
 
 function BotFaiHeroAdjustment($cardID, $playerID)
@@ -471,7 +487,8 @@ function BotSolverActionPriority($cardID, $playerID, $zone)
   if ($zone == "Hand" || $zone == "Arsenal") {
     $uses = BotCardUses($cardID, $playerID);
     $modelled = $uses["kind"] == "attack" || ($uses["pump"] > 0 && ($uses["kind"] == "action" || $uses["pumpNext"])) || ($uses["kind"] == "action" && $uses["bonus"] > 0)
-      || (BotIsFang($playerID) && $uses["kind"] == "instant" && ($cardID == "pledge_fealty_red" || $cardID == "lessons_learned_blue"));
+      || (BotIsFang($playerID) && $uses["kind"] == "instant" && ($cardID == "pledge_fealty_red" || $cardID == "lessons_learned_blue"))
+      || $cardID == "rake_over_the_coals_red";
     if (!$modelled) return null;
   }
   $plan = BotSolveHand(BotOffensiveHandCards($playerID), $playerID, BotCurrentTurnContext($playerID));
@@ -736,6 +753,7 @@ function BotReactionPriority($cardID, $playerID, $zone = "Hand")
     $value = BotFangReactionValue($cardID, $playerID) ?? 0.0;
     return $value > 0.05 ? 20 + $value * 10 : 0.0;
   }
+  if ($cardID == "arcane_polarity_red" && BotHeroID($playerID) == "fai") return BotFaiPolarityPriority($playerID);
   $type = CardType($cardID);
   $roles = BotCardRoles($cardID, $playerID);
   if ($type == "DR") return BotDefenseReactionPriority($cardID, $playerID);
@@ -760,7 +778,8 @@ function BotReactionPriority($cardID, $playerID, $zone = "Hand")
       return $isVengeanceAttack && CachedTotalPower() >= CachedTotalBlock() ? 22 : 0;
     }
     $character = &GetPlayerCharacter($playerID);
-    if ($cardID === ($character[0] ?? "") && ($cardID == "fai" || $cardID == "fai_rising_rebellion")) {
+    if ($cardID === ($character[0] ?? "") && $cardID == "fai") return BotFaiReactionPriority($playerID);
+    if ($cardID === ($character[0] ?? "") && $cardID == "fai_rising_rebellion") {
       return max(0.0, 4.0 + BotFaiHeroAdjustment($cardID, $playerID));
     }
     if ($cardID === ($character[0] ?? "") && ($cardID == "ser_boltyn_breaker_of_dawn" || $cardID == "boltyn")) {

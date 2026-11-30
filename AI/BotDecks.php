@@ -77,7 +77,7 @@ function BotDeckPools()
         "beckon_steel_blue", "beckon_steel_blue", "beckon_steel_blue", "display_of_craftsmanship_blue",
         "display_of_craftsmanship_blue", "donkey_blue", "donkey_blue", "edict_of_steel_blue", "edict_of_steel_blue",
         "edict_of_steel_blue", "honed_for_honor_blue", "honed_for_honor_blue", "ole_blue", "ole_blue", "overcrowded_blue",
-        "provoke_blue", "provoke_blue", "provoke_blue", "ripple_away_blue", "ripple_away_blue", "ripple_away_blue",
+        "provoke_blue", "provoke_blue", "provoke_blue", "display_of_craftsmanship_blue", "backside_of_the_blade_blue", "backside_of_the_blade_blue",
         "sirens_of_safe_harbor_blue", "sirens_of_safe_harbor_blue", "sirens_of_safe_harbor_blue"],
       "sideboard" => ["toe_the_line_red", "blunten_yellow", "blunten_yellow", "blunten_yellow", "lessons_learned_blue"],
       "inventory" => ["boots_of_astral_sanctuary", "kabuto_of_imperial_authority", "nullrune_boots", "nullrune_gloves", "nullrune_hood"],
@@ -114,7 +114,7 @@ function BotDeckPools()
         "everbloom__life_blue", "everbloom__life_blue", "frozen_to_death_blue", "frozen_to_death_blue", "frozen_to_death_blue",
         "fruits_of_the_forest_blue", "fruits_of_the_forest_blue", "fruits_of_the_forest_blue", "glacial_footsteps_blue", "glacial_footsteps_blue",
         "ice_aged_oak_blue", "ice_aged_oak_blue", "ice_aged_oak_blue", "imposing_visage_blue", "imposing_visage_blue"],
-      "sideboard" => ["pulse_of_isenloft_blue", "ripple_away_blue", "ripple_away_blue", "tear_asunder_blue", "tear_asunder_blue", "winters_bite_blue",
+      "sideboard" => ["pulse_of_isenloft_blue", "staunch_response_blue", "staunch_response_blue", "tear_asunder_blue", "tear_asunder_blue", "winters_bite_blue",
         "winters_bite_blue"],
     ],
     "StarvoCC" => [
@@ -141,7 +141,7 @@ function BotDeckPools()
         "high_pitched_howl_red", "high_pitched_howl_red", "rough_up_red", "rough_up_red", "sirens_of_safe_harbor_red", "sirens_of_safe_harbor_red",
         "strongest_survive_red", "strongest_survive_red", "wild_ride_red", "wild_ride_red", "agile_windup_yellow", "agile_windup_yellow",
         "bare_fangs_yellow", "bare_fangs_yellow", "buckwild_yellow", "buckwild_yellow", "clash_of_might_yellow", "clash_of_might_yellow",
-        "sirens_of_safe_harbor_yellow", "sirens_of_safe_harbor_yellow", "wild_ride_yellow", "wild_ride_yellow", "agile_windup_blue", "agile_windup_blue",
+        "clash_of_agility_yellow", "clash_of_agility_yellow", "wild_ride_yellow", "wild_ride_yellow", "agile_windup_blue", "agile_windup_blue",
         "assault_and_battery_blue", "assault_and_battery_blue", "bear_hug_blue", "bear_hug_blue", "buckwild_blue", "buckwild_blue",
         "mighty_windup_blue", "mighty_windup_blue", "run_roughshod_blue", "run_roughshod_blue", "smash_instinct_blue", "smash_instinct_blue",
         "unexpected_backhand_blue", "unexpected_backhand_blue", "vigorous_smashup_blue", "vigorous_smashup_blue"],
@@ -150,30 +150,57 @@ function BotDeckPools()
     "IraSAGE" => [
       "hero" => "ira_crimson_haze",
       "weapons" => ["edge_of_autumn"],
-      "deck" => ["arcane_polarity_red", "arcane_polarity_red", "aspect_of_tiger_body_red", "aspect_of_tiger_body_red", "bittering_thorns_red",
-        "bittering_thorns_red", "blessing_of_qi_red", "blessing_of_qi_red", "bluster_buff_red", "bluster_buff_red", "flying_kick_red",
-        "flying_kick_red", "flying_kick_blue", "flying_kick_blue", "growl_red", "growl_red", "humble_red", "humble_red", "on_the_horizon_red",
+      "deck" => ["arcane_polarity_red", "arcane_polarity_red", "aspect_of_tiger_body_red", "aspect_of_tiger_body_red", "torrent_of_tempo_red",
+        "torrent_of_tempo_red", "blessing_of_qi_red", "blessing_of_qi_red", "bluster_buff_red", "bluster_buff_red", "chest_puff_red",
+        "chest_puff_red", "brutal_assault_blue", "brutal_assault_blue", "growl_red", "growl_red", "humble_red", "humble_red", "on_the_horizon_red",
         "razor_reflex_red", "pouncing_qi_red", "pouncing_qi_red", "pouncing_qi_blue", "pouncing_qi_blue", "reinforce_the_line_red",
         "reinforce_the_line_red", "scar_for_a_scar_red", "scar_for_a_scar_red", "seek_vengeance_red", "seek_vengeance_red", "seek_vengeance_blue",
-        "seek_vengeance_blue", "sirens_of_safe_harbor_red", "sirens_of_safe_harbor_red", "sirens_of_safe_harbor_yellow",
-        "sirens_of_safe_harbor_yellow", "sirens_of_safe_harbor_blue", "sirens_of_safe_harbor_blue", "untamed_red", "untamed_red",
+        "seek_vengeance_blue", "sirens_of_safe_harbor_red", "sirens_of_safe_harbor_red", "humble_yellow",
+        "humble_yellow", "humble_blue", "humble_blue", "untamed_red", "untamed_red",
         "tiger_eye_reflex_yellow", "tiger_eye_reflex_yellow", "feign_vengeance_blue", "feign_vengeance_blue", "legacy_of_ikaru_blue",
         "legacy_of_ikaru_blue", "qi_unleashed_blue", "qi_unleashed_blue"],
       "sideboard" => [],
     ],
     "DorintheaSAGE" => [
       "hero" => "dorinthea",
-      "weapons" => ["decimator_great_axe"],
-      "deck" => ["arcane_polarity_red", "arcane_polarity_red", "chest_puff_red", "chest_puff_red", "crash_down_the_gates_red", "felling_swing_red",
-        "felling_swing_red", "felling_swing_yellow", "felling_swing_yellow", "felling_swing_blue", "felling_swing_blue", "ironsong_response_red",
-        "ironsong_response_red", "ironsong_response_blue", "ironsong_response_blue", "oasis_respite_red", "oasis_respite_red", "on_the_horizon_red",
-        "on_the_horizon_red", "overpower_red", "overpower_red", "overpower_blue", "overpower_blue", "sharpen_steel_red", "sharpen_steel_red",
-        "sirens_of_safe_harbor_red", "sirens_of_safe_harbor_red", "sirens_of_safe_harbor_blue", "sirens_of_safe_harbor_blue",
-        "steelblade_shunt_red", "steelblade_shunt_red", "steelblade_shunt_yellow", "steelblade_shunt_yellow", "steelblade_shunt_blue",
-        "steelblade_shunt_blue", "test_of_strength_red", "test_of_strength_red", "biting_blade_blue", "biting_blade_blue",
-        "display_of_craftsmanship_blue", "display_of_craftsmanship_blue", "fatal_engagement_blue", "fatal_engagement_blue", "hit_and_run_blue",
-        "hit_and_run_blue", "raging_onslaught_blue"],
+      "weapons" => ["dawnblade"],
+      "deck" => ["ironsong_response_red", "ironsong_response_red", "lead_with_speed_red", "lead_with_speed_red", "puncture_red", "puncture_red",
+        "sharpen_steel_red", "sharpen_steel_red", "steel_to_the_dome_red", "steel_to_the_dome_red", "toe_the_line_red", "toe_the_line_red",
+        "warriors_valor_red", "warriors_valor_red", "warriors_valor_yellow", "warriors_valor_yellow", "backside_of_the_blade_blue",
+        "backside_of_the_blade_blue", "donkey_blue", "donkey_blue", "hit_and_run_blue", "hit_and_run_blue", "nip_at_the_heels_blue",
+        "nip_at_the_heels_blue", "overpower_blue", "overpower_blue", "precision_press_blue", "precision_press_blue", "shove_off_blue",
+        "shove_off_blue", "warriors_valor_blue", "warriors_valor_blue"],
+      "sideboard" => ["overpower_red", "overpower_red", "run_through_red", "run_through_red", "steelblade_shunt_red", "steelblade_shunt_red",
+        "take_the_lead_red", "drawing_dead_yellow", "drawing_dead_yellow", "steelblade_shunt_yellow", "steelblade_shunt_yellow",
+        "steelblade_shunt_blue", "steelblade_shunt_blue"],
+    ],
+    "HalaSAGE" => [
+      "hero" => "hala",
+      "weapons" => ["zenith_blade"],
+      "deck" => ["arcane_polarity_red", "arcane_polarity_red", "chest_puff_red", "chest_puff_red", "display_of_craftsmanship_red",
+        "display_of_craftsmanship_red", "edict_of_steel_red", "edict_of_steel_red", "fyendals_fighting_spirit_red", "humble_red", "humble_red",
+        "ironsong_response_red", "ironsong_response_red", "on_the_horizon_red", "on_the_horizon_red", "sharp_incline_red", "sharp_incline_red",
+        "sirens_of_safe_harbor_red", "sirens_of_safe_harbor_red", "steelblade_shunt_red", "steelblade_shunt_red", "swordmasters_path_red",
+        "swordmasters_path_red", "toe_the_line_red", "toe_the_line_red", "edict_of_steel_yellow", "edict_of_steel_yellow", "humble_yellow",
+        "humble_yellow", "brutal_assault_blue", "brutal_assault_blue", "cut_n_carve_blue", "cut_n_carve_blue", "display_of_craftsmanship_blue",
+        "display_of_craftsmanship_blue", "edict_of_steel_blue", "edict_of_steel_blue", "fatal_engagement_blue", "fatal_engagement_blue",
+        "sharp_incline_blue", "sharp_incline_blue", "shove_off_blue", "shove_off_blue", "backside_of_the_blade_blue", "backside_of_the_blade_blue",
+        "swordmasters_path_blue", "swordmasters_path_blue"],
       "sideboard" => [],
+    ],
+    "FaiSAGE" => [
+      "hero" => "fai",
+      "weapons" => ["searing_emberblade"],
+      "deck" => ["blaze_headlong_red", "blaze_headlong_red", "brand_with_cinderclaw_red", "brand_with_cinderclaw_red", "compounding_anger_red",
+        "compounding_anger_red", "display_loyalty_red", "display_loyalty_red", "enflame_the_firebrand_red", "enflame_the_firebrand_red",
+        "fire_tenet_strike_first_red", "fire_tenet_strike_first_red", "fire_that_burns_within_red", "fire_that_burns_within_red",
+        "flamecall_awakening_red", "flamecall_awakening_red", "lava_burst_red", "lava_burst_red", "mounting_anger_red", "mounting_anger_red",
+        "phoenix_flame_red", "phoenix_flame_red", "rise_from_the_ashes_red", "rise_from_the_ashes_red", "rising_resentment_red",
+        "rising_resentment_red", "ronin_renegade_red", "ronin_renegade_red", "brand_with_cinderclaw_yellow", "brand_with_cinderclaw_yellow",
+        "brand_with_cinderclaw_blue", "brand_with_cinderclaw_blue", "cinderskin_devotion_blue", "cinderskin_devotion_blue", "dragon_power_blue",
+        "dragon_power_blue", "lava_vein_loyalty_blue", "lava_vein_loyalty_blue"],
+      "sideboard" => ["arcane_polarity_red", "arcane_polarity_red", "rake_over_the_coals_red", "rake_over_the_coals_red", "reinforce_the_line_red",
+        "reinforce_the_line_red", "wax_on_red", "wax_on_red", "energy_potion_blue"],
     ],
     "BoltynCC" => [
       "hero" => "ser_boltyn_breaker_of_dawn",
@@ -221,8 +248,8 @@ function BotDeckPools()
         "oath_of_loyalty_red", "savor_bloodshed_red", "savor_bloodshed_red", "savor_bloodshed_red", "scar_tissue_red", "scar_tissue_red",
         "scar_tissue_red", "searing_gaze_red", "searing_gaze_red", "searing_gaze_red", "smoldering_steel_red", "smoldering_steel_red",
         "smoldering_steel_red", "glint_the_quicksilver_blue", "glint_the_quicksilver_blue", "glint_the_quicksilver_blue", "overcrowded_blue",
-        "overcrowded_blue", "overcrowded_blue", "provoke_blue", "provoke_blue", "provoke_blue", "ripple_away_blue", "ripple_away_blue",
-        "ripple_away_blue", "den_of_the_spider_red", "den_of_the_spider_red", "den_of_the_spider_red", "pledge_fealty_red", "pledge_fealty_red",
+        "overcrowded_blue", "overcrowded_blue", "provoke_blue", "provoke_blue", "provoke_blue", "sirens_of_safe_harbor_blue", "sirens_of_safe_harbor_blue",
+        "sirens_of_safe_harbor_blue", "den_of_the_spider_red", "den_of_the_spider_red", "den_of_the_spider_red", "pledge_fealty_red", "pledge_fealty_red",
         "fire_and_brimstone_red", "lessons_learned_blue", "lessons_learned_blue", "cut_from_the_same_cloth_red", "cut_from_the_same_cloth_red",
         "cut_from_the_same_cloth_red", "sink_below_red"],
       "sideboard" => [
@@ -240,6 +267,8 @@ function BotDeckKeyForHero($heroID)
     "bravo_flattering_showman" => "BravoSAGE",
     "kayo" => "KayoSAGE",
     "dorinthea" => "DorintheaSAGE",
+    "hala" => "HalaSAGE",
+    "fai" => "FaiSAGE",
     "ira_crimson_haze" => "IraSAGE",
     "cindra_dracai_of_retribution" => "CindraCC",
     "hala_bladesaint_of_the_vow" => "HalaCC",
@@ -451,7 +480,7 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
     case "KayoSAGE":
       $slow = preg_match('/oldhim|dorinthea|enigma|nuu|terra|riptide/', $name) == 1;
       $arcane = $hasClass("wizard") || preg_match('/kano|blaze|iyslander|oscilio|verdance/', $name) == 1;
-      $omit = $slow ? ["clash_of_might_red", "clash_of_might_yellow", "sirens_of_safe_harbor_yellow"] : ["agile_windup_yellow", "buckwild_yellow", "mighty_windup_blue"];
+      $omit = $slow ? ["clash_of_might_red", "clash_of_might_yellow", "clash_of_agility_yellow"] : ["agile_windup_yellow", "buckwild_yellow", "mighty_windup_blue"];
       $deck = array_values(array_filter($deck, fn($cardID) => !in_array($cardID, $omit, true)));
       $equipment = $arcane
         ? ["head" => "nullrune_hood", "chest" => "nullrune_robe", "arms" => "skera_strapping", "legs" => "shamanic_shinbones"]
@@ -485,38 +514,63 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       break;
 
     case "DorintheaSAGE":
-      $matchup = match (true) {
-        $hasClass("wizard") || preg_match('/kano|blaze|iyslander|oscilio|verdance/', $name) == 1 => "wizard",
-        str_contains($name, "briar") => "briar",
-        $hasClass("runeblade") || preg_match('/viserai|aurora|florian|chane|vynnset/', $name) == 1 => "runeblade",
-        preg_match('/dorinthea|riptide/', $name) == 1 => "fatigue",
-        $hasClass("guardian") || preg_match('/oldhim|bravo|jarl|terra|victor|betsy|valda/', $name) == 1 => "guardian",
-        preg_match('/\b(?:rhinar|katsu|fai|ira|cindra|dash|boltyn|fang|levia)\b/', $name) == 1 => "aggro",
-        $hasClass("warrior") || preg_match('/azalea|kassai|hala|olympia/', $name) == 1 => "value",
-        default => "default",
-      };
-      $polarity = ["arcane_polarity_red", "arcane_polarity_red"];
-      $oasis = ["oasis_respite_red", "oasis_respite_red"];
-      $horizon = ["on_the_horizon_red", "on_the_horizon_red"];
-      $test = ["test_of_strength_red", "test_of_strength_red"];
-      $fatigueAttacks = ["crash_down_the_gates_red", "raging_onslaught_blue"];
-      foreach ([...$polarity, ...$oasis, ...$horizon, ...$test, ...$fatigueAttacks] as $cardID) BotRemoveCopies($deck, $cardID, 1);
-      array_push($deck, ...match ($matchup) {
-        "wizard", "runeblade" => [...$polarity, ...$oasis],
-        "briar" => [...$polarity, ...$horizon],
-        "value", "guardian" => [...$horizon, ...$oasis],
-        "fatigue" => [...$oasis, ...$fatigueAttacks],
-        default => [...$horizon, ...$test],
-      });
-      $wizard = $matchup == "wizard";
-      $barrier = $wizard || $matchup == "runeblade" || $matchup == "briar";
-      $racing = ($matchup == "briar" || $matchup == "aggro") && $botTurnOrder == "second";
+      $wizard = $hasClass("wizard") || preg_match('/kano|blaze|iyslander|oscilio|verdance/', $name) == 1;
+      $barrier = $wizard || $hasClass("runeblade") || preg_match('/briar|viserai|aurora|florian|chane|vynnset/', $name) == 1;
+      $aggro = preg_match('/\b(?:rhinar|katsu|fai|ira|cindra|dash|boltyn|fang|levia|kayo|briar)\b/', $name) == 1;
+      $flex = $aggro
+        ? ["steelblade_shunt_red", "steelblade_shunt_red", "steelblade_shunt_yellow", "steelblade_shunt_yellow", "steelblade_shunt_blue",
+          "steelblade_shunt_blue", "take_the_lead_red", "overpower_red"]
+        : ["overpower_red", "overpower_red", "run_through_red", "run_through_red", "steelblade_shunt_red", "steelblade_shunt_red",
+          "drawing_dead_yellow", "drawing_dead_yellow"];
+      array_push($deck, ...$flex);
+      $leftover = $pool["sideboard"];
+      foreach ($flex as $cardID) array_splice($leftover, array_search($cardID, $leftover, true), 1);
       $equipment = [
         "head" => $barrier ? "nullrune_hood" : "helm_of_unity",
-        "chest" => $wizard ? "nullrune_robe" : "plating_of_unity",
+        "chest" => $wizard ? "nullrune_robe" : ($aggro ? "plating_of_unity" : "heart_of_bladehold"),
         "arms" => $wizard ? "nullrune_gloves" : "gauntlets_of_unity",
-        "legs" => $matchup == "fatigue" || $matchup == "guardian" || $racing ? "refraction_bolters" : "pillar_of_unity",
+        "legs" => "refraction_bolters",
       ];
+      $gear = ["helm_of_unity", "heart_of_bladehold", "plating_of_unity", "gauntlets_of_unity", "nullrune_hood", "nullrune_robe", "nullrune_gloves"];
+      $inventory = [...$leftover, ...array_values(array_diff($gear, array_values($equipment)))];
+      break;
+
+    case "HalaSAGE":
+      $arcane = $hasClass("wizard") || $hasClass("runeblade") || preg_match('/kano|blaze|iyslander|oscilio|verdance|briar|viserai|aurora|florian|chane|vynnset/', $name) == 1;
+      $equipment = $arcane
+        ? ["head" => "nullrune_hood", "chest" => "edge_laden_plate", "arms" => "nullrune_gloves", "legs" => "nullrune_boots"]
+        : ["head" => "helm_of_unity", "chest" => "edge_laden_plate", "arms" => "gauntlets_of_unity", "legs" => "pillar_of_unity"];
+      $cut = $arcane
+        ? ["on_the_horizon_red", "on_the_horizon_red", "fatal_engagement_blue", "fatal_engagement_blue", "fyendals_fighting_spirit_red", "brutal_assault_blue", "brutal_assault_blue"]
+        : ["arcane_polarity_red", "arcane_polarity_red", "fatal_engagement_blue", "fatal_engagement_blue", "fyendals_fighting_spirit_red", "brutal_assault_blue", "brutal_assault_blue"];
+      foreach ($cut as $cardID) BotRemoveCopies($deck, $cardID, 1);
+      $gear = ["helm_of_unity", "gauntlets_of_unity", "pillar_of_unity", "nullrune_hood", "nullrune_gloves", "nullrune_boots"];
+      $inventory = [...$cut, ...array_values(array_diff($gear, array_values($equipment)))];
+      break;
+
+    case "FaiSAGE":
+      $ice = preg_match('/iyslander|lexi/', $name) == 1;
+      $wizard = $ice || $hasClass("wizard") || preg_match('/kano|blaze|oscilio|verdance/', $name) == 1;
+      $arcane = $wizard || $hasClass("runeblade") || preg_match('/briar|viserai|aurora|florian|chane|vynnset/', $name) == 1;
+      $dominate = $hasClass("guardian") || preg_match('/bravo|azalea|valda|oldhim|jarl/', $name) == 1;
+      $zeroCost = preg_match('/\b(?:fai|cindra|ira|katsu|zen|dash|fang)\b/', $name) == 1;
+      $flex = match (true) {
+        $arcane => "arcane_polarity_red",
+        $dominate => "reinforce_the_line_red",
+        $zeroCost => "wax_on_red",
+        default => "rake_over_the_coals_red",
+      };
+      array_push($deck, $flex, $flex);
+      $leftover = $pool["sideboard"];
+      BotRemoveCopies($leftover, $flex, 2);
+      $equipment = [
+        "head" => $arcane ? "mask_of_the_swarming_claw" : "blade_beckoner_helm",
+        "chest" => $ice ? "smoldering_scales" : ($wizard ? "double_cross_strap" : "blood_scent"),
+        "arms" => "tearing_shuko",
+        "legs" => "pouncing_paws",
+      ];
+      $gear = ["blade_beckoner_helm", "mask_of_the_swarming_claw", "blood_scent", "double_cross_strap", "smoldering_scales"];
+      $inventory = [...$leftover, ...array_values(array_diff($gear, array_values($equipment)))];
       break;
 
     case "BoltynCC":

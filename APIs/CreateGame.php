@@ -121,6 +121,8 @@ if ($deckTestMode != "") {
     "BravoSAGE" => ["BravoSAGE.txt", true],
     "KayoSAGE" => ["KayoSAGE.txt", true],
     "DorintheaSAGE" => ["DorintheaSAGE.txt", true],
+    "HalaSAGE" => ["HalaSAGE.txt", true],
+    "FaiSAGE" => ["FaiSAGE.txt", true],
     "IraSAGE" => ["Ira.txt", true],
     "Ira" => ["IraCC.txt", false],
   ];

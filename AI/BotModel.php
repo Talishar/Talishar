@@ -287,9 +287,17 @@ function BotSolverWeapons($playerID, $currentTurn)
       "needFlags" => 0,
       "goAgainFlags" => 0,
     ], $playerID);
+    $heroSwing = BotHeroExtraWeaponSwing($cardID, $playerID, $currentTurn);
+    if ($heroSwing) {
+      $weapon["hitUnlock"] = true;
+      $weapon["bolters"] = BotRefractionBoltersReady($playerID);
+    }
     $weapons[] = $weapon;
-    if (BotHeroExtraWeaponSwing($cardID, $playerID, $currentTurn)) {
-      $weapons[] = ["power" => $power * BOT_HIT_CHANCE, "onHit" => 0.0, "needFlags" => $weapon["needFlags"] | BOT_FLAG_WEAPON_SWUNG] + $weapon;
+    if ($heroSwing) {
+      $weapons[] = ["onHit" => $cardID == "dawnblade" ? BOT_DAWNBLADE_COUNTER_VALUE : 0.0, "needFlags" => $weapon["needFlags"] | BOT_FLAG_WEAPON_SWUNG | BOT_FLAG_WEAPON_HIT, "hitUnlock" => false, "bolters" => false] + $weapon;
+    }
+    if (BotHeroBacksideSwing($playerID)) {
+      $weapons[] = ["needFlags" => $weapon["needFlags"] | BOT_FLAG_WEAPON_SWUNG | BOT_FLAG_EXTRA_SWING, "goAgainFlags" => 0, "hitUnlock" => false, "bolters" => false] + $weapon;
     }
     if (BotHeroFlurrySwing($cardID, $playerID)) {
       $weapons[] = ["needFlags" => $weapon["needFlags"] | BOT_FLAG_WEAPON_SWUNG | BOT_FLAG_FLURRY, "goAgainFlags" => 0] + $weapon;
@@ -340,7 +348,9 @@ function BotSolverContext($playerID, $ap, $resources, $currentTurn)
   if ($currentTurn && $rere > 0 && !CanPayResources($playerID)) $rere = 0;
   $dynamo = $currentTurn && BotDynamoDamaged($playerID);
   $zenithBase = $hala ? BotHalaZenithBase($playerID) : 0;
+  $faiFlames = BotFaiFlames($playerID);
   return [
+    "faiFlames" => $faiFlames,
     "hala" => $hala,
     "rere" => $rere,
     "dynamo" => $dynamo,
@@ -361,7 +371,7 @@ function BotSolverContext($playerID, $ap, $resources, $currentTurn)
     "fang" => $fang,
     "key" => ($currentTurn ? "now" : "next") . ":$ap:$resources:" . implode(",", array_map(fn($weapon) => $weapon["id"] . $weapon["needFlags"] . ($weapon["needWeapon"] ?? ""), $weapons))
       . ":" . $profile["key"] . ":" . implode(",", array_column($abilities, "id")) . ":" . count($pending) . ":$flags:" . json_encode($flagValues)
-      . ":" . implode(",", array_column($gates, "id")) . ($briar ? ":briar" : "") . ($tax ? ":tax$tax" : "") . ($opening ? ":open" : "") . ($chargeBonus ? ":chg" : "") . ($fang ? ":fang" : "") . ($hala ? ":hala$rere.$zenithBase" : "") . ($dynamo ? ":dyn" : ""),
+      . ":" . implode(",", array_column($gates, "id")) . ($briar ? ":briar" : "") . ($tax ? ":tax$tax" : "") . ($opening ? ":open" : "") . ($chargeBonus ? ":chg" : "") . ($fang ? ":fang" : "") . ($hala ? ":hala$rere.$zenithBase" : "") . ($dynamo ? ":dyn" : "") . ":fai" . implode(".", $faiFlames),
   ];
 }
 
@@ -467,9 +477,29 @@ function BotSolveHand($cards, $playerID, $context = null)
     $item["arsenal"] = BotArsenalValue(BotArsenalUses($valueUses, $card["id"]), $discount, $futureProfile) + BotHeroArsenalBonus($card["id"], $playerID);
     $items[] = $item;
   }
+  $faiIndex = -1;
   foreach ($context["abilities"] as $ability) {
+    if ($ability["kind"] == "faiHero") $faiIndex = count($items);
     $items[] = $ability;
     $cards[] = ["id" => $ability["id"], "zone" => "CHAR", "index" => 0];
+  }
+  [$graveFlames, $deckFlames] = $context["faiFlames"] ?? [0, 0];
+  $flameRetrievers = $faiIndex >= 0 ? 1 : 0;
+  $flamecalls = 0;
+  foreach ($items as $item) {
+    if (str_starts_with($item["id"], "rise_from_the_ashes_")) ++$flameRetrievers;
+    if ($item["id"] == "flamecall_awakening_red") ++$flamecalls;
+  }
+  $graveFlames = min($graveFlames, $flameRetrievers);
+  $deckFlames = min($deckFlames, $flamecalls);
+  $graveFlameStart = count($items);
+  for ($i = 0; $i < $graveFlames + $deckFlames; ++$i) {
+    $uses = BotCardUses("phoenix_flame_red", $playerID);
+    $items[] = BotHeroCardPatch($uses + [
+      "id" => "phoenix_flame_red", "zone" => "GRAVE", "inHand" => false, "held" => 0.0, "raw" => 0.0, "arsenal" => 0.0,
+      "isAA" => true, "subtype" => strtolower(CardSubType("phoenix_flame_red")),
+    ], $playerID, $context) + ($i < $graveFlames ? ["graveFlame" => $i] : ["deckFlame" => $i - $graveFlames]);
+    $cards[] = ["id" => "phoenix_flame_red", "zone" => "GRAVE", "index" => 0];
   }
   if (!empty($context["fang"]) && BotFealtyBits($context["flags"]) > 0) {
     $items[] = BotAbilityUses("fealtyToken", 0, false, 0, "any", false) + ["id" => "fealty", "zone" => "AURA", "inHand" => false, "held" => 0.0, "arsenal" => 0.0, "isAA" => false, "subtype" => ""];
@@ -542,7 +572,7 @@ function BotSolveHand($cards, $playerID, $context = null)
     for ($index = 0; $index < $count; ++$index) {
       if ($mask & (1 << $index) || $pitched & (1 << $index)) continue;
       $item = $items[$index];
-      if ($item["zone"] == "CHAR" || $item["zone"] == "BANISH" || $item["zone"] == "GATE") continue;
+      if ($item["zone"] == "CHAR" || $item["zone"] == "BANISH" || $item["zone"] == "GATE" || $item["zone"] == "GRAVE") continue;
       if (!$item["inHand"]) {
         $value += $item["arsenal"];
         continue;
@@ -597,8 +627,8 @@ function BotSolveHand($cards, $playerID, $context = null)
   $memo = [];
   $roots = [];
   $search = function ($mask, $weaponMask, $ap, $chain, $pending, $flags, $depth)
-    use (&$search, &$memo, &$roots, $items, $weapons, $resources, $count, $leftover, $pitchAvailable, $costOf, $profile, $flagsMet, $flagValues, $usedMask, $actionPending, $keyMask, $opening, $chargeBonus, $playerID, $fang, $startOnline, $hala, $rereIndex, $rereDefense, $dynamoReset, $zenithBase, $flurryCopy) {
-    $key = "$mask:$weaponMask:$ap:" . ($flags & $keyMask) . ":" . ($chain === null ? "-" : $chain["key"] . ($chain["ga"] ? "g" : "")
+    use (&$search, &$memo, &$roots, $items, $weapons, $resources, $count, $leftover, $pitchAvailable, $costOf, $profile, $flagsMet, $flagValues, $usedMask, $actionPending, $keyMask, $opening, $chargeBonus, $playerID, $fang, $startOnline, $hala, $rereIndex, $rereDefense, $dynamoReset, $zenithBase, $flurryCopy, $graveFlames, $faiIndex, $graveFlameStart) {
+    $key = "$mask:$weaponMask:$ap:" . ($flags & $keyMask) . ":" . ($chain === null ? "-" : $chain["key"] . ($chain["ga"] ? "g" : "") . (empty($chain["gaHit"]) ? "" : "h")
       . ($fang ? ":" . ($chain["linkPower"] ?? "") . (empty($chain["markOnHit"]) ? "" : "m") . (empty($chain["draw"]) ? "" : "d") . (empty($chain["resolved"]) ? "" : "r") : "")) . ":" . implode(",", array_map(fn($p) => $p["key"], $pending));
     if ($depth > 0 && isset($memo[$key])) return $memo[$key];
     $open = $fang && $chain !== null && empty($chain["resolved"]) && ($chain["key"] == "root" || BotFangLinkMatters($chain, $flags));
@@ -625,7 +655,7 @@ function BotSolveHand($cards, $playerID, $context = null)
       if ($result[0] === -INF) return;
       if ($alt !== null) {
         [$chance, $altAp, $altChain] = $alt;
-        $other = $search($nextMask, $nextWeaponMask, $altAp, $altChain, $nextPending, $nextFlags, $depth + 1);
+        $other = $search($nextMask, $nextWeaponMask, $altAp, $altChain, $nextPending, $alt[3] ?? $nextFlags, $depth + 1);
         if ($other[0] !== -INF) {
           $result = [$chance * $result[0] + (1 - $chance) * $other[0], $chance * $result[1] + (1 - $chance) * $other[1], $chance * $result[2] + (1 - $chance) * $other[2], $chance * ($result[3] ?? 0.0) + (1 - $chance) * ($other[3] ?? 0.0)];
         }
@@ -635,16 +665,18 @@ function BotSolveHand($cards, $playerID, $context = null)
       if ($total > $best[0]) $best = [$total, $damage + $result[1], $result[2], $result[3] ?? 0.0];
     };
 
-    $attack = function ($attackInfo, $moveKey, $nextMask, $nextWeaponMask, $extraFlags = 0) use ($ap, $pending, $flags, $consider, $profile, $flagsMet, $opening, $chargeBonus, $playerID, $fang, $startOnline, $dynamoReset) {
-      $flagsNow = $flags | $extraFlags;
+    $attack = function ($attackInfo, $moveKey, $nextMask, $nextWeaponMask, $extraFlags = 0, $baseFlags = null) use ($ap, $pending, $flags, $consider, $profile, $flagsMet, $opening, $chargeBonus, $playerID, $fang, $startOnline, $dynamoReset) {
+      $flagsNow = ($baseFlags ?? $flags) | $extraFlags;
       $power = $attackInfo["power"] + (!empty($attackInfo["brute"]) && ($flags & BOT_FLAG_BLOODRUSH) ? 2 : 0) + BotConditionalPower($attackInfo, $flagsNow);
       $goAgain = $attackInfo["goAgain"] || ($attackInfo["goAgainFlags"] > 0 && $flagsMet($flagsNow, $attackInfo["goAgainFlags"])) || BotConditionalGoAgain($attackInfo, $flagsNow);
       $remaining = [];
       $draws = false;
+      $gaOnHit = false;
       foreach ($pending as $pump) {
         if (BotPumpApplies($pump["target"], $attackInfo)) {
           $power += $pump["power"];
           if ($pump["goAgain"]) $goAgain = true;
+          if (!empty($pump["gaOnHit"])) $gaOnHit = true;
           if (!empty($pump["draw"])) $draws = true;
         } else {
           $remaining[] = $pump;
@@ -669,6 +701,19 @@ function BotSolveHand($cards, $playerID, $context = null)
         $fangInfo = ["linkPower" => $power, "visiblePower" => $power, "visibleMark" => $markOnHit, "markOnHit" => $markOnHit, "draw" => $draws, "dagger" => $isDagger, "resolved" => false];
       }
       $chain = $fangInfo + $attackInfo + ["ga" => $goAgain, "hpower" => $power, "pumped" => $power > $attackInfo["power"] || !empty($attackInfo["chargedPower"]) || !empty($attackInfo["pumpedBase"])];
+      $hitFlags = 0;
+      if (!empty($attackInfo["hitUnlock"]) && !($flagsNow & BOT_FLAG_WEAPON_HIT)) $hitFlags |= BOT_FLAG_WEAPON_HIT;
+      if (!empty($attackInfo["bolters"]) && !$goAgain && !$gaOnHit && !($flagsNow & BOT_FLAG_BOLTERS_USED)) {
+        $gaOnHit = true;
+        $hitFlags |= BOT_FLAG_BOLTERS_USED;
+      }
+      if ($hitFlags || ($gaOnHit && !$goAgain)) {
+        $hitChance = BotHitChance($power, $onHit + (($hitFlags & BOT_FLAG_WEAPON_HIT) ? $attackInfo["power"] : 0.0), $profile);
+        $hitAp = $ap - 1 + ($goAgain || $gaOnHit ? 1 : 0);
+        $consider($moveKey, $value, $power, $nextMask, $nextWeaponMask, $hitAp, ["gaHit" => $gaOnHit] + $chain, $remaining, $nextFlags | $hitFlags,
+          [$hitChance, $ap - 1 + ($goAgain ? 1 : 0), $chain, $nextFlags]);
+        return;
+      }
       $chance = null;
       if (!$goAgain && !empty($attackInfo["cond"]["goh"])) $chance = BotHitChance($power, $onHit, $profile);
       else if (!$goAgain && isset($attackInfo["cond"]["gop"])) $chance = floatval($attackInfo["cond"]["gop"]);
@@ -686,6 +731,8 @@ function BotSolveHand($cards, $playerID, $context = null)
       if (isset($item["twin"]) && ($mask & (1 << $item["twin"]))) continue;
       if ($open && $item["kind"] != "attack-reaction" && $item["kind"] != "instant" && $item["kind"] != "fealtyToken") continue;
       if ($item["needFlags"] > 0 && !$flagsMet($flags, $item["needFlags"])) continue;
+      if (isset($item["graveFlame"]) && BotCounter($flags, BOT_FAI_RET_SHIFT) <= $item["graveFlame"]) continue;
+      if (isset($item["deckFlame"]) && BotCounter($flags, BOT_FAI_TUT_SHIFT) <= $item["deckFlame"]) continue;
       $nextMask = $mask | (1 << $index);
       $moveKey = "c" . $index;
       $isPump = $item["pump"] > 0 || $item["pumpGoAgain"];
@@ -701,6 +748,7 @@ function BotSolveHand($cards, $playerID, $context = null)
           $after = BotHalaCounters($nextFlags);
           if ($extra > 0 && !BotHalaRereUseful($item, $plain, $after, $rereDefense)) continue;
           if (isset($item["flurryAt"]) && $after >= $item["flurryAt"]) $nextFlags |= BOT_FLAG_FLURRY;
+          if (isset($item["creditAt"]) && $after >= $item["creditAt"]) $nextFlags = BotWithCredit($nextFlags, BotCredit($nextFlags) + 1);
           if (isset($item["honedAt"]) && $after >= $item["honedAt"]) $variantValue += $item["honedValue"] ?? 0.0;
           $consider($moveKey, $variantValue, 0.0, $variantMask, $weaponMask, $nextAp, null, $actionPending($pending, $flags, $nextFlags), $nextFlags);
         }
@@ -743,9 +791,19 @@ function BotSolveHand($cards, $playerID, $context = null)
         }
         if ($depth == 0) $roots[$moveKey] = max($roots[$moveKey] ?? -INF, $expect[0]);
         if ($expect[0] > $best[0]) $best = $expect;
+      } else if ($item["kind"] == "faiHero") {
+        if (BotCounter($flags, BOT_FAI_RET_SHIFT) >= $graveFlames) continue;
+        $consider($moveKey, 0.0, 0.0, $nextMask, $weaponMask, $ap, $chain, $pending,
+          BotWithCredit(BotCounterAdd($flags, BOT_FAI_RET_SHIFT), BotCredit($flags) + min(3, BotCounter($flags, BOT_DRAC_SHIFT))));
+      } else if (!empty($item["rake"])) {
+        if ($flags & BOT_FLAG_RAKE) continue;
+        $gain = !$opening && $chain !== null && empty($chain["resolved"]) && BotIsDracAttack($chain, $flags) ? 1.0 : 0.0;
+        $consider($moveKey, $gain, $gain, $nextMask, $weaponMask, $ap, $chain, $pending, BotPlayedFlags($flags, $item) | $item["setFlags"]);
       } else if ($item["kind"] == "fealtyToken") {
         if (($flags & (BOT_FLAG_FEALTY_SAFE | BOT_FLAG_NEXT_DRACONIC)) || BotFealtyBits($flags) < 1) continue;
         $consider($moveKey, -BOT_FANG_TOKEN_COST, 0.0, $nextMask, $weaponMask, $ap, $chain, $pending, BotWithFealty($flags, BotFealtyBits($flags) - 1) | BOT_FLAG_NEXT_DRACONIC);
+      } else if ($item["kind"] == "plate") {
+        $consider($moveKey, -BOT_EDGE_PLATE_COST, 0.0, $nextMask, $weaponMask, $ap, $chain, $pending, BotWithCredit($flags, BotCredit($flags) + 1));
       } else if ($item["kind"] == "banish") {
         $consider($moveKey, $item["bonus"], 0.0, $nextMask, $weaponMask, $ap, $chain, $pending, $flags | $item["setFlags"]);
       } else if ($item["kind"] == "attack" && $ap > 0) {
@@ -759,6 +817,25 @@ function BotSolveHand($cards, $playerID, $context = null)
           "halaCounters" => $item["halaCounters"] ?? false, "weaponAttack" => !empty($item["andAgain"]),
         ];
         $attack($attackInfo, $moveKey, $nextMask, $weaponMask);
+        if ($item["id"] == "fire_that_burns_within_red") {
+          $burns = ["power" => $attackInfo["power"] + 2, "selfCost" => -BOT_DRAW_VALUE] + $attackInfo;
+          $fuel = -1;
+          foreach ($items as $other => $candidate) {
+            if ($other == $index || ($nextMask & (1 << $other)) || $candidate["id"] != "phoenix_flame_red" || $candidate["zone"] == "ARS") continue;
+            if (isset($candidate["graveFlame"]) && BotCounter($flags, BOT_FAI_RET_SHIFT) <= $candidate["graveFlame"]) continue;
+            if (isset($candidate["deckFlame"]) && BotCounter($flags, BOT_FAI_TUT_SHIFT) <= $candidate["deckFlame"]) continue;
+            $fuel = $other;
+            break;
+          }
+          $returned = BotCounter($flags, BOT_FAI_RET_SHIFT);
+          if ($fuel >= 0) {
+            $attack($burns, $moveKey, $nextMask | (1 << $fuel), $weaponMask);
+          } else if ($faiIndex >= 0 && !($mask & (1 << $faiIndex)) && $returned < $graveFlames) {
+            $credit = min(3, BotCounter($flags, BOT_DRAC_SHIFT) + (BotIsDracAttack($attackInfo, $flags) ? 1 : 0));
+            $attack($burns, $moveKey, $nextMask | (1 << $faiIndex) | (1 << ($graveFlameStart + $returned)), $weaponMask, 0,
+              BotWithCredit(BotCounterAdd($flags, BOT_FAI_RET_SHIFT), BotCredit($flags) + $credit));
+          }
+        }
         if (!empty($item["charges"])) {
           $chargedYellow = false;
           $chargedOther = false;
@@ -781,11 +858,15 @@ function BotSolveHand($cards, $playerID, $context = null)
         $consider($moveKey, $item["bonus"], 0.0, $nextMask, $weaponMask, $ap - 1 + ($item["goAgain"] ? 1 : 0), null, $actionPending($pending, $flags, $nextFlags), $nextFlags);
       } else if ($isPump && ($item["pumpNext"] || $item["kind"] == "action")) {
         if ($item["kind"] == "action" && $ap < 1) continue;
-        $nextAp = $item["kind"] == "action" ? $ap - 1 + ($item["goAgain"] ? 1 : 0) : $ap;
+        if ($item["kind"] == "attack-reaction" && ($chain === null || !empty($chain["resolved"]))) continue;
+        if (!empty($item["linkGoAgain"]) && !BotPumpApplies($item["pumpTarget"], $chain)) continue;
+        $linkGoAgain = !empty($item["linkGoAgain"]) && !$chain["ga"] && empty($chain["gaHit"]);
+        $nextAp = $item["kind"] == "action" ? $ap - 1 + ($item["goAgain"] ? 1 : 0) : $ap + ($linkGoAgain ? 1 : 0);
         $nextPending = $pending;
-        $nextPending[] = ["key" => $moveKey, "power" => $item["pump"], "target" => $item["pumpTarget"], "goAgain" => $item["pumpGoAgain"], "draw" => ($item["fang"] ?? "") == "draw"];
+        $nextPending[] = ["key" => $moveKey, "power" => $item["pump"], "target" => $item["pumpTarget"], "goAgain" => $item["pumpGoAgain"], "draw" => ($item["fang"] ?? "") == "draw", "gaOnHit" => !empty($item["gaOnHit"])];
         $nextFlags = BotPlayedFlags($flags, $item) | $item["setFlags"];
-        $consider($moveKey, $item["bonus"] ?? 0.0, 0.0, $nextMask, $weaponMask, $nextAp, $item["kind"] == "action" ? null : $chain, $actionPending($nextPending, $flags, $nextFlags), $nextFlags);
+        $nextChain = $item["kind"] == "action" ? null : ($linkGoAgain ? ["ga" => true] + $chain : $chain);
+        $consider($moveKey, $item["bonus"] ?? 0.0, 0.0, $nextMask, $weaponMask, $nextAp, $nextChain, $actionPending($nextPending, $flags, $nextFlags), $nextFlags);
       } else if ($fang && $item["kind"] == "instant" && !$isPump && (($item["bonus"] ?? 0.0) > 0 || ($item["fang"] ?? "") == "fealty") && ($chain === null || !empty($chain["resolved"]))) {
         foreach (BotFangReactionMoves($item, [], BotPlayedFlags($flags, $item) | $item["setFlags"]) as [$moveGain, $moveFlags, $moveMark]) {
           $consider($moveKey, ($item["bonus"] ?? 0.0) + $moveGain, 0.0, $nextMask, $weaponMask, $ap, $chain, $pending, $moveFlags);
@@ -827,9 +908,10 @@ function BotSolveHand($cards, $playerID, $context = null)
             if ($moveMark && ($applies || $lwl)) $nextChain["markOnHit"] = true;
           }
           if ((($applies && $item["pumpGoAgain"]) || $veinLink) && !$chain["ga"]) {
-            ++$nextAp;
+            if (empty($chain["gaHit"])) ++$nextAp;
             $nextChain["ga"] = true;
           }
+          if (!empty($item["extraSwing"]) && $applies && !empty($chain["weaponAttack"]) && $chain["ga"]) $moveFlags |= BOT_FLAG_EXTRA_SWING;
           if ($hala && $applies) {
             if (!empty($item["display"]) && ($flags & BOT_FLAG_SHARPENED) && ($chain["id"] ?? "") == "zenith_blade") {
               $gain += 1.0;
@@ -855,6 +937,7 @@ function BotSolveHand($cards, $playerID, $context = null)
           "chargedPower" => $weapon["chargedPower"] ?? false, "selfCost" => $weapon["selfCost"] ?? 0, "brute" => $weapon["brute"] ?? false,
           "id" => $weapon["id"], "cond" => $weapon["cond"] ?? [], "dracAttack" => $weapon["dracAttack"] ?? false, "iraSecond" => $weapon["iraSecond"] ?? false,
           "clearFlags" => $weapon["clearFlags"] ?? 0, "weaponAttack" => true, "halaCounters" => $weapon["halaCounters"] ?? false,
+          "hitUnlock" => $weapon["hitUnlock"] ?? false, "bolters" => $weapon["bolters"] ?? false,
         ], $moveKey, $mask, $weaponMask | (1 << $index));
       }
     }
