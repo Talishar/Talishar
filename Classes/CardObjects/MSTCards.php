@@ -65,64 +65,64 @@
 // }
 
 class art_of_desire extends BaseCard {
-	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-		return "";
-	}
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
 
-	function AddOnHitTrigger($uniqueID, $source, $targetPlayer, $check) {
-		return HeroHitTrigger($this->controller, $this->cardID, $check);
-	}
+  function AddOnHitTrigger($uniqueID, $source, $targetPlayer, $check) {
+    return HeroHitTrigger($this->controller, $this->cardID, $check);
+  }
 
-	function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {
-		global $defPlayer;
-		$deck = new Deck($defPlayer);
-		$deck->BanishTop("Source-" . $this->cardID, banishedBy: $this->cardID, banisher:$this->controller);
-	}
+  function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {
+    global $defPlayer;
+    $deck = new Deck($defPlayer);
+    $deck->BanishTop("Source-" . $this->cardID, banishedBy: $this->cardID, banisher:$this->controller);
+  }
 
-	function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
-		Draw($this->controller);
-		GainHealth(1, $this->controller);
-	}
+  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
+    Draw($this->controller);
+    GainHealth(1, $this->controller);
+  }
 }
 
 class art_of_desire_body_red extends Card {
-	function __construct($controller) {
-		$this->cardID = "art_of_desire_body_red";
-		$this->controller = $controller;
-		$this->baseCard = new art_of_desire($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "art_of_desire_body_red";
+    $this->controller = $controller;
+    $this->baseCard = new art_of_desire($this->cardID, $this->controller);
+  }
 
-	function BanishByEffect($cardID, $player) {
-		if (ColorContains($cardID, 1, $player))
-			AddLayer("TRIGGER", $this->controller, $this->cardID);
-	}
+  function BanishByEffect($cardID, $player) {
+    if (ColorContains($cardID, 1, $player))
+      AddLayer("TRIGGER", $this->controller, $this->cardID);
+  }
 }
 
 
 class art_of_desire_mind_blue extends Card {
-	function __construct($controller) {
-		$this->cardID = "art_of_desire_mind_blue";
-		$this->controller = $controller;
-		$this->baseCard = new art_of_desire($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "art_of_desire_mind_blue";
+    $this->controller = $controller;
+    $this->baseCard = new art_of_desire($this->cardID, $this->controller);
+  }
 
-	function BanishByEffect($cardID, $player) {
-		if (ColorContains($cardID, 3, $player))
-			AddLayer("TRIGGER", $this->controller, $this->cardID);
-	}
+  function BanishByEffect($cardID, $player) {
+    if (ColorContains($cardID, 3, $player))
+      AddLayer("TRIGGER", $this->controller, $this->cardID);
+  }
 }
 
 class art_of_desire_soul_yellow extends Card {
-	function __construct($controller) {
-		$this->cardID = "art_of_desire_soul_yellow";
-		$this->controller = $controller;
-		$this->baseCard = new art_of_desire($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "art_of_desire_soul_yellow";
+    $this->controller = $controller;
+    $this->baseCard = new art_of_desire($this->cardID, $this->controller);
+  }
 
-	function BanishByEffect($cardID, $player) {
-		if (ColorContains($cardID, 2, $player))
-			AddLayer("TRIGGER", $this->controller, $this->cardID);
-	}
+  function BanishByEffect($cardID, $player) {
+    if (ColorContains($cardID, 2, $player))
+      AddLayer("TRIGGER", $this->controller, $this->cardID);
+  }
 }
 
 
@@ -621,51 +621,51 @@ class art_of_desire_soul_yellow extends Card {
 
 
 class double_trouble extends BaseCard {
-	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-		return "";
-	}
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
 
-	function AddOnHitTrigger($uniqueID, $source, $targetPlayer, $check) {
-		if (NumAttackReactionsPlayed() <= 1)
-			return false;
-		return HeroHitTrigger($this->controller, $this->cardID, $check);
-	}
+  function AddOnHitTrigger($uniqueID, $source, $targetPlayer, $check) {
+    if (NumAttackReactionsPlayed() <= 1)
+      return false;
+    return HeroHitTrigger($this->controller, $this->cardID, $check);
+  }
 
-	function PowerModifier($from = '', $resourcesPaid = 0, $repriseActive = -1, $attackID = '-') {
-		return NumAttackReactionsPlayed() > 1 ? 2 : 0;
-	}
+  function PowerModifier($from = '', $resourcesPaid = 0, $repriseActive = -1, $attackID = '-') {
+    return NumAttackReactionsPlayed() > 1 ? 2 : 0;
+  }
 
-	function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {
-		global $defPlayer;
-		$deck = new Deck($defPlayer);
-		$deck->BanishTop("Source-$this->cardID", banishedBy: $this->cardID, banisher:$this->controller);
-      	$deck->BanishTop("Source-$this->cardID", banishedBy: $this->cardID, banisher:$this->controller);
-	}
+  function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {
+    global $defPlayer;
+    $deck = new Deck($defPlayer);
+    $deck->BanishTop("Source-$this->cardID", banishedBy: $this->cardID, banisher:$this->controller);
+        $deck->BanishTop("Source-$this->cardID", banishedBy: $this->cardID, banisher:$this->controller);
+  }
 }
 
 class double_trouble_red extends Card {
-	function __construct($controller) {
-		$this->cardID = "double_trouble_red";
-		$this->controller = $controller;
-		$this->baseCard = new double_trouble($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "double_trouble_red";
+    $this->controller = $controller;
+    $this->baseCard = new double_trouble($this->cardID, $this->controller);
+  }
 }
 
 
 class double_trouble_yellow extends Card {
-	function __construct($controller) {
-		$this->cardID = "double_trouble_yellow";
-		$this->controller = $controller;
-		$this->baseCard = new double_trouble($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "double_trouble_yellow";
+    $this->controller = $controller;
+    $this->baseCard = new double_trouble($this->cardID, $this->controller);
+  }
 }
 
 class double_trouble_blue extends Card {
-	function __construct($controller) {
-		$this->cardID = "double_trouble_blue";
-		$this->controller = $controller;
-		$this->baseCard = new double_trouble($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "double_trouble_blue";
+    $this->controller = $controller;
+    $this->baseCard = new double_trouble($this->cardID, $this->controller);
+  }
 }
 
 
@@ -891,69 +891,96 @@ class double_trouble_blue extends Card {
 
 
 class evo_shortcircuit_blue extends Card {
-	function __construct($controller) {
-		$this->cardID = "evo_shortcircuit_blue";
-		$this->controller = $controller;
-	}
+  function __construct($controller) {
+    $this->cardID = "evo_shortcircuit_blue";
+    $this->controller = $controller;
+  }
 
-	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-		return "";
-	}
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
 
-	function EquipAbilities() {
-		SetArcaneTarget($this->controller, $this->cardID, "any");
-		Await($this->controller, "AddTrigger", lastResultName:"target", cardID:$this->cardID, final:true);
-	}
+  function EquipAbilities() {
+    SetArcaneTarget($this->controller, $this->cardID, "any");
+    Await($this->controller, "AddTrigger", lastResultName:"target", cardID:$this->cardID, final:true);
+  }
 
-	function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
-		$toCardID = "$this->cardID " . "_equip";
-		$target = CleanTargetToIndex($this->controller, $target);
-		AddDecisionQueue("PASSPARAMETER", $this->controller, $target);
-		AddDecisionQueue("MZDAMAGE", $this->controller, "1,DAMAGE,$toCardID", 1);
-	}
+  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
+    $toCardID = "$this->cardID " . "_equip";
+    $target = CleanTargetToIndex($this->controller, $target);
+    AddDecisionQueue("PASSPARAMETER", $this->controller, $target);
+    AddDecisionQueue("MZDAMAGE", $this->controller, "1,DAMAGE,$toCardID", 1);
+  }
 
-	function ArcaneBarrier($index) {
-		return 1;
-	}
+  function ArcaneBarrier($index) {
+    return 1;
+  }
 }
 
 class evo_shortcircuit_blue_equip extends Card {
-	private $origCard;
-	function __construct($controller) {
-		$this->cardID = "evo_shortcircuit_blue";
-		$this->controller = $controller;
-		$this->origCard = new evo_shortcircuit_blue($this->controller);
+  private $origCard;
+  function __construct($controller) {
+    $this->cardID = "evo_shortcircuit_blue";
+    $this->controller = $controller;
+    $this->origCard = new evo_shortcircuit_blue($this->controller);
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
+
+  function EquipAbilities() {
+    $this->origCard->EquipAbilities();
+  }
+
+  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
+    $this->origCard->ProcessTrigger($uniqueID, $target, $additionalCosts, $from);
+  }
+
+  function ArcaneBarrier($index) {
+    return $this->origCard->ArcaneBarrier($index);
+  }
+}
+
+class evo_speedslip extends BaseCard {
+	function SpecialBlock() {
+		return 0;
 	}
 
 	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-		return "";
-	}
+    return "";
+  }
 
 	function EquipAbilities() {
-		$this->origCard->EquipAbilities();
+		AddCurrentTurnEffectNextAttack("evo_speedslip_blue", $this->controller);
 	}
 
-	function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
-		$this->origCard->ProcessTrigger($uniqueID, $target, $additionalCosts, $from);
+	function EffectNeedsAttaching() {
+		return true;
 	}
 
-	function ArcaneBarrier($index) {
-		return $this->origCard->ArcaneBarrier($index);
-	}
+	function AssignEffectToCard($cardID, $effectIndex, $from, $uniqueID) {
+    $Effect = new CurrentEffect($effectIndex);
+    if (TypeContains($cardID, "AA"))
+      $Effect->ApplyToUniqueID($uniqueID);
+  }
 }
 
+class evo_speedslip_blue extends Card {
+  function __construct($controller) {
+    $this->cardID = "evo_speedslip_blue";
+    $this->controller = $controller;
+		$this->baseCard = new evo_speedslip($this->cardID, $this->controller);
+  }
+}
 
-// class evo_speedslip_blue extends Card {
-
-//   function __construct($controller) {
-//     $this->cardID = "evo_speedslip_blue";
-//     $this->controller = $controller;
-//     }
-
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+class evo_speedslip_blue_equip extends Card {
+  function __construct($controller) {
+    $this->cardID = "evo_speedslip_blue_equip";
+    $this->controller = $controller;
+		$this->baseCard = new evo_speedslip($this->cardID, $this->controller);
+  }
+}
 
 
 // class fact_finding_mission_red extends Card {
@@ -1060,41 +1087,41 @@ class evo_shortcircuit_blue_equip extends Card {
 // }
 
 class gravekeeping extends BaseCard {
-	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-		if (IsHeroAttackTarget())
-			AddLayer("TRIGGER", $this->controller, $this->cardID, "-", "ATTACKTRIGGER");
-		return "";
-	}
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    if (IsHeroAttackTarget())
+      AddLayer("TRIGGER", $this->controller, $this->cardID, "-", "ATTACKTRIGGER");
+    return "";
+  }
 
-	function ProcessAttackTrigger($target, $uniqueID) {
-		Await($this->controller, "MultiZoneIndices", search:"THEIRDISCARD", subsequent:0);
-		Await($this->controller, "ChooseMultiZone", may:true, context:"Banish a card from your opponent's graveyard");
-		Await($this->controller, "MZRemoveAndBanish", banisher:$this->controller, final:true);
-	}
+  function ProcessAttackTrigger($target, $uniqueID) {
+    Await($this->controller, "MultiZoneIndices", search:"THEIRDISCARD", subsequent:0);
+    Await($this->controller, "ChooseMultiZone", may:true, context:"Banish a card from your opponent's graveyard");
+    Await($this->controller, "MZRemoveAndBanish", banisher:$this->controller, final:true);
+  }
 }
 
 class gravekeeping_red extends Card {
-	function __construct($controller) {
-		$this->cardID = "gravekeeping_red";
-		$this->controller = $controller;
-		$this->baseCard = new gravekeeping($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "gravekeeping_red";
+    $this->controller = $controller;
+    $this->baseCard = new gravekeeping($this->cardID, $this->controller);
+  }
 }
 
 class gravekeeping_yellow extends Card {
-	function __construct($controller) {
-		$this->cardID = "gravekeeping_yellow";
-		$this->controller = $controller;
-		$this->baseCard = new gravekeeping($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "gravekeeping_yellow";
+    $this->controller = $controller;
+    $this->baseCard = new gravekeeping($this->cardID, $this->controller);
+  }
 }
 
 class gravekeeping_blue extends Card {
-	function __construct($controller) {
-		$this->cardID = "gravekeeping_blue";
-		$this->controller = $controller;
-		$this->baseCard = new gravekeeping($this->cardID, $this->controller);
-    }
+  function __construct($controller) {
+    $this->cardID = "gravekeeping_blue";
+    $this->controller = $controller;
+    $this->baseCard = new gravekeeping($this->cardID, $this->controller);
+  }
 }
 
 
@@ -1763,41 +1790,41 @@ class gravekeeping_blue extends Card {
 
 class prismatic_leyline_yellow extends Card {
 
-	function __construct($controller) {
-		$this->cardID = "prismatic_leyline_yellow";
-		$this->controller = $controller;
-    }
+  function __construct($controller) {
+    $this->cardID = "prismatic_leyline_yellow";
+    $this->controller = $controller;
+  }
 
-	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-		AddCurrentTurnEffect("$this->cardID-RED", $this->controller);
-		AddCurrentTurnEffect("$this->cardID-YELLOW", $this->controller);
-		AddCurrentTurnEffect("$this->cardID-BLUE", $this->controller);
-		return "";
-	}
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    AddCurrentTurnEffect("$this->cardID-RED", $this->controller);
+    AddCurrentTurnEffect("$this->cardID-YELLOW", $this->controller);
+    AddCurrentTurnEffect("$this->cardID-BLUE", $this->controller);
+    return "";
+  }
 
-	function EffectPowerModifier($param, $attached = false) {
-		return match($param) {
-			"RED" => 1,
-			"YELLOW" => 2,
-			"BLUE" => 3,
-			default => 0
-		};
-	}
+  function EffectPowerModifier($param, $attached = false) {
+    return match($param) {
+      "RED" => 1,
+      "YELLOW" => 2,
+      "BLUE" => 3,
+      default => 0
+    };
+  }
 
-	function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
-		global $CombatChain;
-		$color = match($parameter) {
-			"RED" => 1,
-			"YELLOW" => 2,
-			"BLUE" => 3,
-			default => 0
-		};
-		return ColorContains($CombatChain->AttackCard()->ID(), $color, $this->controller);
-	}
+  function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
+    global $CombatChain;
+    $color = match($parameter) {
+      "RED" => 1,
+      "YELLOW" => 2,
+      "BLUE" => 3,
+      default => 0
+    };
+    return ColorContains($CombatChain->AttackCard()->ID(), $color, $this->controller);
+  }
 
-	function IsLayerContinuousBuff() {
-		return true;
-	}
+  function IsLayerContinuousBuff() {
+    return true;
+  }
 }
 
 
@@ -1816,118 +1843,118 @@ class prismatic_leyline_yellow extends Card {
 
 class restless_coalescence_yellow extends Card {
 
-  	function __construct($controller) {
-		$this->cardID = "restless_coalescence_yellow";
-		$this->controller = $controller;
-	}
+    function __construct($controller) {
+    $this->cardID = "restless_coalescence_yellow";
+    $this->controller = $controller;
+  }
 
-	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-		global $CS_PlayIndex;
-		$index = GetClassState($this->controller, $CS_PlayIndex);
-		$auras = GetAuras($this->controller);
-		$abilityType = GetResolvedAbilityType($this->cardID, $from);
-		if ($from != "PLAY") {
-			$count = CountAuraPowerCounters($this->controller) + 10; //+10 is an arbitrary number to keep the loop going until the player pass
-			for ($i = 0; $i < $count; $i++) {
-				AddDecisionQueue("MULTIZONEINDICES", $this->controller, "MYAURAS:hasPowerCounters=true", 1);
-				AddDecisionQueue("SETDQCONTEXT", $this->controller, "Choose an aura to remove a -1 Power Counter (or pass)", 1);
-				AddDecisionQueue("MAYCHOOSEMULTIZONE", $this->controller, "<-", 1);
-				AddDecisionQueue("MZOP", $this->controller, "TRANSFERPOWERCOUNTER", 1);
-			}
-			$auraCount = count($auras);
-			$auraPieces = AuraPieces();
-			$lastAuraUID = $auraCount >= $auraPieces ? $auras[$auraCount - $auraPieces + 6] : "";
-			AddCurrentTurnEffect($this->cardID, $this->controller, $from, $lastAuraUID);
-			return "";
-		}
-		if ($abilityType != "I") return "";
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    global $CS_PlayIndex;
+    $index = GetClassState($this->controller, $CS_PlayIndex);
+    $auras = GetAuras($this->controller);
+    $abilityType = GetResolvedAbilityType($this->cardID, $from);
+    if ($from != "PLAY") {
+      $count = CountAuraPowerCounters($this->controller) + 10; //+10 is an arbitrary number to keep the loop going until the player pass
+      for ($i = 0; $i < $count; $i++) {
+        AddDecisionQueue("MULTIZONEINDICES", $this->controller, "MYAURAS:hasPowerCounters=true", 1);
+        AddDecisionQueue("SETDQCONTEXT", $this->controller, "Choose an aura to remove a -1 Power Counter (or pass)", 1);
+        AddDecisionQueue("MAYCHOOSEMULTIZONE", $this->controller, "<-", 1);
+        AddDecisionQueue("MZOP", $this->controller, "TRANSFERPOWERCOUNTER", 1);
+      }
+      $auraCount = count($auras);
+      $auraPieces = AuraPieces();
+      $lastAuraUID = $auraCount >= $auraPieces ? $auras[$auraCount - $auraPieces + 6] : "";
+      AddCurrentTurnEffect($this->cardID, $this->controller, $from, $lastAuraUID);
+      return "";
+    }
+    if ($abilityType != "I") return "";
 
-		$paidEffectIndex = -1;
-		if (isset($auras[$index + 6])) {
-			$paidEffectIndex = SearchCurrentTurnEffectsForUniqueID($auras[$index + 6] . "-PAID");
-		}
-		if ($paidEffectIndex == -1) $paidEffectIndex = SearchCurrentTurnEffectsForPartialId("PAID");
-		if ($paidEffectIndex != -1) {
-			PlayAura("spectral_shield", $this->controller);
-			RemoveCurrentTurnEffect($paidEffectIndex);
-		} else {
-			WriteLog("You do not have the counters to pay for " . CardLink($this->cardID) . " ability.", highlight: true);
-		}
-		return "";
-	}
+    $paidEffectIndex = -1;
+    if (isset($auras[$index + 6])) {
+      $paidEffectIndex = SearchCurrentTurnEffectsForUniqueID($auras[$index + 6] . "-PAID");
+    }
+    if ($paidEffectIndex == -1) $paidEffectIndex = SearchCurrentTurnEffectsForPartialId("PAID");
+    if ($paidEffectIndex != -1) {
+      PlayAura("spectral_shield", $this->controller);
+      RemoveCurrentTurnEffect($paidEffectIndex);
+    } else {
+      WriteLog("You do not have the counters to pay for " . CardLink($this->cardID) . " ability.", highlight: true);
+    }
+    return "";
+  }
 
-	function StartTurnAbility($index) {
-		$AuraCard = new AuraCard($index, $this->controller);
-		AddCurrentTurnEffect($this->cardID, $this->controller, "PLAY", $AuraCard->UniqueID());
-	}
+  function StartTurnAbility($index) {
+    $AuraCard = new AuraCard($index, $this->controller);
+    AddCurrentTurnEffect($this->cardID, $this->controller, "PLAY", $AuraCard->UniqueID());
+  }
 
-	function OppStartTurnAbility($index) {
-		$AuraCard = new AuraCard($index, $this->controller);
-		AddCurrentTurnEffect($this->cardID, $this->controller, "PLAY", $AuraCard->UniqueID());
-	}
+  function OppStartTurnAbility($index) {
+    $AuraCard = new AuraCard($index, $this->controller);
+    AddCurrentTurnEffect($this->cardID, $this->controller, "PLAY", $AuraCard->UniqueID());
+  }
 
-	function PayAdditionalCosts($from, $index = '-') {
-		if ($from == "PLAY") {
-			$AuraCard = new AuraCard($index, $this->controller);
-			$abilityType = GetResolvedAbilityType($this->cardID, $from, $this->controller);
-			if ($abilityType == "I" && $from == "PLAY" && SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()) != -1) {
-				$AuraCard->AddPowerCounters(-1);
-				RemoveCurrentTurnEffect(SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()));
-				AddCurrentTurnEffect($this->cardID, $this->controller, "", $AuraCard->UniqueID() . "-PAID");
-			} elseif ($abilityType == "AA") {
-				$AuraCard->SetStatus(1);
-			}
-		}
-	}
+  function PayAdditionalCosts($from, $index = '-') {
+    if ($from == "PLAY") {
+      $AuraCard = new AuraCard($index, $this->controller);
+      $abilityType = GetResolvedAbilityType($this->cardID, $from, $this->controller);
+      if ($abilityType == "I" && $from == "PLAY" && SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()) != -1) {
+        $AuraCard->AddPowerCounters(-1);
+        RemoveCurrentTurnEffect(SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()));
+        AddCurrentTurnEffect($this->cardID, $this->controller, "", $AuraCard->UniqueID() . "-PAID");
+      } elseif ($abilityType == "AA") {
+        $AuraCard->SetStatus(1);
+      }
+    }
+  }
 
-	function AbilityCost() {
-		// this isn't getting called right now
-		$abilityType = GetResolvedAbilityType($this->cardID, "PLAY");
-		if ($abilityType == "I") return 0;
-			else return -1;
-	}
+  function AbilityCost() {
+    // this isn't getting called right now
+    $abilityType = GetResolvedAbilityType($this->cardID, "PLAY");
+    if ($abilityType == "I") return 0;
+      else return -1;
+  }
 
-	function AbilityType($index = -1, $from = '-') {
-		return "I";
-	}
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
 
-	function GetAbilityTypes($index = -1, $from = '-') {
-		global $mainPlayer;
-		if ($from != "PLAY")
-			return "";
-		return "I,AA";
-	}
+  function GetAbilityTypes($index = -1, $from = '-') {
+    global $mainPlayer;
+    if ($from != "PLAY")
+      return "";
+    return "I,AA";
+  }
 
-	function GetAbilityNames($index = -1, $from = '-', $foundNullTime = false, $layerCount = 0, $facing = '-', $allNames = false) {
-		global $CS_NumActionsPlayed;
-		$AuraCard = new AuraCard($index, $this->controller);
-		$names = "";
-		$canAttack = CanAttack($this->cardID, "PLAY", $index, "MYAURA", type:"AA");
-		if (($AuraCard->NumPowerCounters() ?? 0 > 0) && SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()) != -1) $names = "Instant";
-		if (SearchCurrentTurnEffects("red_in_the_ledger_red", $this->controller) && GetClassState($this->controller, $CS_NumActionsPlayed) >= 1) {
-			return $names;
-		} else if ($canAttack) {
-			$names != "" ? $names .= ",Attack" : $names = "-,Attack";
-		}
-		return $names;
-	}
+  function GetAbilityNames($index = -1, $from = '-', $foundNullTime = false, $layerCount = 0, $facing = '-', $allNames = false) {
+    global $CS_NumActionsPlayed;
+    $AuraCard = new AuraCard($index, $this->controller);
+    $names = "";
+    $canAttack = CanAttack($this->cardID, "PLAY", $index, "MYAURA", type:"AA");
+    if (($AuraCard->NumPowerCounters() ?? 0 > 0) && SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()) != -1) $names = "Instant";
+    if (SearchCurrentTurnEffects("red_in_the_ledger_red", $this->controller) && GetClassState($this->controller, $CS_NumActionsPlayed) >= 1) {
+      return $names;
+    } else if ($canAttack) {
+      $names != "" ? $names .= ",Attack" : $names = "-,Attack";
+    }
+    return $names;
+  }
 
-	function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-		global $mainPlayer, $turn, $actionPoints;
-		if ($from == "PLAY") {
-			$AuraCard = new AuraCard($index, $this->controller);
-			//can it attack?
-			if ($turn[0] == "M" && CanAttack($this->cardID, "PLAY", $index, "MYAURA", true) && $AuraCard->Status() == 2 && AuraAttackCosts($this->controller, $this->cardID) != -1) return false;
-			//can it activate?
-			if (SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()) != -1 && $AuraCard->NumPowerCounters() > 0) return false;
-			if ($AuraCard->NumPowerCounters() <= 0 || SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()) == -1) return true;
-		}
-		return false;
-	}
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    global $mainPlayer, $turn, $actionPoints;
+    if ($from == "PLAY") {
+      $AuraCard = new AuraCard($index, $this->controller);
+      //can it attack?
+      if ($turn[0] == "M" && CanAttack($this->cardID, "PLAY", $index, "MYAURA", true) && $AuraCard->Status() == 2 && AuraAttackCosts($this->controller, $this->cardID) != -1) return false;
+      //can it activate?
+      if (SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()) != -1 && $AuraCard->NumPowerCounters() > 0) return false;
+      if ($AuraCard->NumPowerCounters() <= 0 || SearchCurrentTurnEffectsForUniqueID($AuraCard->UniqueID()) == -1) return true;
+    }
+    return false;
+  }
 
-	function GoesOnCombatChain($phase, $from) {
-		return GetResolvedAbilityType($this->cardID, $from) == "AA";
-	}
+  function GoesOnCombatChain($phase, $from) {
+    return GetResolvedAbilityType($this->cardID, $from) == "AA";
+  }
 }
 
 
@@ -2050,36 +2077,36 @@ class restless_coalescence_yellow extends Card {
 
 class shadowrealm_horror_red extends Card {
 
-	function __construct($controller) {
-		$this->cardID = "shadowrealm_horror_red";
-		$this->controller = $controller;
-    }
+  function __construct($controller) {
+    $this->cardID = "shadowrealm_horror_red";
+    $this->controller = $controller;
+  }
 
-	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-		return "";
-	}
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
 
-	function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-		return (new Discard($this->controller))->NumCards() < 3;
-	}
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    return (new Discard($this->controller))->NumCards() < 3;
+  }
 
-	function PayAdditionalCosts($from, $index = '-') {
-		$num6Banished = RandomBanish3GY($this->cardID, $this->cardID);
-		if ($num6Banished > 0) AddCurrentTurnEffect("$this->cardID-BUFF", $this->controller);
-		if ($num6Banished > 1) AddCurrentTurnEffect("$this->cardID-GOAGAIN", $this->controller);
-	}
+  function PayAdditionalCosts($from, $index = '-') {
+    $num6Banished = RandomBanish3GY($this->cardID, $this->cardID);
+    if ($num6Banished > 0) AddCurrentTurnEffect("$this->cardID-BUFF", $this->controller);
+    if ($num6Banished > 1) AddCurrentTurnEffect("$this->cardID-GOAGAIN", $this->controller);
+  }
 
-	function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
-		return $parameter == "BUFF" || $parameter == "GOAGAIN";
-	}
+  function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
+    return $parameter == "BUFF" || $parameter == "GOAGAIN";
+  }
 
-	function EffectPowerModifier($param, $attached = false) {
-		return $param == "BUFF" ? 1 : 0;
-	}
+  function EffectPowerModifier($param, $attached = false) {
+    return $param == "BUFF" ? 1 : 0;
+  }
 
-	function CurrentEffectGrantsGoAgain($param) {
-		return $param == "GOAGAIN";
-	}
+  function CurrentEffectGrantsGoAgain($param) {
+    return $param == "GOAGAIN";
+  }
 }
 
 

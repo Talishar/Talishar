@@ -941,7 +941,6 @@ function BlockValue($cardID, $player="-", $from="-", $blocking=true)
       case "evo_recall_blue_equip":
       case "evo_heartdrive_blue_equip":
       case "evo_shortcircuit_blue_equip":
-      case "evo_speedslip_blue_equip":
         $block = 0;
         break;
       case "the_hand_that_pulls_the_strings":

@@ -4490,10 +4490,6 @@ function EvoTransformAbility($toCardID, $fromCardID, $player = "")
     case "evo_heartdrive_blue_equip":
       AddCurrentTurnEffect("evo_heartdrive_blue", $player);
       break;
-    case "evo_speedslip_blue":
-    case "evo_speedslip_blue_equip":
-      AddCurrentTurnEffectNextAttack("evo_speedslip_blue", $player);
-      break;
     default:
       break;
   }
