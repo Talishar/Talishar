@@ -6,18 +6,16 @@ class vyle_base extends BaseCard {
     foreach ([$this->controller, $otherPlayer] as $player) {
       if (ArsenalFull($player)) {
         WriteLog(CardLink($this->cardID) . ": Player $player's arsenal is full");
-        AddEvent("VYLE", "{$this->controller}:$player:FULL");
         continue;
       }
       $deck = new Deck($player);
       if ($deck->Empty()) {
         WriteLog(CardLink($this->cardID) . ": Player $player's deck is empty");
-        AddEvent("VYLE", "{$this->controller}:$player:EMPTY");
         continue;
       }
       $topCard = $deck->Top(true);
+      AddEvent("DECKBOLT", "{$this->controller}:$player");
       AddArsenal($topCard, $player, "DECK", "UP");
-      AddEvent("VYLE", "{$this->controller}:$player:$topCard");
     }
     return "";
   }
