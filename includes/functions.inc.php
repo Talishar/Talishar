@@ -1538,6 +1538,39 @@ function BanIP($ip, $bannedBy = "")
 	return $success;
 }
 
+function UnbanIP($ip)
+{
+	$conn = GetDBConnection(DBL_BAN_PLAYER);
+	if (!$conn) return false;
+	EnsureBannedIPsTable($conn);
+	$sql = "DELETE FROM banned_ips WHERE ip = ?";
+	$stmt = mysqli_stmt_init($conn);
+	$success = false;
+	if (mysqli_stmt_prepare($stmt, $sql)) {
+		mysqli_stmt_bind_param($stmt, "s", $ip);
+		$success = mysqli_stmt_execute($stmt);
+		mysqli_stmt_close($stmt);
+	}
+	mysqli_close($conn);
+	if (!$success) return false;
+	$bannedIPsFile = dirname(__DIR__) . "/HostFiles/bannedIPs.txt";
+	$handle = @fopen($bannedIPsFile, "c+");
+	if ($handle) {
+		if (flock($handle, LOCK_EX)) {
+			$lines = preg_split('/\r\n|\r|\n/', stream_get_contents($handle));
+			$kept = array_filter($lines, fn($line) => trim($line) !== "" && trim($line) !== $ip);
+			ftruncate($handle, 0);
+			rewind($handle);
+			fwrite($handle, count($kept) > 0 ? implode("\r\n", $kept) . "\r\n" : "");
+			fflush($handle);
+			flock($handle, LOCK_UN);
+		}
+		fclose($handle);
+	}
+	InvalidateIPBanCache($ip);
+	return true;
+}
+
 function IsIPInCIDR($ip, $cidr)
 {
 	if (!is_string($ip) || !is_string($cidr)) return false;
