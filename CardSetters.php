@@ -388,6 +388,7 @@ function AddArsenal($cardID, $player, $from, $facing, $counters = 0, $powerCount
   $arsenal[] = GetUniqueId($cardID, $player);
   $arsenal[] = $powerCounters;
   MarkCodexArsenal($player, $arsenal[count($arsenal) - 2]);
+  if ($from == "DECK") AddEvent("ARSENALFROMDECK", $player . ":" . $arsenal[count($arsenal) - 2]);
 
   $otherPlayer = 3 - $player;
   $effectType = CardType($EffectContext);
