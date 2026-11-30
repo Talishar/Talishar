@@ -2036,6 +2036,7 @@ class huntsman_mark extends BaseCard {
 			if (!$check) AddLayer("TRIGGER", $this->controller, $this->cardID, $targetPlayer, "ONHITEFFECT", $uniqueID);
 			return true;
 		}
+		return false;
 	}
 
 	function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {

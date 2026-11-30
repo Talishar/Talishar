@@ -704,6 +704,7 @@ class crazy_brew_blue extends Card {
   }
 
   function PayAdditionalCosts($from, $index = '-') {
+    if ($from != "PLAY") return;
     $ItemCard = new ItemCard($index, $this->controller);
     $ItemCard->Destroy();
   }

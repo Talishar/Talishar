@@ -2571,6 +2571,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       PlayCardSkipCosts($lastResult, "DECK");
       return $lastResult;
     case "BRAVOSTARSHOW":
+      if (!is_array($lastResult)) return $lastResult;
       $hand = &GetHand($player);
       $cardsArr = [];
       $hasLightning = false;

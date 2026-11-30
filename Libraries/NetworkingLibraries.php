@@ -2086,6 +2086,7 @@ function ResolveCombatDamage($damageDone, $damageTarget = "HERO")
         $Effect->Remove();
     }
 
+    $count = count($currentTurnEffects);
     for ($i = $count - $currentTurnEffectsPieces; $i >= 0; $i -= $currentTurnEffectsPieces) { //"late" effects, effects that by default will  be on top
       if ($currentTurnEffects[$i + 1] != $mainPlayer) continue;
       if (IsCombatEffectActive($currentTurnEffects[$i], effectIndex:$i) && !IsCombatEffectLimited($i)) {
