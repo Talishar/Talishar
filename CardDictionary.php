@@ -327,12 +327,28 @@ function CardSubType($cardID, $uniqueID = -1)
     case "kiss_of_death_red":
       return "Dagger,Attack";
     case "cogwerx_gyrostriders": //temporary
+    case "feverpitch_boots":
+    case "ill_intent_steps":
+    case "prescription_pacers":
+    case "plaguespreader_boots":
       return "Legs";
     case "brainwave_reformer":
+    case "feverpitch_eye":
+    case "ill_intent_illuminators":
+    case "prescription_perceptors":
+    case "plaguespreader_hood":
       return "Head";
     case "syncopated_heart_pump":
+    case "feverpitch_carapace":
+    case "ill_intent_transfuser":
+    case "prescription_pulmonic":
+    case "plaguespreader_carapace":
       return "Chest";
     case "quickdigit_assemblers":
+    case "bluster_thrusters":
+    case "point_drawers":
+    case "grease_knockers":
+    case "exchange_pleasantries":
       return "Arms";
     default:
       break;
