@@ -113,8 +113,11 @@ function EncounterAI()
         $priortyArray = GeneratePriorityValues($hand, $character, $arsenal, $items, $allies, $banish, "Action");
         //LogPriorityArray($priortyArray);
         $found = false;
+        $actionState = BotActionStateSignature($currentPlayer);
+        BotActionAttempt($actionState);
         while ($priortyArray !== [] && !$found) {
           $storedPriorityNode = array_pop($priortyArray);
+          if(BotActionRefused($storedPriorityNode, $actionState)) continue;
           if(CardIsPlayable($storedPriorityNode, $hand, $resources))
           {
             //Only attempt to play the card if you have excess resources compared to what needs to be saved
@@ -127,6 +130,7 @@ function EncounterAI()
         if($found == true && $storedPriorityNode[3] != 0)
         {
           if(CardSubtype($storedPriorityNode[0]) == "Bow" ) $isBowActive = true;
+          BotActionAttempt($actionState, $storedPriorityNode);
           PlayCardAttempt($storedPriorityNode);
           CacheCombatResult();
         }
@@ -190,7 +194,7 @@ function EncounterAI()
       else if($turn[0] == "D" && $mainPlayer != $currentPlayer)//Defense reaction phase
       {
         if($AIDebug) WriteLog("AI Branch - Defense Reactions");
-        if(($blizzard = BotBlizzardNode($currentPlayer) ?? BotFangBalanceNode($currentPlayer) ?? BotToeTheLineNode($currentPlayer)) !== null)
+        if(($blizzard = BotBlizzardNode($currentPlayer) ?? BotFangBalanceNode($currentPlayer) ?? BotToeTheLineNode($currentPlayer) ?? BotSomersaultNode($currentPlayer)) !== null)
         {
           PlayCardAttempt($blizzard);
           ProcessMacros();
@@ -314,6 +318,7 @@ function BotDefendWith($card)
 {
   $zone = match ($card["zone"]) { "HAND" => "Hand", "CHAR" => "Character", default => "Arsenal" };
   $node = [$card["id"], $zone, $card["index"], 1];
+  BotShelterIntent(($card["mode"] ?? "") == "instant");
   if ($zone == "Arsenal" || CardType($card["id"]) == "DR") PlayCardAttempt($node);
   else BlockCardAttempt($node);
 }

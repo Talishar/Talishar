@@ -84,20 +84,23 @@ function BotDeckPools()
     ],
     "JarlCC" => [
       "hero" => "jarl_vetreidi",
-      "weapons" => ["sledge_of_anvilheim", "stalagmite_bastion_of_isenloft", "titans_fist"],
-      "deck" => ["ancient_earth_oak_red", "ancient_earth_oak_red", "ancient_earth_oak_red", "command_and_conquer_red", "command_and_conquer_red",
-        "command_and_conquer_red", "enlightened_strike_red", "felling_of_the_crown_red", "felling_of_the_crown_red", "felling_of_the_crown_red",
-        "mangle_red", "mangle_red", "oaken_old_red", "oaken_old_red", "oaken_old_red", "pummel_red", "pummel_red", "rootbound_carapace_red",
-        "rootbound_carapace_red", "rootbound_carapace_red", "shelter_from_the_storm_red", "shelter_from_the_storm_red",
-        "shelter_from_the_storm_red", "sink_below_red", "sink_below_red", "sprout_strength_red", "sprout_strength_red", "sprout_strength_red",
-        "staunch_response_red", "plow_under_yellow", "plow_under_yellow", "plow_under_yellow", "autumns_touch_blue", "autumns_touch_blue",
-        "autumns_touch_blue", "blizzard_blue", "canopy_shelter_blue", "canopy_shelter_blue", "channel_lake_frigid_blue", "channel_lake_frigid_blue",
-        "channel_lake_frigid_blue", "crumble_to_eternity_blue", "crumble_to_eternity_blue", "crumble_to_eternity_blue", "everbloom__life_blue",
-        "everbloom__life_blue", "everbloom__life_blue", "frozen_to_death_blue", "frozen_to_death_blue", "frozen_to_death_blue",
-        "fruits_of_the_forest_blue", "fruits_of_the_forest_blue", "fruits_of_the_forest_blue", "glacial_footsteps_blue", "glacial_footsteps_blue",
-        "ice_aged_oak_blue", "ice_aged_oak_blue", "ice_aged_oak_blue", "imposing_visage_blue", "imposing_visage_blue"],
-      "sideboard" => ["pulse_of_isenloft_blue", "staunch_response_blue", "staunch_response_blue", "tear_asunder_blue", "tear_asunder_blue", "winters_bite_blue",
-        "winters_bite_blue"],
+      "weapons" => ["redwood_hammer", "stalagmite_bastion_of_isenloft"],
+      "deck" => [
+        "ancient_earth_oak_red", "ancient_earth_oak_red", "ancient_earth_oak_red", "command_and_conquer_red", "command_and_conquer_red",
+        "command_and_conquer_red", "felling_of_the_crown_red", "felling_of_the_crown_red", "felling_of_the_crown_red", "oaken_old_red",
+        "oaken_old_red", "oaken_old_red", "pummel_red", "pummel_red", "rootbound_carapace_red", "rootbound_carapace_red", "rootbound_carapace_red",
+        "channel_the_skybreaker_yellow", "channel_the_skybreaker_yellow", "channel_the_skybreaker_yellow", "plow_under_yellow", "plow_under_yellow",
+        "autumns_touch_blue", "autumns_touch_blue", "autumns_touch_blue", "canopy_shelter_blue", "canopy_shelter_blue", "canopy_shelter_blue",
+        "channel_lake_frigid_blue", "channel_lake_frigid_blue", "channel_lake_frigid_blue", "channel_mount_isen_blue", "crumble_to_eternity_blue",
+        "crumble_to_eternity_blue", "crumble_to_eternity_blue", "everbloom__life_blue", "everbloom__life_blue", "everbloom__life_blue",
+        "frozen_to_death_blue", "frozen_to_death_blue", "frozen_to_death_blue", "fruits_of_the_forest_blue", "fruits_of_the_forest_blue",
+        "fruits_of_the_forest_blue", "ice_aged_oak_blue", "ice_aged_oak_blue", "ice_aged_oak_blue", "pulse_of_isenloft_blue", "sow_tomorrow_blue",
+        "tear_asunder_blue", "tear_asunder_blue", "tear_asunder_blue", "winters_bite_blue", "winters_bite_blue"],
+      "sideboard" => [
+        "enlightened_strike_red", "pummel_red", "sigil_of_solace_red", "sigil_of_solace_red", "sigil_of_solace_red", "sink_below_red",
+        "sink_below_red", "sink_below_red", "sprout_strength_red", "sprout_strength_red", "staunch_response_red", "violent_gusto_red",
+        "violent_gusto_red", "blizzard_blue", "exposed_to_the_elements_blue"],
+      "gear" => ["crown_of_everbloom", "crown_of_frozen_thoughts", "fyendals_spring_tunic", "nullrune_gloves", "sledge_of_anvilheim"],
     ],
     "StarvoCC" => [
       "hero" => "bravo_star_of_the_show",
@@ -295,6 +298,8 @@ function BotNameHasAny($name, $heroes)
   return false;
 }
 
+const BOT_JARL_FLEX = ["sink_below_red", "sink_below_red", "sink_below_red", "sigil_of_solace_red", "sigil_of_solace_red", "sigil_of_solace_red"];
+
 function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
 {
   $pool = BotDeckPools()[$key] ?? null;
@@ -394,15 +399,21 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       break;
 
     case "JarlCC":
-      $deck = [...$pool["deck"], ...$pool["sideboard"]];
-      $wizard = $hasClass("wizard");
-      $weapons = ["titans_fist", "stalagmite_bastion_of_isenloft"];
+      $flex = BOT_JARL_FLEX;
+      $deck = [...$pool["deck"], ...$flex];
+      $weapons = $pool["weapons"];
       $equipment = [
-        "head" => BotNameHasAny($name, ["malice", "boltyn", "arakni, marionette", "teklo"]) ? "crown_of_frozen_thoughts" : ($wizard ? "crown_of_everbloom" : "crown_of_providence"),
-        "chest" => $wizard || $hasClass("runeblade") ? "heart_of_ice" : "barkskin_of_the_millennium_tree",
+        "head" => "crown_of_providence",
+        "chest" => "barkskin_of_the_millennium_tree",
         "arms" => "gauntlets_of_the_boreal_domain",
-        "legs" => "boots_of_omnis_ward",
+        "legs" => "well_grounded",
       ];
+      $sideboard = $pool["sideboard"];
+      foreach ($flex as $cardID) {
+        $at = array_search($cardID, $sideboard, true);
+        if ($at !== false) array_splice($sideboard, $at, 1);
+      }
+      $inventory = [...$sideboard, ...$pool["gear"]];
       break;
 
     case "LeviaCC":
