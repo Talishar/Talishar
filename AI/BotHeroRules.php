@@ -410,6 +410,7 @@ function BotHeroWeaponPatch($weapon, $playerID)
   $weapon["dracAttack"] = TalentContains($weapon["id"], "DRACONIC", $playerID);
   $weapon["iraSecond"] = BotIsIra($playerID);
   if ($weapon["id"] == "harmonized_kodachi" || $weapon["id"] == "harmonized_kodachi_r") $weapon["goAgain"] = $weapon["goAgain"] || BotKodachiGoAgain($playerID);
+  if (isset(BOT_PITCH_BONDS[$weapon["id"]])) $weapon["bond"] = BOT_PITCH_BONDS[$weapon["id"]];
   return $weapon;
 }
 
@@ -445,6 +446,23 @@ function BotRefractionBoltersReady($playerID)
   if ($index == -1) return false;
   $character = &GetPlayerCharacter($playerID);
   return intval($character[$index + 1] ?? 0) == 2;
+}
+
+function BotRefractionBoltersPays($playerID)
+{
+  global $CS_AttacksWithWeapon;
+  $resources = &GetResources($playerID);
+  $hand = GetHand($playerID);
+  $funds = intval($resources[0] ?? 0);
+  foreach ($hand as $cardID) $funds += intval(PitchValue($cardID));
+  $weaponSwing = BotHeroID($playerID) == "dorinthea" && intval(GetClassState($playerID, $CS_AttacksWithWeapon)) <= 1;
+  if (!$weaponSwing && SearchAurasForCard("flurry", $playerID) !== "") $weaponSwing = true;
+  if ($weaponSwing && $funds >= 1) return true;
+  foreach ($hand as $cardID) {
+    if (!TypeContains($cardID, "A", $playerID) && !TypeContains($cardID, "AA", $playerID)) continue;
+    if ($funds - intval(PitchValue($cardID)) >= max(0, intval(CardCost($cardID, "HAND")))) return true;
+  }
+  return false;
 }
 
 function BotWeaponSwingReactionValue($cardID, $player, $attack)
@@ -506,6 +524,7 @@ function BotHeroCardPatch($item, $playerID, $context)
   if ($item["id"] == "hunt_to_the_ends_of_rathe_red" && CheckMarked(3 - $playerID)) $item["power"] += 2;
   if (BotIsEarthBanishPayoff($item["id"]) && BotEarthBanishReady($playerID)) $item["power"] += 4;
   if ($item["id"] == "overcrowded_blue") $item["power"] += BotAuraTokenNames();
+  if ($item["id"] == "lumina_ascension_yellow" && !empty($context["opening"])) $item["bonus"] = 0.0;
   if ($item["id"] == "imposing_visage_blue" && BotVisageTargetInDeck($playerID)) {
     $item["cost"] += BotNumericCost(CardCost(BOT_VISAGE_TARGET, "DECK"));
     $item["bonus"] = floatval(BotCardFacts(BOT_VISAGE_TARGET)["bv"] ?? 0);
@@ -544,6 +563,7 @@ function BotHeroCardPatch($item, $playerID, $context)
     $counters = $zenith == -1 ? 0 : intval($character[$zenith + 3] ?? 0);
     if ($counters + 1 >= ($item["id"] == "edict_of_steel_yellow" ? 2 : 3)) $item["setFlags"] |= BOT_FLAG_FLURRY;
   }
+  $item = BotPitchElementPatch($item, $playerID);
   if (empty(BotCardFacts($item["id"])["aw"])) return $item;
   $index = FindCharacterIndex($playerID, "zenith_blade");
   if ($index == -1) return $item;
@@ -623,6 +643,8 @@ function BotHeroStartPending($playerID, $currentTurn)
   if ($currentTurn) {
     if (SearchCurrentTurnEffects("might", $playerID)) $pending[] = ["key" => "might", "power" => 1.0, "target" => "any", "goAgain" => false];
     if (SearchCurrentTurnEffects("agility", $playerID)) $pending[] = ["key" => "agility", "power" => 0.0, "target" => "any", "goAgain" => true];
+    if (BotIsStarvo($playerID) && SearchCurrentTurnEffects("bravo_star_of_the_show", $playerID)) $pending[] = BOT_STARVO_PUMP;
+    $pending = [...$pending, ...BotPlayedPumpPending($playerID)];
     global $CombatChain;
     if (BotHeroID($playerID) == "fai" && !$CombatChain->HasCurrentLink()) {
       foreach (["red" => 3.0, "yellow" => 2.0, "blue" => 1.0] as $color => $power) {
@@ -631,6 +653,40 @@ function BotHeroStartPending($playerID, $currentTurn)
     }
   }
   return $pending;
+}
+
+const BOT_STARVO_PUMP = ["key" => "starvo", "power" => 2.0, "target" => "c3", "goAgain" => true];
+
+function BotPlayedPumpPending($playerID)
+{
+  global $currentTurnEffects, $CombatChain;
+  if ($CombatChain->HasCurrentLink()) return [];
+  $pending = [];
+  $pieces = CurrentTurnEffectPieces();
+  for ($i = 0, $count = count($currentTurnEffects); $i < $count; $i += $pieces) {
+    if (intval($currentTurnEffects[$i + 1]) != intval($playerID) || intval($currentTurnEffects[$i + 2]) != -1) continue;
+    $effectID = $currentTurnEffects[$i];
+    $cardID = explode("-", $effectID)[0];
+    if (in_array($cardID, ["might", "agility", "bravo_star_of_the_show"], true) || str_starts_with($cardID, "rise_from_the_ashes_")) continue;
+    $uses = BotCardUses($cardID, $playerID);
+    if (empty($uses["pumpNext"]) || ($uses["pump"] <= 0 && empty($uses["pumpGoAgain"]))) continue;
+    $pending[] = ["key" => "cte" . $i, "power" => floatval(EffectPowerModifier($effectID)), "target" => $uses["pumpTarget"], "goAgain" => !empty($uses["pumpGoAgain"])];
+  }
+  return $pending;
+}
+
+function BotIsStarvo($playerID)
+{
+  return BotHeroID($playerID) == "bravo_star_of_the_show";
+}
+
+function BotStarvoRevealReady($cardIDs, $playerID)
+{
+  $elements = [];
+  foreach ($cardIDs as $cardID) {
+    foreach (["EARTH", "ICE", "LIGHTNING"] as $element) if (TalentContains($cardID, $element, $playerID)) $elements[$element] = true;
+  }
+  return count($elements) == 3;
 }
 
 function BotHeroNextTurnResources($playerID)
@@ -749,7 +805,8 @@ function BotFealtyCount($playerID)
 
 function BotHeroFlurrySwing($weaponID, $playerID)
 {
-  return $weaponID == "zenith_blade" && BotIsHalaHero(BotHeroID($playerID));
+  $heroID = BotHeroID($playerID);
+  return ($weaponID == "zenith_blade" && BotIsHalaHero($heroID)) || $heroID == "dorinthea";
 }
 
 function BotIsHalaHero($heroID)
@@ -995,18 +1052,71 @@ function BotHalaReactionValue($cardID, $player)
 function BotToeTheLineNode($player)
 {
   global $mainPlayer, $turn;
-  if (intval($mainPlayer) == intval($player) || !BotIsHala($player)) return null;
-  if (SearchCurrentTurnEffects("toe_the_line_red", $player)) return null;
+  if (intval($mainPlayer) == intval($player) || !(BotIsHala($player) || BotHeroID($player) == "dorinthea")) return null;
+  $instants = ["toe_the_line_red", "take_the_lead_red"];
+  foreach ($instants as $instant) if (SearchCurrentTurnEffects($instant, $player)) return null;
   if (intval(CachedTotalPower()) - intval(CachedTotalBlock()) < 1) return null;
   $restriction = "";
   $arsenal = &GetArsenal($player);
   for ($i = 0, $count = count($arsenal), $pieces = ArsenalPieces(); $i < $count; $i += $pieces) {
-    if ($arsenal[$i] == "toe_the_line_red" && IsPlayable($arsenal[$i], $turn[0], "ARS", $i, $restriction, $player) && BotCanAffordNode($player, $arsenal[$i], "ARS", $i)) return [$arsenal[$i], "Arsenal", $i, 1];
+    if (in_array($arsenal[$i], $instants, true) && IsPlayable($arsenal[$i], $turn[0], "ARS", $i, $restriction, $player) && BotCanAffordNode($player, $arsenal[$i], "ARS", $i)) return [$arsenal[$i], "Arsenal", $i, 1];
   }
   foreach (GetHand($player) as $index => $cardID) {
-    if ($cardID == "toe_the_line_red" && IsPlayable($cardID, $turn[0], "HAND", $index, $restriction, $player) && BotCanAffordNode($player, $cardID, "HAND", $index)) return [$cardID, "Hand", $index, 1];
+    if (in_array($cardID, $instants, true) && IsPlayable($cardID, $turn[0], "HAND", $index, $restriction, $player) && BotCanAffordNode($player, $cardID, "HAND", $index)) return [$cardID, "Hand", $index, 1];
   }
   return null;
+}
+
+const BOT_SOMERSAULT_MIN_COST = ["electromagnetic_somersault_red" => 0, "electromagnetic_somersault_yellow" => 1, "electromagnetic_somersault_blue" => 2];
+
+function BotSomersaultInHand($player, $excluded = [])
+{
+  $best = null;
+  foreach (GetHand($player) as $index => $cardID) {
+    if (!isset(BOT_SOMERSAULT_MIN_COST[$cardID]) || isset($excluded["HAND:" . $index])) continue;
+    if (BotEffectiveCost($cardID, "HAND", $index, CardCost($cardID, "HAND")) > 0) continue;
+    if ($best === null || BOT_SOMERSAULT_MIN_COST[$cardID] < $best[1]) $best = [$index, BOT_SOMERSAULT_MIN_COST[$cardID], $cardID];
+  }
+  return $best;
+}
+
+function BotSomersaultReturning($player, $set, $consumed)
+{
+  $somersault = BotSomersaultInHand($player, $consumed);
+  if ($somersault === null) return [];
+  $returning = [];
+  foreach ($set as $card) {
+    if ($card["zone"] != "HAND" || empty($card["isAA"]) || BotNumericCost(CardCost($card["id"])) < $somersault[1]) continue;
+    $returning[BotCardKey($card)] = true;
+    if (count($returning) == 2) break;
+  }
+  return count($returning) < 2 ? [] : $returning + ["somersault" => "HAND:" . $somersault[0]];
+}
+
+function BotSomersaultNode($player)
+{
+  global $mainPlayer, $turn, $combatChain;
+  if (intval($mainPlayer) == intval($player)) return null;
+  $somersault = BotSomersaultInHand($player);
+  if ($somersault === null) return null;
+  $targets = 0;
+  for ($i = CombatChainPieces(), $count = count($combatChain); $i < $count; $i += CombatChainPieces()) {
+    if (intval($combatChain[$i + 1] ?? 0) == intval($player) && CardType($combatChain[$i]) == "AA" && BotNumericCost(CardCost($combatChain[$i])) >= $somersault[1]) ++$targets;
+  }
+  $restriction = "";
+  if ($targets < 2 || !IsPlayable($somersault[2], $turn[0], "HAND", $somersault[0], $restriction, $player)) return null;
+  return [$somersault[2], "Hand", $somersault[0], 1];
+}
+
+function BotSomersaultChoice($options, $player)
+{
+  global $combatChain;
+  foreach ($options as $option) {
+    if (!str_starts_with($option, "COMBATCHAINLINK-")) continue;
+    $index = intval(substr($option, strlen("COMBATCHAINLINK-")));
+    if (intval($combatChain[$index + 1] ?? 0) == intval($player)) return $option;
+  }
+  return "PASS";
 }
 
 function BotSigilEndTurnNode($playerID)
@@ -1138,8 +1248,12 @@ function BotHeroAllyAttackers($playerID, $currentTurn)
   return $attackers;
 }
 
+const BOT_GUARDIAN_BIG_ATTACK = 6;
+const BOT_GUARDIAN_BIG_DR_BONUS = 8.0;
+
 function BotHeroHeldBonus($cardID, $playerID)
 {
+  if ($cardID == "lumina_ascension_yellow" && BotIsBoltyn($playerID) && BotIsOpeningTurnFor($playerID)) return BOT_LUMINA_ARSENAL_BONUS;
   if ($cardID == "arcane_polarity_red" && BotHeroID($playerID) == "fai") return 1.5;
   if ($cardID != "doomsday_blue" || !BotIsLeviaFamily($playerID)) return 0.0;
   $allies = &GetAllies($playerID);
@@ -1195,6 +1309,216 @@ function BotEarthBanishReady($playerID)
   $earth = SearchCount(SearchMultiZone($playerID, "MYDISCARD:talent=EARTH"));
   $actions = SearchCount(SearchMultiZone($playerID, "MYDISCARD:type=A&MYDISCARD:type=AA"));
   return $earth >= 2 && $actions >= 3;
+}
+
+const BOT_PITCH_BONDS = [
+  "ancient_earth_oak_red" => ["EARTH", 2.0],
+  "ice_aged_oak_blue" => ["ICE", 1.5],
+  "redwood_hammer" => ["EARTH", 1.0],
+];
+const BOT_CHANNELS = ["channel_the_skybreaker_yellow" => "EARTH", "channel_lake_frigid_blue" => "ICE", "channel_mount_isen_blue" => "ICE"];
+const BOT_CHANNEL_UPKEEP_VALUE = 1.5;
+const BOT_CHANNEL_KEEP_VALUES = ["channel_the_skybreaker_yellow" => 2.0, "channel_lake_frigid_blue" => 2.0, "channel_mount_isen_blue" => 1.0];
+
+function BotChannelUpkeep($playerID)
+{
+  $upkeep = [];
+  $auras = GetAuras($playerID);
+  for ($i = 0, $n = count($auras); $i < $n; $i += AuraPieces()) {
+    $talent = BOT_CHANNELS[$auras[$i]] ?? null;
+    if ($talent !== null) $upkeep[] = [$talent, intval($auras[$i + 2] ?? 0) + 1, BOT_CHANNEL_KEEP_VALUES[$auras[$i]]];
+  }
+  return $upkeep;
+}
+const BOT_OAKEN_FUSE_VALUE = 3.0;
+const BOT_FELLING_EMPTY_HAND_VALUE = 1.5;
+
+function BotPitchElementPatch($item, $playerID)
+{
+  $item["earth"] = TalentContains($item["id"], "EARTH", $playerID);
+  $item["ice"] = TalentContains($item["id"], "ICE", $playerID);
+  if (isset(BOT_PITCH_BONDS[$item["id"]])) $item["bond"] = BOT_PITCH_BONDS[$item["id"]];
+  if (isset(BOT_CHANNELS[$item["id"]])) $item["channel"] = BOT_CHANNELS[$item["id"]];
+  if ($item["id"] == "oaken_old_red") {
+    $item["fuse"] = BOT_OAKEN_FUSE_VALUE;
+    $item["onHit"] = 0.0;
+  }
+  if ($item["id"] == "felling_of_the_crown_red" && count(GetHand(3 - intval($playerID))) > 0) $item["emptyHand"] = BOT_FELLING_EMPTY_HAND_VALUE;
+  return $item;
+}
+
+function BotElementPitchChoice($items, $weapons, $played, $used, $weaponMask, $need, $pitchZone, $upkeep = [])
+{
+  $bonds = ["EARTH" => [], "ICE" => []];
+  $channels = [];
+  $fuse = 0.0;
+  $emptyHand = 0.0;
+  foreach ($items as $index => $item) {
+    if (!($played & (1 << $index))) continue;
+    if (isset($item["bond"])) $bonds[$item["bond"][0]][] = $item["bond"][1];
+    if (isset($item["channel"])) $channels[] = $item["channel"];
+    $fuse += $item["fuse"] ?? 0.0;
+    $emptyHand += $item["emptyHand"] ?? 0.0;
+  }
+  foreach ($weapons as $index => $weapon) {
+    if (($weaponMask & (1 << $index)) && isset($weapon["bond"])) $bonds[$weapon["bond"][0]][] = $weapon["bond"][1];
+  }
+  rsort($bonds["EARTH"]);
+  rsort($bonds["ICE"]);
+  $states = ["0:0:0" => [0.0, 0]];
+  foreach ($items as $index => $item) {
+    if (($used & (1 << $index)) || !$item["inHand"] || $item["pitch"] == 0) continue;
+    $earth = empty($item["earth"]) ? 0 : 1;
+    $ice = empty($item["ice"]) ? 0 : 1;
+    $loss = $item["held"] + $item["raw"] * BOT_PITCH_TIE_WEIGHT;
+    $next = $states;
+    foreach ($states as $stateKey => [$stateLoss, $pitchedMask]) {
+      [$s, $e, $i] = array_map("intval", explode(":", $stateKey));
+      if ($s >= $need) continue;
+      $key = min($need, $s + $item["pitch"]) . ":" . min(3, $e + $earth) . ":" . min(3, $i + $ice);
+      $total = $stateLoss + $loss;
+      if (!isset($next[$key]) || $total < $next[$key][0]) $next[$key] = [$total, $pitchedMask | (1 << $index)];
+    }
+    $states = $next;
+  }
+  $best = null;
+  foreach ($states as $stateKey => [$stateLoss, $pitchedMask]) {
+    [$s, $e, $i] = array_map("intval", explode(":", $stateKey));
+    if ($s < $need) continue;
+    $count = ["EARTH" => $e, "ICE" => $i];
+    foreach ($channels as $talent) if ($count[$talent] + $pitchZone[$talent] < 1) continue 2;
+    $bonus = array_sum(array_slice($bonds["EARTH"], 0, $e)) + array_sum(array_slice($bonds["ICE"], 0, $i));
+    foreach ($upkeep as [$talent, $required, $keep]) if ($count[$talent] + $pitchZone[$talent] >= $required) $bonus += $keep;
+    if ($fuse > 0 || $emptyHand > 0) {
+      $kept = 0;
+      $keptEarth = false;
+      $keptIce = false;
+      foreach ($items as $index => $item) {
+        if (($used & (1 << $index)) || ($pitchedMask & (1 << $index)) || !$item["inHand"]) continue;
+        ++$kept;
+        if (!empty($item["earth"])) $keptEarth = true;
+        if (!empty($item["ice"])) $keptIce = true;
+      }
+      if ($keptEarth && $keptIce) $bonus += $fuse;
+      if ($kept == 0) $bonus += $emptyHand;
+    }
+    if ($best === null || $stateLoss - $bonus < $best[0]) $best = [$stateLoss - $bonus, $pitchedMask, $bonus];
+  }
+  return $best === null ? null : [$best[1], $best[2]];
+}
+
+function BotPitchTalentCount($playerID, $talent)
+{
+  $count = 0;
+  $pitch = GetPitch($playerID);
+  for ($i = 0, $n = count($pitch); $i < $n; $i += PitchPieces()) {
+    if (TalentContains($pitch[$i], $talent, $playerID)) ++$count;
+  }
+  return $count;
+}
+
+function BotChannelPitchNeeds($playerID, $paying = "")
+{
+  $needs = [];
+  $auras = GetAuras($playerID);
+  for ($i = 0, $n = count($auras); $i < $n; $i += AuraPieces()) {
+    $talent = BOT_CHANNELS[$auras[$i]] ?? null;
+    if ($talent !== null) $needs[$talent] = ($needs[$talent] ?? 0) + intval($auras[$i + 2] ?? 0) + 1;
+  }
+  if (isset(BOT_CHANNELS[$paying])) $needs[BOT_CHANNELS[$paying]] = ($needs[BOT_CHANNELS[$paying]] ?? 0) + 1;
+  return $needs;
+}
+
+function BotPitchedForCurrentPlayHas($playerID, $talent)
+{
+  global $CS_AdditionalCosts;
+  foreach (explode(",", strval(GetClassState($playerID, $CS_AdditionalCosts))) as $cardID) {
+    if ($cardID !== "" && $cardID !== "-" && TalentContains($cardID, $talent, $playerID)) return true;
+  }
+  return false;
+}
+
+function BotPitchSetBonus($playerID, $selected)
+{
+  global $turn;
+  if (($turn[0] ?? "") != "P") return 0.0;
+  $paying = strval($turn[3] ?? "");
+  $hand = GetHand($playerID);
+  $pitched = [];
+  foreach ($selected as $index) $pitched[] = $hand[$index] ?? "";
+  $count = fn($talent, $cards) => count(array_filter($cards, fn($cardID) => $cardID !== "" && TalentContains($cardID, $talent, $playerID)));
+  $bonus = 0.0;
+  if (isset(BOT_PITCH_BONDS[$paying])) {
+    [$talent, $value] = BOT_PITCH_BONDS[$paying];
+    if (!BotPitchedForCurrentPlayHas($playerID, $talent) && $count($talent, $pitched) > 0) $bonus += $value;
+  }
+  foreach (BotChannelPitchNeeds($playerID, $paying) as $talent => $need) {
+    $have = BotPitchTalentCount($playerID, $talent);
+    if ($have < $need) $bonus += BOT_CHANNEL_UPKEEP_VALUE * min($need - $have, $count($talent, $pitched));
+  }
+  if ($paying == "oaken_old_red") {
+    $kept = array_values(array_diff_key($hand, array_flip($selected)));
+    if ($count("EARTH", $kept) > 0 && $count("ICE", $kept) > 0) $bonus += BOT_OAKEN_FUSE_VALUE;
+  }
+  return $bonus;
+}
+
+function BotDecomposeSource()
+{
+  global $decisionQueue;
+  $pieces = DecisionQueuePieces();
+  for ($i = 0, $count = min(count($decisionQueue), $pieces * 4); $i < $count; $i += $pieces) {
+    if ($decisionQueue[$i] == "SPECIFICCARD") return explode("-", strval($decisionQueue[$i + 2]))[0];
+  }
+  return "";
+}
+
+function BotDecomposeWanted($source, $playerID)
+{
+  $opponent = 3 - intval($playerID);
+  $banished = SearchCount(SearchMultiZone($playerID, "MYBANISH:talent=EARTH"));
+  if ($source == "FELLINGOFTHECROWN") {
+    if (count(GetHand($playerID)) == 0) return count(GetHand($opponent)) > 0 || $banished < 4;
+    return $banished < 4 && count(GetHand($opponent)) > 0;
+  }
+  if ($source == "PLOWUNDER") {
+    $mine = count(GetArsenal($playerID)) > 0;
+    $theirs = count(GetArsenal($opponent)) > 0;
+    if (!$mine) return $theirs || $banished < 4;
+    return $theirs && $banished < 4;
+  }
+  return true;
+}
+
+function BotDecomposeChoice($options, $playerID)
+{
+  if (!BotDecomposeWanted(BotDecomposeSource(), $playerID)) return "PASS";
+  [$earth, $actions] = DecomposeCandidates($playerID);
+  $cards = array_values(array_filter($options, fn($option) => isset($earth[$option]) || isset($actions[$option])));
+  $value = fn($option) => intval(PowerValue(GetMZCard($playerID, $option), $playerID, "GY"));
+  usort($cards, fn($left, $right) => $value($left) <=> $value($right));
+  $pick = null;
+  foreach ($cards as $option) if (isset($actions[$option]) && !isset($earth[$option])) { $pick = $option; break; }
+  if ($pick === null) foreach ($cards as $option) if (isset($actions[$option])) { $pick = $option; break; }
+  if ($pick === null) return "PASS";
+  $chosen = [$pick];
+  foreach ($cards as $option) {
+    if ($option !== $pick && isset($earth[$option])) $chosen[] = $option;
+    if (count($chosen) == 3) return implode(",", $chosen);
+  }
+  return "PASS";
+}
+
+function BotShelterIntent($set = null)
+{
+  static $intent = false;
+  if ($set !== null) $intent = $set;
+  return $intent;
+}
+
+function BotShelterFuturePrevention($ctx)
+{
+  return 2.0 * (1 - $ctx["stopProbability"]);
 }
 
 function BotVisageTargetInDeck($playerID)

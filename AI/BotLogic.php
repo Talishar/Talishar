@@ -2,6 +2,11 @@
 
 include_once __DIR__ . "/BotDefense.php";
 
+const BOT_FALLBACK_WASTED_EQUIPMENT = [
+  "boots_of_omnis_ward", "heart_of_bladehold", "flamescale_furnace", "braveforge_bracers", "shock_charmers",
+  "gauntlets_of_tyrannical_rex", "ironsong_versus",
+];
+
 function BotValueBreakdown($components = [])
 {
   $positive = [
@@ -732,6 +737,8 @@ function BotBlockOffenseLoss($cardID, $playerID)
 
 function BotDefenseReactionPriority($cardID, $playerID)
 {
+  global $mainPlayer;
+  if (intval($mainPlayer) == intval($playerID)) return 0.0;
   $incoming = max(0, intval(CachedTotalPower()) - intval(CachedTotalBlock()));
   $defense = max(0, intval(BlockValue($cardID, $playerID, "HAND", false)));
   if ($incoming == 0 || $defense == 0) return 0.0;
@@ -983,6 +990,13 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
   if (count($options) == 0) return "PASS";
 
   if ($phase == "CHOOSEARCANE") return BotChooseArcaneBarrier($playerID, $options);
+  if (str_starts_with(strval($context), "electromagnetic_somersault_")) return BotSomersaultChoice($options, $playerID);
+  global $decisionQueue;
+  if ($phase == "MAYCHOOSEMULTIZONE" && ($decisionQueue[0] ?? "") == "DECOMPOSEBANISH") return BotDecomposeChoice($options, $playerID);
+  if ($phase == "BUTTONINPUT" && ($decisionQueue[0] ?? "") == "SETABILITYTYPE" && ($decisionQueue[2] ?? "") == "shelter_from_the_storm_red" && BotShelterIntent()) {
+    BotShelterIntent(false);
+    foreach ($options as $option) if (GamestateUnsanitize($option) == "Ability") return $option;
+  }
   if ($phase == "CHOOSEHANDCANCEL" || $phase == "CHOOSEHAND") {
     $need = BotQueuedPitchNeed();
     $index = $need === null ? null : BotChoosePitchIndex($playerID, $need);
@@ -1039,6 +1053,7 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
   if ($yesIndex !== false && $noIndex !== false) {
     $resources = &GetResources($playerID);
     if (str_contains($context, "sharpen an additional time") && BotIsHala($playerID)) return $options[BotHalaRerebraceChoice($playerID) ? $yesIndex : $noIndex];
+    if (str_contains($context, "refraction bolters")) return $options[BotRefractionBoltersPays($playerID) ? $yesIndex : $noIndex];
     $floatPays = (str_contains($context, "vigor") || str_contains($context, "losing 1 power")) && intval($resources[0] ?? 0) >= 1;
     if (str_contains($context, "vigor") && $floatPays && !BotVigorPayKeepsLine($playerID)) $floatPays = false;
     if (str_contains($context, "vigor") && BotHalaGrainsPay($playerID)) $floatPays = true;
@@ -1086,11 +1101,40 @@ function BotSkipExtraCharge($playerID)
   return intval(GetClassState($playerID, $CS_NumCharged)) > 0 && count(GetHand($playerID)) < 3;
 }
 
+function BotActionStateSignature($player)
+{
+  global $actionPoints, $turn, $combatChain, $layers, $decisionQueue, $currentPlayer;
+  return md5(json_encode([GetHand($player), GetArsenal($player), GetResources($player), intval($actionPoints), $turn, $combatChain ?? [],
+    GetPlayerCharacter($player), count($decisionQueue ?? []), intval($currentPlayer), GetPitch($player), count(GetBanish($player))]));
+}
+
+function BotActionRefused($node, $signature, $mark = false)
+{
+  static $refused = [];
+  $key = $signature . "|" . $node[1] . ":" . $node[2] . ":" . $node[0];
+  if ($mark) $refused[$key] = true;
+  return isset($refused[$key]);
+}
+
+function BotActionAttempt($signature, $node = null)
+{
+  static $last = null;
+  if ($node !== null) {
+    $last = [$signature, $node];
+    return;
+  }
+  if ($last !== null && $last[0] === $signature) BotActionRefused($last[1], $signature, true);
+  $last = null;
+}
+
 function BotEquipmentActivationScore($cardID, $playerID)
 {
   if (in_array($cardID, ["flat_trackers", "knucklehead", "savage_sash"], true)) return 0.0;
   $resources = &GetResources($playerID);
-  return BotNumericCost(AbilityCost($cardID)) > intval($resources[0] ?? 0) ? 0.0 : 1.0;
+  if (in_array($cardID, BOT_FALLBACK_WASTED_EQUIPMENT, true)) return 0.0;
+  if ($cardID == "gauntlets_of_the_boreal_domain" && !str_contains(implode(",", [...GetHand($playerID), ...GetArsenal($playerID)]), "mangle_")) return 0.0;
+  $tax = SearchCount(SearchAurasForCard("frostbite", $playerID));
+  return BotNumericCost(AbilityCost($cardID)) + $tax > intval($resources[0] ?? 0) ? 0.0 : 1.0;
 }
 
 ?>
