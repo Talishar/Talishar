@@ -361,7 +361,7 @@ function StripAnimationEvents(&$lines)
   $events = GetStringArray($lines[$index]);
   $kept = [];
   for ($i = 0; $i + 1 < count($events); $i += 2) {
-    if ($events[$i] == "ARSENALFROMDECK" || $events[$i] == "DECKBOLT" || $events[$i] == "HERO_FLIP") continue;
+    if ($events[$i] == "ARSENALFROMDECK" || $events[$i] == "DECKBOLT" || $events[$i] == "HERO_FLIP" || $events[$i] == "RIPTIDE_SPIKES") continue;
     $kept[] = $events[$i];
     $kept[] = $events[$i + 1];
   }
