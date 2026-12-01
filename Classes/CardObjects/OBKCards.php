@@ -504,6 +504,7 @@ class one_click_pinpointer extends Card {
     $Arsenal = new Arsenal($this->controller);
     for ($i = $Arsenal->NumCards() - 1; $i >= 0; --$i) {
       $ArsenalCard = $Arsenal->Card($i, true);
+      NoteDeckPutSource($this->controller, "ARS", $i * ArsenalPieces());
       AddBottomDeck($ArsenalCard->CardID(), $this->controller, "ARS");
       $ArsenalCard->Remove();
     }

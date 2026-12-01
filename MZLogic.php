@@ -115,10 +115,12 @@ function MZRemove($player, $lastResult, $parameter="-")
         break;
       case "MYARS":
       case "MYARSENAL":
+        NoteDeckPutSource($player, "ARS", $mzIndex[1]);
         $lastResult = RemoveArsenal($player, $mzIndex[1]);
         break;
       case "THEIRARS":
       case "THEIRARSENAL":
+        NoteDeckPutSource($otherPlayer, "ARS", $mzIndex[1]);
         $lastResult = RemoveArsenal($otherPlayer, $mzIndex[1]);
         break;
       case "MYPITCH":
@@ -128,9 +130,11 @@ function MZRemove($player, $lastResult, $parameter="-")
         $lastResult = RemovePitch($otherPlayer, $mzIndex[1]);
         break;
       case "MYHAND":
+        NoteDeckPutSource($player, "HAND", $mzIndex[1]);
         $lastResult = RemoveHand($player, $mzIndex[1]);
         break;
       case "THEIRHAND":
+        NoteDeckPutSource($otherPlayer, "HAND", $mzIndex[1]);
         $lastResult = RemoveHand($otherPlayer, $mzIndex[1]);
         break;
       case "MYAURAS":
@@ -237,6 +241,11 @@ function MZAddZone($player, $parameter, $lastResult)
     else if(isset($zone[$mzIndex[1]])) {
       $cardIDs[] = $zone[$mzIndex[1]];
       $cardOwners[] = $cardOwner;
+      $sourceZone = str_ends_with($mzIndex[0], "HAND") ? "HAND" : (str_contains($mzIndex[0], "ARS") ? "ARS" : "");
+      if ($sourceZone != "" && in_array($params[0], ["MYTOPDECK", "MYBOTDECK", "THEIRBOTDECK", "OWNERSBOTDECK"])) {
+        NoteDeckPutSource($cardOwner, $sourceZone, $mzIndex[1]);
+        SkipNextDeckPutSource($cardOwner, $sourceZone, $mzIndex[1]);
+      }
     }
   }
   $cardCount = count($cardIDs);
