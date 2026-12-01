@@ -157,12 +157,13 @@ function HoloFlicker($player, $MZIndex) {
 	}
 }
 
-function FirstDamageTrigger($target, $cardID, $player, $effectID="-") {
+function FirstDamageTrigger($target, $cardID, $player, $type="-", $effectID="-") {
 	global $CombatChain, $CCS_AttackDamageDealtToHero;
 	$triggeringCard = $effectID == "-" ? $cardID : $effectID;
+	$additionalCosts = $type == "COMBAT" ? "COMBATDAMAGE" : "DAMAGE";
 	if ($CombatChain->AttackCard()->ID() != $cardID) return; // for now only make this work when it's the active link
 	if (IsHeroDamageTarget($target) && GetCombatChainState($CCS_AttackDamageDealtToHero) == 0) {
-		AddLayer("TRIGGER", $player, $triggeringCard, $target);
+		AddLayer("TRIGGER", $player, $triggeringCard, $target, $additionalCosts);
 	}
 }
 

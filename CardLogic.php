@@ -355,7 +355,8 @@ function AddLayer($cardID, $player, $parameter, $target = "-", $additionalCosts 
   $layerUID = $layerUID == "-" ? GetUniqueId($cardID, $player) : $layerUID;
   static $skipOrderingIDs = ["seismic_surge" => true];
   $skipOrdering = isset($skipOrderingIDs[$parameter]) || $skipOrdering;
-  $hitEffects = ["ONHITEFFECT"=>true, "EFFECTHITEFFECT"=>true, "CRUSHEFFECT"=>true, "TOWEREFFECT"=>true, "MAINCHARHITEFFECT"=>true];
+  $hitEffects = ["ONHITEFFECT"=>true, "EFFECTHITEFFECT"=>true, "CRUSHEFFECT"=>true, "TOWEREFFECT"=>true, "MAINCHARHITEFFECT"=>true,
+                 "COMBATDAMAGE"=>true];
   if (($hitEffects[$additionalCosts] ?? false) && HitEffectsArePrevented($EffectContext)) return count($layers);
   if (($additionalCosts == "ONHITEFFECT" || $additionalCosts == "ATTACKTRIGGER") && $uniqueID == "-") $uniqueID = $CombatChain->AttackCard()->UniqueID();
   if ($cardID == "TRIGGER" && !$skipOrdering) { // put triggers into "pre-layers" where they can be ordered
