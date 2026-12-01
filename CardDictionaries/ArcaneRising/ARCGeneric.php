@@ -30,13 +30,6 @@ function ARCGenericPlayAbility($cardID, $from, $resourcesPaid, $target = "-", $a
       AddDecisionQueue("WRITELOG", $currentPlayer, "📣<b>{0}</b> was chosen");
       AddDecisionQueue("ADDCURRENTANDNEXTTURNEFFECT", (OtherPlayer($currentPlayer)), "chains_of_eminence_red,{0}");
       return "";
-    case "plunder_run_red": case "plunder_run_yellow": case "plunder_run_blue":
-      AddCurrentTurnEffect($cardID . "-1", $currentPlayer);
-      if($from == "ARS") {
-        AddCurrentTurnEffect($cardID . "-2", $currentPlayer);
-        $rv = "Played from arsenal: Gives your next attack action card +" . EffectPowerModifier($cardID . "-2");
-      }
-      return $rv;
     case "eirinas_prayer_red": case "eirinas_prayer_yellow": case "eirinas_prayer_blue":
       $prevent = ByColor($cardID, 6, 5, 4);
       $deck = new Deck($currentPlayer);

@@ -955,7 +955,7 @@ class evo_speedslip extends BaseCard {
 		AddCurrentTurnEffectNextAttack("evo_speedslip_blue", $this->controller);
 	}
 
-	function EffectNeedsAttaching() {
+	function EffectNeedsAttaching($effectIndex) {
 		return true;
 	}
 

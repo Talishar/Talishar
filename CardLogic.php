@@ -1378,14 +1378,6 @@ function AddCardEffectHitTrigger($cardID, $sourceID = "-", $targetPlayer = "-", 
         AddLayer("TRIGGER", $mainPlayer, $parameter, $cardID, "EFFECTHITEFFECT", $source);
       }
       break;
-    case "plunder_run_red-1": //triggers that won't apply on flick
-    case "plunder_run_yellow-1":
-    case "plunder_run_blue-1":
-      if (TypeContains($source, "AA")) {
-        AddLayer("TRIGGER", $mainPlayer, $parameter, $cardID, "EFFECTHITEFFECT", $source);
-        $remove = true;
-      }
-      break;
     case "force_of_nature_blue-HIT":
       AddLayer("TRIGGER", $mainPlayer, "force_of_nature_blue", "force_of_nature_blue-TRIGGER", "EFFECTHITEFFECT", $source);
       break;

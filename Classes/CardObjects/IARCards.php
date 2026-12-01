@@ -2280,7 +2280,7 @@ class battle_clearing_bellow_blue extends Card {
     }
   }
 
-  function EffectNeedsAttaching() {
+  function EffectNeedsAttaching($effectIndex) {
     return true;
   }
 

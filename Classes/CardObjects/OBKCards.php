@@ -1985,7 +1985,7 @@ class cogwerx_gyrostriders extends Card {
     }
   }
 
-  function EffectNeedsAttaching() {
+  function EffectNeedsAttaching($effectIndex) {
     return true;
   }
 

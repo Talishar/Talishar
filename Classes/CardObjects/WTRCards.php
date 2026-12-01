@@ -691,7 +691,7 @@ class crazy_brew_blue extends Card {
       $Effect->ApplyToUniqueID($uniqueID);
   }
 
-  function EffectNeedsAttaching() {
+  function EffectNeedsAttaching($effectIndex) {
     return true;
   }
 
@@ -1788,7 +1788,7 @@ class nimblism extends BaseCard {
       $Effect->ApplyToUniqueID($uniqueID);
   }
 
-  function EffectNeedsAttaching() {
+  function EffectNeedsAttaching($effectIndex) {
     return true;
   }
 }

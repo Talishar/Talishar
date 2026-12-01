@@ -87,9 +87,6 @@
       case "oath_of_the_arknight_blue": return 1;
       case "bracers_of_belief-1": return 1; case "bracers_of_belief-2": return 2; case "bracers_of_belief-3": return 3;
       case "art_of_war_yellow-1": return 1;
-      case "plunder_run_red-2": return 3;
-      case "plunder_run_yellow-2": return 2;
-      case "plunder_run_blue-2": return 1;
       case "come_to_fight_red": return 3;
       case "come_to_fight_yellow": return 2;
       case "come_to_fight_blue": return 1;
@@ -115,8 +112,6 @@ function ARCCombatEffectActive($cardID, $attackID)
     case "oath_of_the_arknight_red": case "oath_of_the_arknight_yellow": case "oath_of_the_arknight_blue": return ClassContains($attackID, "RUNEBLADE", $mainPlayer);
     case "bracers_of_belief-1": case "bracers_of_belief-2": case "bracers_of_belief-3": return CardType($attackID) == "AA";
     case "art_of_war_yellow-1": case "art_of_war_yellow-3": return CardType($attackID) == "AA";
-    case "plunder_run_red-1": case "plunder_run_yellow-1": case "plunder_run_blue-1": return CardType($attackID) == "AA";
-    case "plunder_run_red-2": case "plunder_run_yellow-2": case "plunder_run_blue-2": return CardType($attackID) == "AA";
     case "come_to_fight_red": case "come_to_fight_yellow": case "come_to_fight_blue": return CardType($attackID) == "AA";
     case "force_sight_red": case "force_sight_yellow": case "force_sight_blue": return CardType($attackID) == "AA";
     default: return false;
