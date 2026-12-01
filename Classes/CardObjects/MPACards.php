@@ -970,6 +970,7 @@ class painful_choice_red extends Card {
     $MZindex = $dqVars["MZIndex"] ?? "-";
     $index = explode("-", $MZindex)[1] ?? -1;
     if ($index != -1) {
+      NoteDeckPutSource($this->controller, "HAND", $index);
       $cardID = RemoveHand($this->controller, $index);
       $Deck = new Deck($this->controller);
       $Deck->AddBottom($cardID, "HAND");

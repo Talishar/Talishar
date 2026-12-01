@@ -632,6 +632,7 @@
           $arsenal = GetArsenal($player);
           $arsenalCount = count($arsenal);
           for ($i = $arsenalCount - $arsenalPieces; $i >= 0; $i -= $arsenalPieces) {
+            NoteDeckPutSource($player, "ARS", $i);
             AddBottomDeck($arsenal[$i], $player, "ARS");
             RemoveArsenal($player, $i);
           }

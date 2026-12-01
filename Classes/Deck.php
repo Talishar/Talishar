@@ -123,13 +123,17 @@ class Deck {
     if ($this->TokenCeasesToExist($cardID, "the top")) return $cardID;
     if ($deckIndexModifier > 0) {
       array_splice($this->deck, $deckIndexModifier, 0, $cardID);
+      SendDeckPut($cardID, $this->playerID, "TOP");
     }
     else {
       if (SearchCurrentTurnEffectsEitherPlayer("topsy_turvy")) {
         WriteLog("Things are " . CardLink("topsy_turvy") . " so the card goes to the bottom instead!");
         $this->AddBottom($cardID);
       }
-      else array_unshift($this->deck, $cardID);
+      else {
+        array_unshift($this->deck, $cardID);
+        SendDeckPut($cardID, $this->playerID, "TOP");
+      }
     }
     return $cardID;
   }
@@ -138,6 +142,7 @@ class Deck {
   {
     if ($this->TokenCeasesToExist($cardID, "the bottom")) return $cardID;
     $this->deck[] = $cardID;
+    SendDeckPut($cardID, $this->playerID, "BOTTOM");
     return $cardID;
   }
 
