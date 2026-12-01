@@ -359,9 +359,10 @@ function StripAnimationEvents(&$lines)
   $index = 70 + $numChainLinks;
   if (!isset($lines[$index])) return;
   $events = GetStringArray($lines[$index]);
+  $animationTypes = AnimationEventTypes();
   $kept = [];
   for ($i = 0; $i + 1 < count($events); $i += 2) {
-    if ($events[$i] == "ARSENALFROMDECK" || $events[$i] == "DECKBOLT" || $events[$i] == "HERO_FLIP") continue;
+    if (isset($animationTypes[$events[$i]])) continue;
     $kept[] = $events[$i];
     $kept[] = $events[$i + 1];
   }

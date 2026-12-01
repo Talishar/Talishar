@@ -311,6 +311,15 @@ function UndoRequestEventTypes()
   return $undoRequestTypes;
 }
 
+function AnimationEventTypes()
+{
+  static $animationTypes = [
+    "ARSENALFROMDECK" => true, "DECKBOLT" => true,
+    "HERO_FLIP" => true, "RIPTIDE_SPIKES" => true,
+  ];
+  return $animationTypes;
+}
+
 $SHMOP_CURRENTPLAYER = 9;
 $SHMOP_ISREPLAY = 10;//0 = not replay, 1 = replay
 

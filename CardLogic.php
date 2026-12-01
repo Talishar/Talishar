@@ -2859,6 +2859,7 @@ function ProcessTrigger($player, $parameter, $uniqueID, $target = "-", $addition
         if ($additionalCosts == "DAMAGE") {
           $defHero = new CharacterCard(0, $defPlayer);
           SetDamageSourceUID($defHero->UniqueID());
+          AddEvent("RIPTIDE_SPIKES", "$defPlayer:$mainPlayer");
           DamageTrigger($mainPlayer, 1, "DAMAGE", $parameter, $defPlayer);
         }
         else SuperReload();
