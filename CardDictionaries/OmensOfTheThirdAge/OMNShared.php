@@ -197,9 +197,10 @@ function TargetAttackActionCard($player="", $talent="", $maxCost=-1) {
 function TargetAttack($player) {
 	global $Stack, $CombatChain, $ChainLinks, $CCS_GoesWhereAfterLinkResolves, $AttackQueue;
 	$targets = [];
-	if (IsLayerStep()) {
-		$botLayer = $Stack->BottomLayer();
-		$targets[] = "LAYER-" . $botLayer->Index();
+	for ($i = 0; $i < $Stack->NumLayers(); ++$i) {
+		$Layer = $Stack->Card($i, true);
+		if (IsAttackLayer($Layer->Index()))
+			$targets[] = "LAYER-" . $Layer->Index();
 	}
 
 	$i = 0;

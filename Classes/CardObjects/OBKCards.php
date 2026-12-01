@@ -2129,12 +2129,31 @@ class feverpitch_eye extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    Opt($this->cardID, 2);
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Feverpitch Eye";
-  // }
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    $Auras = new Auras($this->controller);
+    return $Auras->FindCardName("Inertia")->Index() == -1;
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
+
+  function DefaultActiveState() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Feverpitch Eye";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2161,12 +2180,31 @@ class feverpitch_carapace extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    GainResources(1, $this->controller);
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Feverpitch Carapace";
-  // }
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    $Auras = new Auras($this->controller);
+    return $Auras->FindCardName("Bloodrot Pox")->Index() == -1;
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
+
+  function DefaultActiveState() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Feverpitch Carapace";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2229,12 +2267,46 @@ class feverpitch_boots extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    $targetAttack = MZIndexToObject($this->controller, $target);
+    $uid = str_contains($target, "LAYER") ? $targetAttack->LayerUniqueID() : $targetAttack->UniqueID();
+    AddCurrentTurnEffect($this->cardID, $this->controller, uniqueID:$uid);
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Feverpitch Boots";
-  // }
+  function EffectNeedsAttaching($effectIndex) {
+    return true;
+  }
+
+  function CurrentEffectGrantsGoAgain($param) {
+    return true;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+    $attacks = implode(",", TargetAttack($this->controller));
+    Await($this->controller, "ChooseMultiZone", "index", context: "Target an attack to give go again", indices:$attacks, subsequent:0);
+    Await($this->controller, "SetLayerTarget", layerID:$this->cardID, final:true);
+  }
+
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    $Auras = new Auras($this->controller);
+    $attacks = TargetAttack($this->controller);
+    if (count($attacks) == 0) return true;
+    return $Auras->FindCardName("Exertion")->Index() == -1;
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
+
+  function DefaultActiveState() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Feverpitch Boots";
+  }
 
   function SpecialBlock() {
     return 0;

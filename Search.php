@@ -369,6 +369,23 @@ function ZoneFind(array $zone, int $pieces, int $offset, $value, bool $fromEnd =
   return -1;
 }
 
+function ZoneFindName(array $zone, int $pieces, $name, int $player, bool $fromEnd = false): int
+{
+  if (SearchCurrentTurnEffects("amnesia_red", $player))
+    return -1;
+  $count = count($zone);
+  if ($fromEnd) {
+    for ($i = $count - $pieces; $i >= 0; $i -= $pieces) {
+      if (CardName($zone[$i] ?? null) == $name) return $i;
+    }
+    return -1;
+  }
+  for ($i = 0; $i < $count; $i += $pieces) {
+    if (CardName($zone[$i] ?? null) == $name) return $i;
+  }
+  return -1;
+}
+
 function ZoneFindAll(array $zone, int $pieces, int $offset, $value): string
 {
   $count = count($zone);

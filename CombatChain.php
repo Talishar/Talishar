@@ -1978,12 +1978,9 @@ function IsResolutionStep()
   return $resolutionStep != "";
 }
 
-function IsLayerStep()
-{
-  global $layers, $CombatChain, $mainPlayer;
-  if ($CombatChain->HasCurrentLink()) return false;
+function IsAttackLayer($layerInd) {
+  global $layers, $mainPlayer, $CombatChain;
   $layerPieces = LayerPieces();
-  $layerInd = count($layers) - $layerPieces;
   if (!isset($layers[$layerInd])) return false;
   // account for transitioning from resolution step to layerstep
   if ($layers[$layerInd] == "RESOLUTIONSTEP" && isset($layers[$layerInd - $layerPieces])) $layerInd -= $layerPieces;
@@ -1994,6 +1991,15 @@ function IsLayerStep()
   if (($layers[$layerInd + 1] ?? "-") != $mainPlayer) return false;
   $layerFrom = explode("|", $layers[$layerInd + 2], 2)[0];
   return GoesOnCombatChain("M", $layers[$layerInd], $layerFrom, $mainPlayer);
+}
+
+function IsLayerStep()
+{
+  global $layers, $CombatChain, $mainPlayer;
+  if ($CombatChain->HasCurrentLink()) return false;
+  $layerPieces = LayerPieces();
+  $layerInd = count($layers) - $layerPieces;
+  return IsAttackLayer($layerInd);
 }
 
 function IsAttackStep() {
