@@ -2231,12 +2231,42 @@ class bluster_thrusters extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    $daggers = [];
+    $pistols = [];
+    $Character = new PlayerCharacter($this->controller);
+    for ($i = 0; $i < $Character->NumCards(); ++$i) {
+      $CharacterCard = $Character->Card($i, true);
+      if ($CharacterCard->Tapped()) {
+        if (SubtypeContains($CharacterCard->CardID(), "Dagger"))
+          $daggers[] = "MYCHAR-" . $CharacterCard->Index();
+        if (SubtypeContains($CharacterCard->CardID(), "Pistol"))
+          $pistols[] = "MYCHAR-" . $CharacterCard->Index();
+      }
+    }
+    // technically this can untap kiss of death, but I'm skipping that.
+    if (count($daggers) > 0) {
+      Await($this->controller, "ChooseMultiZone", context:"Untap a dagger (or pass)", indices:implode(",", $daggers), may:true, subsequent:0);
+      Await($this->controller, "MZTap", tapState:0, final:true);
+    }
+    if (count($pistols) > 0) {
+      Await($this->controller, "ChooseMultiZone", context:"Untap a pistol (or pass)", indices:implode(",", $pistols), may:true, subsequent:0);
+      Await($this->controller, "MZTap", tapState:0, final:true);
+    }
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Bluster Thrusters";
-  // }
+  function SpecialName() {
+    return "Bluster Thrusters";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
 
   function SpecialBlock() {
     return 0;
