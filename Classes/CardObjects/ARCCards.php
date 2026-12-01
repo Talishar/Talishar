@@ -1672,7 +1672,7 @@ class plunder_run extends BaseCard {
 
   function AssignEffectToCard($cardID, $effectIndex, $from, $uniqueID) {
     $Effect = new CurrentEffect($effectIndex);
-    if (TypeContains($cardID, "AA") <= 1 && $Effect->EffectID() == "$this->cardID-BUFF")
+    if (TypeContains($cardID, "AA") && $Effect->EffectID() == "$this->cardID-BUFF")
       $Effect->ApplyToUniqueID($uniqueID);
   }
 
