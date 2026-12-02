@@ -1124,31 +1124,7 @@ class swap_spit extends BaseCard {
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
-    $otherPlayer = $this->controller == 1 ? 2 : 1;
-    $myDiseases = SearchMultizone($this->controller, "MYAURAS:subtype=Disease");
-    $theirDiseases = SearchMultizone($this->controller, "THEIRAURAS:subtype=Disease");
-    $chosenMyDisease = "-";
-    $chosenTheirDisease = "-";
-    // I need to do something silly like this to make sure you don't swap the same disease twice
-    if (SearchCount($myDiseases) > 0) { 
-      $myDiseases = explode(",", $myDiseases);
-      $chosenMyDisease = $myDiseases[GetRandom(0, count($myDiseases) - 1)];
-      $chosenMyDisease = CleanTarget($this->controller, $chosenMyDisease);
-    }
-    if (SearchCount($theirDiseases) > 0) {
-      $theirDiseases = explode(",", $theirDiseases);
-      $chosenTheirDisease = $theirDiseases[GetRandom(0, count($theirDiseases) - 1)];
-      $chosenTheirDisease = CleanTarget($this->controller, $chosenTheirDisease);
-    }
-    foreach ([$chosenMyDisease, $chosenTheirDisease] as $chosenDisease) {
-      $obj = CleanTargetToObject($this->controller, $chosenDisease);
-      if ($obj != "" && $obj->Index() != -1) {
-        $srcPlayer = str_contains($chosenDisease, "MY") ? $this->controller : $otherPlayer;
-        $destPlayer = OtherPlayer($srcPlayer);
-        WriteLog("Player $srcPlayer gave their " . CardLink($obj->CardID()) . " to Player $destPlayer!");
-        StealAura($srcPlayer, $obj->Index(), $destPlayer, "-", realSteal:false);
-      }
-    }
+    SwapSpit($this->controller);
   }
 }
 
@@ -2232,32 +2208,8 @@ class bluster_thrusters extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-    $daggers = [];
-    $pistols = [];
-    $Character = new PlayerCharacter($this->controller);
-    for ($i = 0; $i < $Character->NumCards(); ++$i) {
-      $CharacterCard = $Character->Card($i, true);
-      if ($CharacterCard->Tapped()) {
-        if (SubtypeContains($CharacterCard->CardID(), "Dagger"))
-          $daggers[] = "MYCHAR-" . $CharacterCard->Index();
-        if (SubtypeContains($CharacterCard->CardID(), "Pistol"))
-          $pistols[] = "MYCHAR-" . $CharacterCard->Index();
-      }
-    }
-    // technically this can untap kiss of death, but I'm skipping that.
-    if (count($daggers) > 0) {
-      Await($this->controller, "ChooseMultiZone", context:"Untap a dagger (or pass)", indices:implode(",", $daggers), may:true, subsequent:0);
-      Await($this->controller, "MZTap", tapState:0, final:true);
-    }
-    if (count($pistols) > 0) {
-      Await($this->controller, "ChooseMultiZone", context:"Untap a pistol (or pass)", indices:implode(",", $pistols), may:true, subsequent:0);
-      Await($this->controller, "MZTap", tapState:0, final:true);
-    }
+    UntapTwoWeapons($this->controller, "Dagger", "Pistol");
     return "";
-  }
-
-  function SpecialName() {
-    return "Bluster Thrusters";
   }
 
   function AbilityType($index = -1, $from = '-') {
@@ -2267,6 +2219,10 @@ class bluster_thrusters extends Card {
   function PayAdditionalCosts($from, $index = '-') {
     $CharacterCard = new CharacterCard($index, $this->controller);
     $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Bluster Thrusters";
   }
 
   function SpecialBlock() {
@@ -2364,12 +2320,26 @@ class ill_intent_illuminators extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    GiveDisease($this->controller, name:"Inertia");
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Ill Intent Illuminators";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Ill Intent Illuminators";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2400,12 +2370,26 @@ class ill_intent_transfuser extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    GiveDisease($this->controller, name:"Bloodrot Pox");
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Ill Intent Transfuser";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function AbilityCost() {
+    return 3;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Ill Intent Transfuser";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2436,12 +2420,22 @@ class point_drawers extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    UntapTwoWeapons($this->controller, "Bow", "Dagger");
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Point Drawers";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Point Drawers";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2472,12 +2466,26 @@ class ill_intent_steps extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    GiveDisease($this->controller, name:"Exertion");
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Ill Intent Steps";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function AbilityCost() {
+    return 2;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Ill Intent Steps";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2508,12 +2516,22 @@ class prescription_perceptors extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    CureDisease($this->controller, "Inertia");
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Prescription Perceptors";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Prescription Perceptors";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2544,12 +2562,22 @@ class prescription_pulmonic extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    CureDisease($this->controller, "Bloodrot Pox");
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Prescription Pulmonic";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Prescription Pulmonic";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2580,12 +2608,22 @@ class grease_knockers extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    UntapTwoWeapons($this->controller, "Bow", "Pistol");
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Grease Knockers";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Grease Knockers";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2616,12 +2654,22 @@ class prescription_pacers extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    CureDisease($this->controller, "Exertion");
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Prescription Pacers";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Prescription Pacers";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2652,12 +2700,27 @@ class plaguespreader_hood extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    foreach ([$this->controller, OtherPlayer($this->controller)] as $player)
+      PlayAura("inertia", $player, effectAgent:$this->controller, effectSource:$this->cardID, effectController:$this->controller);
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Plaguespreader Hood";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Plaguespreader Hood";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2692,12 +2755,27 @@ class plaguespreader_carapace extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    foreach ([$this->controller, OtherPlayer($this->controller)] as $player)
+      PlayAura("bloodrot_pox", $player, effectAgent:$this->controller, effectSource:$this->cardID, effectController:$this->controller);
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Plaguespreader Carapace";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Plaguespreader Carapace";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2732,12 +2810,22 @@ class exchange_pleasantries extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    SwapSpit($this->controller);
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Exchange Pleasantries";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Exchange Pleasantries";
+  }
 
   function SpecialBlock() {
     return 0;
@@ -2772,12 +2860,27 @@ class plaguespreader_boots extends Card {
   }
 
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    foreach ([$this->controller, OtherPlayer($this->controller)] as $player)
+      PlayAura("exertion", $player, effectAgent:$this->controller, effectSource:$this->cardID, effectController:$this->controller);
     return "";
   }
 
-  // function SpecialName() {
-  //   return "Plaguespreader Boots";
-  // }
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Plaguespreader Boots";
+  }
 
   function SpecialBlock() {
     return 0;
