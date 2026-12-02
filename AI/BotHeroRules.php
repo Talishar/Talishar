@@ -45,6 +45,8 @@ const BOT_FLAG_RAKE = 1 << 55;
 const BOT_FLAG_WEAPON_HIT = 1 << 56;
 const BOT_FLAG_EXTRA_SWING = 1 << 57;
 const BOT_FLAG_BOLTERS_USED = 1 << 58;
+const BOT_FLAG_OATH_LOCK = 1 << 59;
+const BOT_FLAG_FEALTY_USED = 1 << 60;
 const BOT_DAWNBLADE_COUNTER_VALUE = 1.5;
 const BOT_CARVE_DOMINATE_VALUE = 1.0;
 const BOT_EDGE_PLATE_COST = 0.5;
@@ -77,6 +79,7 @@ const BOT_AGILITY_SETUP_VALUE = 2.5;
 const BOT_MIGHT_SETUP_VALUE = 1.0;
 const BOT_SOUL_HARVESTER_VALUE = 8.0;
 const BOT_LEVIA_HAND_BANISHERS = ["cleave_the_heavens_red" => 0, "fallen_herald_yellow" => 0, "blood_harvest" => 3, "consuming_lash_yellow" => -1];
+const BOT_GRAVE_BANISH_PREFIXES = ["endless_maw_", "writhing_beast_hulk_", "convulsions_from_the_bellows_of_hell_", "boneyard_marauder_", "dread_screamer_", "hungering_slaughterbeast_", "unworldly_bellow_", "shadowrealm_horror_"];
 
 function BotCardFactOverrides()
 {
@@ -104,6 +107,7 @@ function BotCardFactOverrides()
     "endless_maw_red" => ["sf" => BOT_FLAG_BLOOD_DEBT_SUPPRESSED], "feeding_frenzy_red" => ["sf" => BOT_FLAG_BLOOD_DEBT_SUPPRESSED],
     "shadowrealm_horror_red" => ["sf" => BOT_FLAG_BLOOD_DEBT_SUPPRESSED],
     "pull_from_beyond_blue" => ["sf" => BOT_FLAG_BLOOD_DEBT_SUPPRESSED],
+    "graveling_growl_red" => ["nf" => BOT_FLAG_BLOOD_DEBT_SUPPRESSED], "graveling_growl_yellow" => ["nf" => BOT_FLAG_BLOOD_DEBT_SUPPRESSED], "graveling_growl_blue" => ["nf" => BOT_FLAG_BLOOD_DEBT_SUPPRESSED],
     "pledge_fealty_red" => ["bv" => 2],
     "felling_swing_red" => ["pt" => "w:axe"], "felling_swing_yellow" => ["pt" => "w:axe"], "felling_swing_blue" => ["pt" => "w:axe"],
     "hit_and_run_red" => ["p" => 0, "pga" => 1, "pt" => "w", "pn" => 1],
@@ -371,6 +375,12 @@ function BotHeroID($playerID)
   return $character[0] ?? "";
 }
 
+function BotIsFai($playerID)
+{
+  $heroID = BotHeroID($playerID);
+  return $heroID == "fai" || $heroID == "fai_rising_rebellion";
+}
+
 function BotHexagoreSelfDamage($playerID)
 {
   return max(0, 6 - SearchCount(SearchBanish($playerID, "", "", -1, -1, "", "", true)));
@@ -555,6 +565,27 @@ function BotHeroCardPatch($item, $playerID, $context)
   $item["draconicCard"] = $item["kind"] != "weapon" && TalentContains($item["id"], "DRACONIC", $playerID);
   if (BotIsFang($playerID)) $item = BotFangCardPatch($item, $playerID);
   if ($item["id"] == "celestial_cataclysm_yellow" && count(GetSoul($playerID)) < 3) $item["needFlags"] |= BOT_FLAG_NEVER;
+  if ($item["kind"] == "attack" && BotGraveBanishCost($item["id"]) > 0) {
+    [$oneSix, $twoSix, $threeSix] = BotGraveSixOdds($playerID);
+    $base = preg_replace('/_(red|yellow|blue)$/', '', $item["id"]);
+    if ($base == "dread_screamer") $item["cond"]["gop"] = $oneSix;
+    if ($base == "endless_maw") $item["power"] += 3 * $oneSix;
+    if ($base == "shadowrealm_horror") {
+      $item["power"] += $oneSix + BOT_HORROR_THREE_SIX_VALUE * $threeSix;
+      $item["cond"]["gop"] = $twoSix;
+    }
+  }
+  if ($item["id"] == "roaring_beam_yellow" && BotIsBoltyn($playerID)) {
+    $item["pump"] = 1.0;
+    $item["pumpNext"] = true;
+    $item["pumpTarget"] = "any";
+    $item["beam"] = true;
+  }
+  if ($item["id"] == "oath_of_loyalty_red") {
+    $item["firstAction"] = true;
+    $item["setFlags"] |= BOT_FLAG_OATH_LOCK;
+    if (str_starts_with($context["key"] ?? "", "now") && intval(GetClassState($playerID, "NumActionsPlayed")) > 0) $item["needFlags"] |= BOT_FLAG_NEVER;
+  }
   $hala = BotIsHala($playerID);
   if ($hala) $item = BotHalaCardPatch($item, $playerID);
   if (!$hala && ($item["id"] == "edict_of_steel_yellow" || $item["id"] == "edict_of_steel_blue")) {
@@ -593,6 +624,8 @@ function BotHeroStartFlags($playerID)
   if (count(GetSoul($playerID)) > 0) $flags |= BOT_FLAG_SOUL;
   if (BotLightningAttackOnChain($playerID)) $flags |= BOT_FLAG_LIGHTNING_ATTACK;
   if (SearchCurrentTurnEffects("bloodrush_bellow_yellow", $playerID)) $flags |= BOT_FLAG_BLOODRUSH;
+  if (SearchCurrentTurnEffects("oath_of_loyalty_red", $playerID)) $flags |= BOT_FLAG_OATH_LOCK;
+  if (SearchCurrentTurnEffects("fealty", $playerID)) $flags |= BOT_FLAG_FEALTY_USED;
   if (intval(GetClassState($playerID, $CS_AttacksWithWeapon)) >= 2) $flags |= BOT_FLAG_SWUNG2;
   if (BotIsHala($playerID)) $flags |= BotHalaStartFlags($playerID);
   return $flags | BotChainStartFlags($playerID) | BotHeroNextTurnFlags($playerID, true);
@@ -646,7 +679,7 @@ function BotHeroStartPending($playerID, $currentTurn)
     if (BotIsStarvo($playerID) && SearchCurrentTurnEffects("bravo_star_of_the_show", $playerID)) $pending[] = BOT_STARVO_PUMP;
     $pending = [...$pending, ...BotPlayedPumpPending($playerID)];
     global $CombatChain;
-    if (BotHeroID($playerID) == "fai" && !$CombatChain->HasCurrentLink()) {
+    if (BotIsFai($playerID) && !$CombatChain->HasCurrentLink()) {
       foreach (["red" => 3.0, "yellow" => 2.0, "blue" => 1.0] as $color => $power) {
         if (SearchCurrentTurnEffects("rise_from_the_ashes_$color", $playerID)) $pending[] = ["key" => "rise$color", "power" => $power, "target" => "aa", "goAgain" => false];
       }
@@ -711,7 +744,7 @@ function BotHeroAbilityUses($heroID)
     "hala_bladesaint_of_the_vow", "hala" => ["sharpen" => 1] + BotAbilityUses("action", 3, true, 1, "w:sword", false, BOT_FLAG_SHARPENED),
     "aurora_legacy_of_tempest" => BotAbilityUses("instant", 2, false, 0, "aa", true),
     "ser_boltyn_breaker_of_dawn" => ["pumpNext" => false] + BotAbilityUses("attack-reaction", 0, false, 0, "w|pumped", true, 0, BOT_FLAG_SOUL),
-    "fai" => BotAbilityUses("faiHero", 3, false, 0, "any", false),
+    "fai", "fai_rising_rebellion" => BotAbilityUses("faiHero", 3, false, 0, "any", false),
     "edge_laden_plate" => BotAbilityUses("plate", 0, false, 0, "any", false, 0, BOT_FLAG_SHARPENED),
     default => null,
   };
@@ -748,13 +781,13 @@ function BotHeroOwnSolverSources($playerID, $currentTurn)
   if ($currentTurn && (intval($character[1] ?? 0) != 2 || !IsPlayable($heroID, $turn[0], "CHAR", 0))) return [];
   if (BotIsHalaHero($heroID) && FindCharacterIndex($playerID, "zenith_blade") == -1) return [];
   if ($heroID == "aurora_legacy_of_tempest" && SearchAurasForCard("lightning_flow", $playerID) === "") return [];
-  if ($heroID == "fai" && (SearchDiscardForCard($playerID, "phoenix_flame_red") === "" || SearchCurrentTurnEffects("amnesia_red", $playerID))) return [];
+  if (BotIsFai($playerID) && (SearchDiscardForCard($playerID, "phoenix_flame_red") === "" || SearchCurrentTurnEffects("amnesia_red", $playerID))) return [];
   return [["id" => $heroID, "zone" => "CHAR", "index" => 0]];
 }
 
 function BotFaiFlames($playerID)
 {
-  if (BotHeroID($playerID) != "fai") return [0, 0];
+  if (!BotIsFai($playerID)) return [0, 0];
   $grave = SearchDiscardForCard($playerID, "phoenix_flame_red");
   $deck = SearchDeckForCard($playerID, "phoenix_flame_red");
   return [$grave === "" ? 0 : min(2, SearchCount($grave)), $deck === "" ? 0 : min(2, SearchCount($deck))];
@@ -766,6 +799,14 @@ function BotHeroHasSolverSource($cardID, $playerID)
     if ($source["id"] === $cardID) return true;
   }
   return false;
+}
+
+function BotRoaringBeamValue($playerID)
+{
+  global $CS_NumCharged;
+  if (count(GetSoul($playerID)) > 0) return 0.0;
+  $value = BOT_COURAGE_VALUE + (intval(GetClassState($playerID, $CS_NumCharged)) == 0 ? BOT_BEAM_CHARGE_VALUE : 0.0) - BotHeldCardValue("roaring_beam_yellow", $playerID);
+  return $value > 0 ? 20 + $value * 10 : 0.0;
 }
 
 function BotBoltynReactionPriority($playerID)
@@ -806,7 +847,7 @@ function BotFealtyCount($playerID)
 function BotHeroFlurrySwing($weaponID, $playerID)
 {
   $heroID = BotHeroID($playerID);
-  return ($weaponID == "zenith_blade" && BotIsHalaHero($heroID)) || $heroID == "dorinthea";
+  return ($weaponID == "zenith_blade" && BotIsHalaHero($heroID)) || $heroID == "dorinthea" || ($weaponID == "raydn_duskbane" && BotIsBoltyn($playerID));
 }
 
 function BotIsHalaHero($heroID)
@@ -1176,6 +1217,34 @@ function BotLeviaRedeemedNode($playerID)
   return null;
 }
 
+function BotGraveSixOdds($playerID)
+{
+  static $cache = [];
+  $discard = &GetDiscard($playerID);
+  $key = $playerID . "|" . md5(implode(" ", $discard));
+  if (isset($cache[$key])) return $cache[$key];
+  if (count($cache) > 64) $cache = [];
+  $cards = 0;
+  $six = 0;
+  for ($i = 0, $count = count($discard), $pieces = DiscardPieces(); $i < $count; $i += $pieces) {
+    if ($discard[$i] === "" || ($discard[$i + 2] ?? "") == "DOWN") continue;
+    ++$cards;
+    if (intval(PowerValue($discard[$i], $playerID, "GY", -1, false, false)) >= 6) ++$six;
+  }
+  if ($cards < 3) return $cache[$key] = [0.0, 0.0, 0.0];
+  $choose = fn($n, $k) => $k < 0 || $k > $n ? 0 : ($k == 0 ? 1 : ($k == 1 ? $n : ($k == 2 ? $n * ($n - 1) / 2 : $n * ($n - 1) * ($n - 2) / 6)));
+  $total = $choose($cards, 3);
+  $exact = [];
+  for ($k = 0; $k <= 3; ++$k) $exact[$k] = $choose($six, $k) * $choose($cards - $six, 3 - $k) / $total;
+  return $cache[$key] = [1 - $exact[0], $exact[2] + $exact[3], $exact[3]];
+}
+
+function BotGraveBanishCost($cardID)
+{
+  foreach (BOT_GRAVE_BANISH_PREFIXES as $prefix) if (str_starts_with($cardID, $prefix)) return 3;
+  return 0;
+}
+
 function BotIsLeviaFamily($playerID)
 {
   return BotIsLevia($playerID) || BotHeroID($playerID) == "blasmophet_levia_consumed";
@@ -1254,7 +1323,7 @@ const BOT_GUARDIAN_BIG_DR_BONUS = 8.0;
 function BotHeroHeldBonus($cardID, $playerID)
 {
   if ($cardID == "lumina_ascension_yellow" && BotIsBoltyn($playerID) && BotIsOpeningTurnFor($playerID)) return BOT_LUMINA_ARSENAL_BONUS;
-  if ($cardID == "arcane_polarity_red" && BotHeroID($playerID) == "fai") return 1.5;
+  if ($cardID == "arcane_polarity_red" && BotIsFai($playerID)) return 1.5;
   if ($cardID != "doomsday_blue" || !BotIsLeviaFamily($playerID)) return 0.0;
   $allies = &GetAllies($playerID);
   return in_array("blasmophet_the_soul_harvester", $allies, true) ? 0.0 : BOT_SOUL_HARVESTER_VALUE;
@@ -1262,15 +1331,22 @@ function BotHeroHeldBonus($cardID, $playerID)
 
 const BOT_OPENING_GRAVEYARD_VALUE = 1.5;
 const BOT_OPENING_RESERVE_VALUE = 2.5;
+const BOT_HORROR_THREE_SIX_VALUE = 3.0;
+const BOT_COURAGE_VALUE = 1.0;
+const BOT_BEAM_CHARGE_VALUE = 2.5;
+const BOT_DORINTHEA_REACTION_ARSENAL_BONUS = 1.5;
 const BOT_CHARGE_SETUP_VALUE = 2.0;
 const BOT_BELLOW_ARSENAL_BONUS = 3.0;
 const BOT_GUARDIAN_ARSENAL_BONUS = 2.0;
 const BOT_LUMINA_ARSENAL_BONUS = 10.0;
+const BOT_LUMINA_PITCH_PENALTY = 3.0;
+const BOT_BOLTYN_ARSENAL = ["saving_grace_yellow" => 1.5, "bolt_of_courage_red" => -1.5, "bolt_of_courage_yellow" => -1.5, "bolt_of_courage_blue" => -1.5];
 const BOT_VISAGE_TARGET = "channel_lake_frigid_blue";
 
 function BotIsOpeningTurnFor($playerID)
 {
   global $currentTurn, $mainPlayer, $firstPlayer;
+  if (!BotIsBoltyn($playerID)) return false;
   return intval($currentTurn) == 0 && intval($mainPlayer) == intval($playerID) && intval($firstPlayer) == intval($playerID);
 }
 
@@ -1286,8 +1362,14 @@ function BotOpeningAttackValue($attack, $value, $playerID)
 function BotHeroArsenalBonus($cardID, $playerID)
 {
   if (BotIsFang($playerID)) return BotFangArsenalBonus($cardID, $playerID);
-  if (BotHeroID($playerID) == "fai") return BOT_FAI_ARSENAL[$cardID] ?? 0.0;
+  if (BotIsFai($playerID)) return BOT_FAI_ARSENAL[$cardID] ?? 0.0;
   if ($cardID == "bloodrush_bellow_yellow" && BotIsLeviaFamily($playerID)) return BOT_BELLOW_ARSENAL_BONUS;
+  if (BotIsBoltyn($playerID)) return BOT_BOLTYN_ARSENAL[$cardID] ?? 0.0;
+  if (BotHeroID($playerID) == "dorinthea") {
+    $opponent = 3 - intval($playerID);
+    $guardian = ClassContains(BotHeroID($opponent), "GUARDIAN", $opponent);
+    if (CardType($cardID) == ($guardian ? "DR" : "AR")) return BOT_DORINTHEA_REACTION_ARSENAL_BONUS;
+  }
   if (ClassContains(BotHeroID($playerID), "GUARDIAN", $playerID)) {
     $type = CardType($cardID);
     if ($type == "DR") return BOT_GUARDIAN_ARSENAL_BONUS;
@@ -1539,16 +1621,41 @@ function BotAuraTokenNames()
   return count($names);
 }
 
+function BotHeroPitchPenalty($cardID, $playerID, $opening)
+{
+  if ($opening || $cardID != "lumina_ascension_yellow" || !BotIsBoltyn($playerID)) return 0.0;
+  return BOT_LUMINA_PITCH_PENALTY;
+}
+
 function BotHeroArsenalPin($cardID, $playerID)
 {
   if (BotIsHala($playerID)) return BotHalaArsenalPin($cardID, $playerID);
   return $cardID == "lumina_ascension_yellow" && BotIsBoltyn($playerID) ? BOT_LUMINA_ARSENAL_BONUS : 0.0;
 }
 
+function BotLeviaKeepsAttacker($cardID, $playerID)
+{
+  if (!BotIsLeviaFamily($playerID) || ($cardID != "dread_screamer_red" && $cardID != "shadowrealm_horror_red")) return false;
+  return BotGraveSixOdds($playerID)[0] > 0;
+}
+
 function BotHeroBlockReserved($cardID, $playerID)
 {
-  if (BotHeroID($playerID) == "dorinthea") return in_array($cardID, BotDorintheaKeptPair($playerID), true);
+  if (BotLeviaKeepsAttacker($cardID, $playerID)) return true;  if (BotHeroID($playerID) == "dorinthea") return in_array($cardID, BotDorintheaKeptPair($playerID), true);
+  if (BotHeroID($playerID) == "kayo") return $cardID === BotKayoKeptBlue($playerID);
   return $cardID == "lumina_ascension_yellow" && BotIsBoltyn($playerID) && count(GetHand($playerID)) > 1;
+}
+
+function BotKayoKeptBlue($playerID)
+{
+  $blue = null;
+  $needsPayment = false;
+  foreach (GetHand($playerID) as $cardID) {
+    $pitch = intval(PitchValue($cardID));
+    if ($pitch == 3 && $blue === null) $blue = $cardID;
+    if ($pitch < 3 && CardType($cardID) == "AA") $needsPayment = true;
+  }
+  return $needsPayment ? $blue : null;
 }
 
 function BotDorintheaKeptPair($playerID)
@@ -1558,6 +1665,23 @@ function BotDorintheaKeptPair($playerID)
   foreach ($hand as $cardID) {
     if (isset(BOT_DORINTHEA_ENABLERS[$cardID]) && ($enabler === null || BOT_DORINTHEA_ENABLERS[$cardID] > BOT_DORINTHEA_ENABLERS[$enabler])) $enabler = $cardID;
   }
+  $trick = null;
+  $trickValue = -INF;
+  $skipped = false;
+  foreach ($hand as $cardID) {
+    if ($cardID == $enabler && !$skipped) {
+      $skipped = true;
+      continue;
+    }
+    $uses = BotCardUses($cardID, $playerID);
+    if ($uses["kind"] != "attack-reaction") continue;
+    $value = $uses["pump"] - BotNumericCost(CardCost($cardID));
+    if ($value > $trickValue) {
+      $trickValue = $value;
+      $trick = $cardID;
+    }
+  }
+  if ($trick !== null) return $enabler === null ? [$trick] : [$enabler, $trick];
   if ($enabler === null) return [];
   $pump = null;
   $best = 0.0;
@@ -1583,7 +1707,7 @@ function BotHeroCardDead($cardID, $playerID)
 function BotHeroCardPriority($cardID, $playerID)
 {
   if ($cardID == "doomsday_blue" && BotIsLeviaFamily($playerID)) return 60.0;
-  if (BotHeroID($playerID) == "fai") {
+  if (BotIsFai($playerID)) {
     if ($cardID == "pouncing_paws") return BotFaiTigerPriority($playerID);
     if ($cardID == "arcane_polarity_red") return BotFaiPolarityPriority($playerID);
   }
@@ -1627,10 +1751,26 @@ function BotPendingAbilityTypeCard()
   return ($decisionQueue[0] ?? "") == "SETABILITYTYPE" ? strval($decisionQueue[2] ?? "") : "";
 }
 
+function BotFangLessonsSlotNode($playerID)
+{
+  global $turn;
+  if (!BotIsFang($playerID)) return null;
+  $arsenal = &GetArsenal($playerID);
+  $index = -1;
+  for ($i = 0, $count = count($arsenal); $i < $count; $i += ArsenalPieces()) if ($arsenal[$i] == "lessons_learned_blue") $index = $i;
+  if ($index < 0 || !IsPlayable("lessons_learned_blue", $turn[0], "ARS", $index)) return null;
+  $resources = &GetResources($playerID);
+  if (BotEffectiveCost("lessons_learned_blue", "ARS", $index, 0) > intval($resources[0] ?? 0)) return null;
+  $keep = max(0.5, BotArsenalCardValue("lessons_learned_blue", $playerID));
+  foreach (GetHand($playerID) as $cardID) if (BotArsenalCardValue($cardID, $playerID) > $keep) return ["lessons_learned_blue", "Arsenal", $index, 1];
+  return null;
+}
+
 function BotHeroEndTurnNode($playerID)
 {
   global $turn;
   if (($sigil = BotSigilEndTurnNode($playerID)) !== null) return $sigil;
+  if (($lessons = BotFangLessonsSlotNode($playerID)) !== null) return $lessons;
   if (!BotLeviaSuppressionNeeded($playerID)) return null;
   $hand = &GetHand($playerID);
   $resources = &GetResources($playerID);
