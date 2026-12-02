@@ -728,6 +728,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       $hand = &GetHand($player);
       if (isset($hand[$lastResult])) {
         $cardID = $hand[$lastResult];
+        NoteDeckPutSource($player, "HAND", $lastResult);
         array_splice($hand, $lastResult, 1);
       }
       else $cardID = "";
@@ -830,6 +831,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       $index = $lastResult;
       $arsenal = &GetArsenal($player);
       $cardToReturn = $arsenal[$index];
+      NoteDeckPutSource($player, "ARS", $index);
       RemoveArsenalEffects($player, $cardToReturn, $arsenal[$index + 5]);
       array_splice($arsenal, $index, ArsenalPieces());
       return $cardToReturn;
@@ -860,6 +862,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
           $index = (int)$lastResult[$i];
           if (isset($hand[$index])) {
             $cardsArr[] = $hand[$index];
+            NoteDeckPutSource($player, "HAND", $index);
             $removeKeys[$index] = true;
           }
         }

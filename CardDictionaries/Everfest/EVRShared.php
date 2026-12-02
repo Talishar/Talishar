@@ -541,6 +541,8 @@
         if($from == "PLAY"){
           $numToDraw = 0;
           $card = "";
+          for($i = count(GetHand($currentPlayer)) - 1; $i >= 0; --$i) NoteDeckPutSource($currentPlayer, "HAND", $i);
+          for($i = count(GetArsenal($currentPlayer)) - ArsenalPieces(); $i >= 0; $i -= ArsenalPieces()) NoteDeckPutSource($currentPlayer, "ARS", $i);
           while(($card = RemoveHand($currentPlayer, 0)) != "") { AddBottomDeck($card, $currentPlayer, "HAND"); ++$numToDraw; }
           while(($card = RemoveArsenal($currentPlayer, 0)) != "") { AddBottomDeck($card, $currentPlayer, "ARS"); ++$numToDraw; }
           AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);

@@ -266,6 +266,47 @@ function TurnDiscardFaceDown($player, $index)
   $DiscardCard->Flip();
 }
 
+function NoteDeckPutSource($player, $zone, $index)
+{
+  if (TakeDeckPutSkip($player, $zone, $index)) return;
+  if ($zone == "HAND") {
+    $hand = GetHand($player);
+    if (!isset($hand[$index])) return;
+    $cardID = $hand[$index];
+    $id = HandInstanceIDsFor($player)[$index] ?? "-";
+  } else {
+    $arsenal = GetArsenal($player);
+    if (!isset($arsenal[$index])) return;
+    $cardID = $arsenal[$index];
+    $id = "-";
+    $index = intdiv(intval($index), ArsenalPieces());
+  }
+  $GLOBALS["deckPutSources"][] = ["player" => $player, "zone" => $zone, "index" => intval($index), "id" => $id, "cardID" => $cardID];
+}
+
+function SkipNextDeckPutSource($player, $zone, $index)
+{
+  $GLOBALS["deckPutSkips"][] = "$player:$zone:" . intval($index);
+}
+
+function TakeDeckPutSkip($player, $zone, $index)
+{
+  $key = array_search("$player:$zone:" . intval($index), $GLOBALS["deckPutSkips"] ?? [], true);
+  if ($key === false) return false;
+  array_splice($GLOBALS["deckPutSkips"], $key, 1);
+  return true;
+}
+
+function SendDeckPut($cardID, $deckPlayer, $where)
+{
+  foreach ($GLOBALS["deckPutSources"] ?? [] as $i => $source) {
+    if ($source["cardID"] !== $cardID) continue;
+    array_splice($GLOBALS["deckPutSources"], $i, 1);
+    AddEvent("DECK_PUT", $source["player"] . ":" . $source["zone"] . ":" . $source["index"] . ":" . $source["id"] . ":$deckPlayer:$where");
+    return;
+  }
+}
+
 function AddBottomDeck($cardID, $player, $from)
 {
   $Deck = new Deck($player);

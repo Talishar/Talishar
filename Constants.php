@@ -314,7 +314,7 @@ function UndoRequestEventTypes()
 function AnimationEventTypes()
 {
   static $animationTypes = [
-    "ARSENALFROMDECK" => true, "DECKBOLT" => true,
+    "ARSENALFROMDECK" => true, "DECKBOLT" => true, "DECK_PUT" => true,
     "HERO_FLIP" => true, "RIPTIDE_SPIKES" => true,
   ];
   return $animationTypes;
