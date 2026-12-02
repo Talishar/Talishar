@@ -328,6 +328,20 @@ function PlayAuraAwait($player) {
   PlayAura($cardID, $player, $number, $isToken, $rogueHeronSpecial, $numPowerCounters, $from, $additionalCosts, $effectController, $effectSource, effectAgent:$effectAgent);
 }
 
+function PlayPermanentAwait($player) {
+  global $dqVars;
+  $cardID = strtolower($dqVars["cardID"]);
+  $number = $dqVars["number"] ?? 1;
+  $isToken = $dqVars["isToken"] ?? false;
+  $from = $dqVars["from"] ?? "-";
+  $subCards = $dqVars["subCards"] ?? "-";
+  $uniqueID = $dqVars["uniqueID"] ?? "-";
+  PutPermanentIntoPlay($player, $cardID, $number, $isToken, $from, $subCards, $uniqueID);
+  if (str_contains($cardID, "figment")) {// temporary band-aid until figments get refactored into proper triggers
+    PlayAbility($cardID, $from, 0);
+  }
+}
+
 function PlayItemAwait($player) {
   global $dqVars;
   $cardID = strtolower($dqVars["cardID"]);

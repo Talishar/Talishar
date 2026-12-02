@@ -1302,8 +1302,6 @@ function EquipPayAdditionalCosts($cardIndex)
     case "boltn_boots":
       DestroyCharacter($currentPlayer, $cardIndex);
       break;
-    case "prism_awakener_of_sol":
-    case "prism_advent_of_thrones":
     case "prism_sculptor_of_arc_light":
     case "prism":
       MZMoveCard($currentPlayer, "MYSOUL", "MYBANISH,SOUL,-");

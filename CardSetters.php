@@ -539,12 +539,11 @@ function AddSoul($cardID, $player, $from, $isMainPhase = true)
     IncrementClassState($player, $CS_NumAddedToSoul);
     if (ColorContains($cardID, 2, $player)) IncrementClassState($player, $CS_NumYellowPutSoul);
     if ($isMainPhase && str_contains(NameOverride($cardID, $player), "Herald") && (SearchCharacterActive($player, "prism_awakener_of_sol") || SearchCharacterActive($player, "prism_advent_of_thrones"))) {
+      $char = GetPlayerCharacter($player);
       if ($from != "CC") {
-        $char = GetPlayerCharacter($player);
-        if ($char[9] != 0) AddLayer("TRIGGER", $player, $char[0]);
+        AddLayer("TRIGGER", $player, $char[0]);
       } elseif (CardNameContains($combatChain[0], "Herald", $player, true)) {
-        $char = GetPlayerCharacter($player);
-        if ($char[9] != 0) AddLayer("TRIGGER", $player, $char[0]);
+        AddLayer("TRIGGER", $player, $char[0]);
       }
     }
     if ($player == $mainPlayer)

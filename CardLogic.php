@@ -2960,12 +2960,6 @@ function ProcessTrigger($player, $parameter, $uniqueID, $target = "-", $addition
           AddDecisionQueue("WRITELOG", $player, "Added to soul by Light of Sol", 1);
         }
         break;
-      case "prism_awakener_of_sol":
-      case "prism_advent_of_thrones":
-        MZMoveCard($player, "MYDECK:subtype=Figment", "MYPERMANENTS", may: true);
-        AddDecisionQueue("PLAYABILITY", $player, "-", 1);
-        AddDecisionQueue("SHUFFLEDECK", $player, "-", 1);
-        break;
       case "figment_of_ravages_yellow":
         DealArcane(1, 2, "PLAYCARD", "figment_of_ravages_yellow", false, $player, resolvedTarget: $target);
         break;

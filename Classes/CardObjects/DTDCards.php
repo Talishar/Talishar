@@ -1861,31 +1861,62 @@ class ironsong_versus extends Card {
 //   }
 // }
 
+class prism2 extends BaseCard {
+	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+		$uniqueID = explode("-", $target, 2)[1];
+		$index = SearchPermanentsForUniqueID($uniqueID, $this->controller);
+		if ($index != -1) {
+			AddDecisionQueue("AWAKEN", $this->controller, "MYPERMS-$index", 1);
+		}
+		return "";
+	}
 
-// class prism_advent_of_thrones extends Card {
+	function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+		$Hero = new CharacterCard($index, $this->controller);
+		return count(GetSoul($this->controller)) == 0 || $Hero->NumUses() == 0 || SearchPermanents($this->controller, subtype: "Figment") == "";
+	}
 
-//   function __construct($controller) {
-//     $this->cardID = "prism_advent_of_thrones";
-//     $this->controller = $controller;
-//     }
+	function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
+		$context = "Search your deck for a figment?";
+		MaySearchDeck($this->controller, "subtype=Figment", "MYPERMANENTS", may:true, context:$context);
+	}
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+	function PayAdditionalCosts($from, $index = '-') {
+		$Hero = new CharacterCard($index, $this->controller);
+		MZMoveCard($this->controller, "MYSOUL", "MYBANISH,SOUL,-");
+		$Hero->AddUse(-1);
+		AddDecisionQueue("MULTIZONEINDICES", $this->controller, "MYPERM:subtype=Figment");
+		AddDecisionQueue("SETDQCONTEXT", $this->controller, "Choose a figment to awaken");
+		AddDecisionQueue("CHOOSEMULTIZONE", $this->controller, "<-", 1);
+		AddDecisionQueue("SHOWSELECTEDTARGET", $this->controller, "-", 1);
+		AddDecisionQueue("SETLAYERTARGET", $this->controller, $this->cardID, 1);
+	}
+
+	function AbilityCost() {
+		return 2;
+	}
+
+	function AbilityType($index = -1, $from = '-') {
+		return "I";
+	}
+}
+
+class prism_advent_of_thrones extends Card {
+	function __construct($controller) {
+		$this->cardID = "prism_advent_of_thrones";
+		$this->controller = $controller;
+		$this->baseCard = new prism2($this->cardID, $this->controller);
+	}
+}
 
 
-// class prism_awakener_of_sol extends Card {
-
-//   function __construct($controller) {
-//     $this->cardID = "prism_awakener_of_sol";
-//     $this->controller = $controller;
-//     }
-
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+class prism_awakener_of_sol extends Card {
+	function __construct($controller) {
+		$this->cardID = "prism_awakener_of_sol";
+		$this->controller = $controller;
+		$this->baseCard = new prism2($this->cardID, $this->controller);
+	}
+}
 
 
 // class putrid_stirrings_red extends Card {

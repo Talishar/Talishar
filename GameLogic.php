@@ -3709,6 +3709,12 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
             AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);
             AddDecisionQueue("PLAYAURA", $currentPlayer, "<-", 1);
             return $lastResult;
+          case "MYPERMANENTS":
+            AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYDECK:$search", 1);
+            AddDecisionQueue("MAYCHOOSEMULTIZONE", $currentPlayer, "<-", 1);
+            AddDecisionQueue("MZREMOVE", $currentPlayer, "-", 1);
+            AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);
+            Await($player, "PlayPermanent", lastResultName:"cardID", from:"DECK");
           default:
             break;
         }

@@ -2814,9 +2814,6 @@ function IsPlayRestricted($cardID, &$restriction, $from = "", $index = -1, $play
       return count(GetHand($player)) > 0;
     case "fleet_foot_sandals":
       return !$CombatChain->HasCurrentLink() || CardType($attackID) != "AA" && !TypeContains($attackID, "W", $mainPlayer) || PowerValue($attackID, $mainPlayer, "CC", base:true) > 1;
-    case "prism_awakener_of_sol":
-    case "prism_advent_of_thrones":
-      return count(GetSoul($player)) == 0 || $character[5] == 0 || SearchPermanents($player, subtype: "Figment") == "";
     case "luminaris_celestial_fury":
       return !$CombatChain->HasCurrentLink() || !str_contains(NameOverride($attackID, $mainPlayer), "Herald") && !SubtypeContains($attackID, "Angel", $mainPlayer);
     case "angelic_descent_red":
@@ -3836,8 +3833,7 @@ function CharacterDefaultActiveState($cardID)
     "arcanite_fortress" => 1, "widow_veil_respirator" => 1, "widow_back_abdomen" => 1,
     "widow_claw_tarsus" => 1, "widow_web_crawler" => 1, "blood_splattered_vest" => 1,
     "leap_frog_vocal_sac" => 1, "leap_frog_slime_skin" => 1, "leap_frog_gloves" => 1,
-    "leap_frog_leggings" => 1, "robe_of_autumns_fall" => 1, "prism_awakener_of_sol" => 1,
-    "prism_advent_of_thrones" => 1, "storm_striders" => 1, "alluvion_constellas" => 1,
+    "leap_frog_leggings" => 1, "robe_of_autumns_fall" => 1, "storm_striders" => 1, "alluvion_constellas" => 1,
     "compass_of_sunken_depths" => 1, "pouncing_paws" => 1, "fyendals_spring_tunic" => 1,
     "halo_of_lumina_light" => 1, "unicycle" => 1, "tuffnut" => 1,
     "tuffnut_bumbling_hulkster" => 1, "trench_of_sunken_treasure" => 1, "well_grounded" => 1,

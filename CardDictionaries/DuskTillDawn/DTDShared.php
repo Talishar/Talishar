@@ -3,7 +3,6 @@
 function DTDAbilityCost($cardID)
 {
   switch($cardID) {
-    case "prism_awakener_of_sol": case "prism_advent_of_thrones": return 2;
     case "luminaris_celestial_fury": return 2;
     case "empyrean_rapture": return 1;
     case "beaming_blade": return 2;
@@ -26,7 +25,6 @@ function DTDAbilityCost($cardID)
 function DTDAbilityType($cardID, $index = -1)
 {
   switch($cardID) {
-    case "prism_awakener_of_sol": case "prism_advent_of_thrones": return "I";
     case "luminaris_celestial_fury": return "I";
     case "empyrean_rapture": return "I";
     case "beaming_blade": return "AA";
@@ -147,13 +145,6 @@ function DTDPlayAbility($cardID, $from, $resourcesPaid, $target, $additionalCost
   global $currentPlayer, $defPlayer, $CS_NumCharged, $CS_NumCardsDrawn, $combatChain, $CombatChain;
   $otherPlayer = (OtherPlayer($currentPlayer));
   switch($cardID) {
-    case "prism_awakener_of_sol": case "prism_advent_of_thrones":
-      $uniqueID = explode("-", $target, 2)[1];
-      $index = SearchPermanentsForUniqueID($uniqueID, $currentPlayer);
-      if ($index != -1) {
-        AddDecisionQueue("AWAKEN", $currentPlayer, "MYPERMS-$index", 1);
-      }
-      return "";
     case "luminaris_celestial_fury":
       GiveAttackGoAgain();
       return "";
