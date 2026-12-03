@@ -34,6 +34,7 @@ function Sharpen($MZIndex, $player, $num=1) {
 					SearchCurrentTurnEffects("reverent_rerebrace", $player, true);
         }
         $CharacterCard->AddPowerCounters($num);
+        AddEvent("SHARPEN", "$player:" . $CharacterCard->UniqueID() . ":" . $CharacterCard->NumPowerCounters());
         if ($CurrentTurnEffects->FindSpecificEffect("SHARPEN", $CharacterCard->UniqueID())->Index() == -1)
           AddCurrentTurnEffect("SHARPEN", $player, "-", $CharacterCard->UniqueID());
         break;
