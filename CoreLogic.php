@@ -676,6 +676,7 @@ function HasIncreasedAttack()
 {
   global $CombatChain, $mainPlayer, $combatChain;
   if ($CombatChain->HasCurrentLink()) {
+    ReEvalCombatChain();
     $power = CachedTotalPower();
     if (SearchCharacterActive($mainPlayer, "cosmo_scroll_of_ancestral_tapestry") && HasWard($combatChain[0], $mainPlayer) && SubtypeContains($combatChain[0], "Aura", $mainPlayer)) {
       if ($power > WardAmount($combatChain[0], $mainPlayer)) return true;
