@@ -77,9 +77,10 @@ const DBL_GOOGLE_SIGNUP_API            = 85;
 const DBL_DISMISS_BAN_EVADER           = 86;
 const DBL_GAME_INVITE_API              = 87;
 const DBL_SETTINGS_METRICS             = 88;
+const DBL_GET_SETTINGS_REPORT          = 89;
 
 // Total number of tracked call sites — used by the report page to iterate all keys.
-const DBL_MAX_KEY = 88;
+const DBL_MAX_KEY = 89;
 
 // Human-readable labels for the report page, indexed by constant value.
 const DBL_LABELS = [
@@ -157,4 +158,5 @@ const DBL_LABELS = [
     86 => 'APIs/DismissBanEvader.php',
     87 => 'APIs/GameInviteAPI.php',
     88 => 'APIs/SettingsMetrics.php',
+    89 => 'APIs/GetSettingsAdoptionReport.php',
 ];
