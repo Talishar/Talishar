@@ -548,8 +548,8 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       $scourParts = explode("|", $parameter);
       $targPlayer = $scourParts[0];
       $currentTargets = array_flip(explode(",", $scourParts[1]));
-      $search = "$targPlayer:maxCost=0&LAYER:subtype=Aura;maxCost=0";
-      $rvOrig = explode(",", SearchMultizone($player, $search));
+      $targInd = $targPlayer == "MYAURAS" ? 0 : 1;
+      $rvOrig = GetScourTargets($player)[$targInd];
       $rv = [];
       //remove any choices that have already been targeted
       foreach ($rvOrig as $ind) {

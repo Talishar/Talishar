@@ -758,7 +758,7 @@ function AbilityCost($cardID)
 
 function DynamicCost($cardID)
 {
-  global $currentPlayer;
+  global $currentPlayer, $Stack;
   $otherPlayer = 3 - $currentPlayer;
   $cardID = BlindCard($cardID, true);
   $card = GetClass($cardID, $currentPlayer);
@@ -768,12 +768,6 @@ function DynamicCost($cardID)
       return "0,2,4,6,8,10,12";
     case "imposing_visage_blue":
       return "3,4,5,6,7,8,9,10,11,12,13,14,15";
-    case "scour_blue":
-      $myAurasCount = SearchCount(SearchAura($currentPlayer, "", "", 0));
-      $myAurasCount += SearchCount(SearchLayer($currentPlayer, subtype:"Aura"));
-      $otherPlayerAurasCount = SearchCount(SearchAura($otherPlayer, "", "", 0));
-      $otherPlayerAurasCount += SearchCount(SearchLayer($otherPlayer, subtype:"Aura"));
-      return $myAurasCount > $otherPlayerAurasCount ? GetIndices($myAurasCount + 1) : GetIndices($otherPlayerAurasCount + 1);
     case "hyper_scrapper_blue":
       $myItemsCount = SearchCount(SearchDiscard($currentPlayer, "", "Item"));
       return GetIndices($myItemsCount + 1);
