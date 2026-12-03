@@ -936,7 +936,7 @@ function AddOnHitTrigger($cardID, $uniqueID = -1, $source = "-", $targetPlayer =
     "flex_claws_red"=>true,"flex_claws_yellow"=>true,"flex_claws_blue"=>true,
     "jubeel_spellbane"=>true,
     "urgent_delivery_red"=>true,"urgent_delivery_yellow"=>true,"urgent_delivery_blue"=>true,
-    "heat_seeker_red"=>true,"immobilizing_shot_red"=>true,
+    "heat_seeker_red"=>true,
     "drill_shot_red"=>true,"drill_shot_yellow"=>true,"drill_shot_blue"=>true,
     "hemorrhage_bore_red"=>true,"hemorrhage_bore_yellow"=>true,"hemorrhage_bore_blue"=>true,
     "infiltrate_red"=>true,
