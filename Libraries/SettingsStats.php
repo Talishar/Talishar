@@ -8,7 +8,7 @@
 // Nothing about the player is stored, only the day and the counters.
 
 const SETTINGS_STATS_MAX_BODY = 8192;
-const SETTINGS_STATS_MAX_ROWS = 64;
+const SETTINGS_STATS_MAX_ROWS = 128;
 const SETTINGS_STATS_DEVICES = ["phone", "tablet", "desktop"];
 const SETTINGS_STATS_ORIENTATIONS = ["portrait", "landscape"];
 
