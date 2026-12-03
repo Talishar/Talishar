@@ -2015,17 +2015,111 @@ class rain_razors_yellow extends Card {
 // }
 
 
-// class scour_blue extends Card {
+class scour_blue extends Card {
+	function __construct($controller) {
+		$this->cardID = "scour_blue";
+		$this->controller = $controller;
+	}
 
-//   function __construct($controller) {
-//     $this->cardID = "scour_blue";
-//     $this->controller = $controller;
-//     }
+	function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+		global $layers;
+		$activePlayer = $this->controller; // the game can get $currentPlayer mixed up if an attacking aura is destroyed
+		$otherPlayer = OtherPlayer($this->controller);
+		$targetPlayer = substr($target, 0, 1) == "O" ? $otherPlayer: $this->controller;
+		$damageTarget = substr($target, 0, 1) == "O" ? "THEIRCHAR-0": "MYCHAR-0";
+		$auras = &GetAuras($targetPlayer);
+		$allTargets = explode(",", $target);
+		$numDestroyed = 0;
+		$allTargetsCount = count($allTargets);
+		$layerPieces = LayerPieces();
+		$auraPieces = AuraPieces();
+		for ($i = 1; $i < $allTargetsCount; $i++) {
+			if (str_starts_with($allTargets[$i], "LAYER")) {
+				$index = -1;
+				$uid = substr($allTargets[$i], 5);
+				$layersCount = count($layers);
+				for ($j = 0; $j < $layersCount; $j += $layerPieces) {
+					if ($layers[$j + 6] == $uid) $index = $j;
+				}
+				if ($index != -1) {
+					$destroyedLayer = $layers[$index];
+					WriteLog(CardLink($this->cardID) . " destroyed " . CardLink($destroyedLayer, $destroyedLayer) . " while it was on the stack!");
+					NegateLayer("LAYER-$index");
+					++$numDestroyed;
+				}
+			}
+			else {
+				$index = -1;
+				$aurasCount = count($auras);
+				for ($j = 0; $j < $aurasCount; $j += $auraPieces) {
+					if ($auras[$j + 6] == $allTargets[$i]) $index = $j;
+				}
+				if ($index != -1) {
+					$destroyedID = DestroyAura($targetPlayer, $index);
+					if ($destroyedID != "") ++$numDestroyed;
+				}
+			}
+		}
+		DealArcane($numDestroyed, source:"scour_blue", type:"PLAYCARD", player:$activePlayer, resolvedTarget:$damageTarget);
+		return "";
+	}
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+	function DynamicCost() {
+		$targets = GetScourTargets($this->controller);
+		$myAurasCount = count($targets[0]);
+		$otherPlayerAurasCount = count($targets[1]);
+		return $myAurasCount > $otherPlayerAurasCount ? GetIndices($myAurasCount + 1) : GetIndices($otherPlayerAurasCount + 1);
+	}
+
+	function ArcaneDamage() {
+		return 0;
+	}
+
+	function ActionsThatDoArcaneDamage() {
+		return true;
+	}
+
+	function PayAdditionalCosts($from, $index = '-') {
+		global $CS_LastDynCost;
+		AddDecisionQueue("PASSPARAMETER", $this->controller, $this->cardID);
+		AddDecisionQueue("SETDQVAR", $this->controller, "0");
+		AddDecisionQueue("GETCLASSSTATE", $this->controller, $CS_LastDynCost);
+		AddDecisionQueue("SETSCOURDQVAR", $this->controller, "1");
+		AddDecisionQueue("LESSTHANPASS", $this->controller, "1");
+		AddDecisionQueue("FINDINDICES", $this->controller, "ARCANETARGET,{1}", 1);
+		AddDecisionQueue("SETDQCONTEXT", $this->controller, "Choose target hero for <0>", 1);
+		AddDecisionQueue("CHOOSEMULTIZONE", $this->controller, "<-", 1);
+		AddDecisionQueue("SHOWSELECTEDTARGET", $this->controller, "-", 1);
+		Await($this->controller, $this->cardID, mode:"SetTargets", final:true);
+		// AddDecisionQueue("SPECIFICCARD", $this->controller, "SCOURTARGETTING", 1);
+	}
+
+	function SpecificLogic() {
+		global $CS_LastDynCost, $dqVars;
+		$mode = $dqVars["mode"] ?? "SetTargets";
+		if ($mode == "SetTargets") {
+			$resourcesPaid = GetClassState($this->controller, $CS_LastDynCost);
+			$target = $dqVars["LASTRESULT"];
+			$targetPlayer = substr($target, 0, 5) == "THEIR";
+			$parameter = $targetPlayer ? "THEIRAURAS" : "MYAURAS";
+			PrependDecisionQueue("SETLAYERTARGET", $this->controller, "scour_blue", 1);
+			PrependDecisionQueue("SCOURSHOWSELECTEDTARGET", $this->controller, "-", 1);
+			for ($i = 0; $i < $resourcesPaid; ++$i) {
+				PrependDecisionQueue("SETDQVAR", $this->controller, "0");
+				PrependDecisionQueue("PREPENDLASTRESULT", $this->controller, "{0},", 1);
+				PrependDecisionQueue("CHOOSEMULTIZONE", $this->controller, "<-", 1);
+				PrependDecisionQueue("SETDQCONTEXT", $this->controller, "Choose " . $i + 1 . " aura(s) to destroy", 1);
+				PrependDecisionQueue("DEDUPEMULTIZONEINDS", $this->controller, "-", 1);
+				PrependDecisionQueue("SCOURINDICES", $this->controller, "$parameter|{0}", 1);
+			}
+			PrependDecisionQueue("SETDQVAR", $this->controller, "0", 1);
+			PrependDecisionQueue("PASSPARAMETER", $this->controller, $target);
+		}
+		elseif ($mode == "GetIndices") {
+			// fill in later with SCOURINDICES
+		}
+	}
+}
 
 
 // class seismic_stir_red extends Card {
