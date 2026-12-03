@@ -142,6 +142,7 @@ function EffectHitEffect($cardID, $from, $source = "-", $effectSource  = "-", $t
       if (IsHeroAttackTarget()) DamageTrigger($defPlayer, 1, "ATTACKHIT", $cardID, $mainPlayer);
       break;
     case "force_of_nature_blue-TRIGGER":
+      ReEvalCombatChain();
       if (HasIncreasedAttack()) Draw($mainPlayer);
       break;
     case "flashfreeze_red-BUFF":

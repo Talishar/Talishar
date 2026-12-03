@@ -760,6 +760,7 @@ function OnDefenseReactionResolveEffects($from, $cardID)
     case "buzzsaw_trap_blue":
     case "inertia_trap_red":
     case "den_of_the_spider_red":
+      ReEvalCombatChain();
       if (HasIncreasedAttack()) AddLayer("TRIGGER", $defPlayer, $cardID);
       break;
     case "collapsing_trap_blue":
@@ -1059,6 +1060,7 @@ function OnBlockResolveEffects($cardID = "")
           AddLayer("TRIGGER", $defPlayer, $defendingCard, $i);
           break;
         case "stonewall_gauntlet":
+          ReEvalCombatChain();
           if (HasIncreasedAttack())
             AddLayer("TRIGGER", $defPlayer, $defendingCard, $i);
           break;
