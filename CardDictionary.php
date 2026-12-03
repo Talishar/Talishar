@@ -263,7 +263,6 @@ function SetID($cardID)
       "nitro_mechanoidb" => GeneratedSetID("nitro_mechanoid"),
       "nitro_mechanoidc" => GeneratedSetID("nitro_mechanoid"),
       "the_hand_that_pulls_the_strings" => "HNT407",
-      "valda_seismic_impact" => "HER135",
       "tusk" => "DUM", // AI custom weapon
       "wrenchtastic" => "DUM", // AI custom weapon
       "UPR551" => "UPR551", //ghostly touch
