@@ -1,3 +1,12 @@
+# Game files, replays and server data are read from disk by PHP and must never
+# be served over HTTP (decklists, hands, deck order, auth keys).
+<IfModule mod_alias.c>
+  RedirectMatch 404 (?i)/(Games|Replays|HostFiles|APIKeys|mysql-data|Database|docker|scripts|tests|vendor|temp|_selfplay|refactor-patches)(/|$)
+  RedirectMatch 404 /\.
+  RedirectMatch 404 (?i)\.(ya?ml|lock|json|md|sh|py|ini|conf|xml|sql|log|bak|env|dist)$
+  RedirectMatch 404 (?i)/(Dockerfile|Makefile)$
+</IfModule>
+
 # Case-insensitive routing for game API files
 <IfModule mod_rewrite.c>
   RewriteEngine On

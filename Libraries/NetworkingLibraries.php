@@ -2086,6 +2086,7 @@ function ResolveCombatDamage($damageDone, $damageTarget = "HERO")
         $Effect->Remove();
     }
 
+    $count = count($currentTurnEffects);
     for ($i = $count - $currentTurnEffectsPieces; $i >= 0; $i -= $currentTurnEffectsPieces) { //"late" effects, effects that by default will  be on top
       if ($currentTurnEffects[$i + 1] != $mainPlayer) continue;
       if (IsCombatEffectActive($currentTurnEffects[$i], effectIndex:$i) && !IsCombatEffectLimited($i)) {
@@ -2282,7 +2283,7 @@ function CleanUpCombatEffects($weaponSwap = false, $isSpectraTarget = false)
     $effectArr = explode(",", $currentTurnEffects[$i], 2);
     $Effect = new CurrentEffect($i);
     $card = GetClass($Effect->EffectID(), $Effect->PlayerID());
-    if ($Effect->AppliestoUniqueID() == -1 && $card != "-" && $card->EffectNeedsAttaching())
+    if ($Effect->AppliestoUniqueID() == -1 && $card != "-" && $card->EffectNeedsAttaching($i))
       continue; // Effect hasn't attached to anything yet, no need to clean it up
     if (IsCombatEffectActive($effectArr[0], $isSpectraTarget, effectIndex:$i) && !IsCombatEffectLimited($i) && !IsCombatEffectPersistent($effectArr[0]) && !AdministrativeEffect($effectArr[0]) && !IsLayerContinuousBuff($effectArr[0])) {
       if ($weaponSwap && EffectHasBlockModifier($effectArr[0])) continue;
@@ -3309,14 +3310,6 @@ function GetLayerTarget($cardID, $from)
         AddDecisionQueue("SHOWSELECTEDTARGET", $currentPlayer, "-", 1);
         AddDecisionQueue("SETLAYERTARGET", $currentPlayer, $cardID, 1);
       }
-      break;
-    case "prism_awakener_of_sol":
-    case "prism_advent_of_thrones":
-      AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYPERM:subtype=Figment");
-      AddDecisionQueue("SETDQCONTEXT", $currentPlayer, "Choose a figment to awaken");
-      AddDecisionQueue("CHOOSEMULTIZONE", $currentPlayer, "<-", 1);
-      AddDecisionQueue("SHOWSELECTEDTARGET", $currentPlayer, "-", 1);
-      AddDecisionQueue("SETLAYERTARGET", $currentPlayer, $cardID, 1);
       break;
     case "celestial_reprimand_red":
     case "celestial_reprimand_yellow":

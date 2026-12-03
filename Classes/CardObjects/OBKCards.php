@@ -4,13 +4,18 @@ class vyle_base extends BaseCard {
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     $otherPlayer = $this->controller == 1 ? 2 : 1;
     foreach ([$this->controller, $otherPlayer] as $player) {
-      if (!ArsenalFull($player)) {
-        $deck = new Deck($player);
-        if (!$deck->Empty()) {
-          $topCard = $deck->Top(true);
-          AddArsenal($topCard, $player, "DECK", "UP");
-        }
+      if (ArsenalFull($player)) {
+        WriteLog(CardLink($this->cardID) . ": Player $player's arsenal is full");
+        continue;
       }
+      $deck = new Deck($player);
+      if ($deck->Empty()) {
+        WriteLog(CardLink($this->cardID) . ": Player $player's deck is empty");
+        continue;
+      }
+      $topCard = $deck->Top(true);
+      AddEvent("DECKBOLT", "{$this->controller}:$player");
+      AddArsenal($topCard, $player, "DECK", "UP");
     }
     return "";
   }
@@ -499,6 +504,7 @@ class one_click_pinpointer extends Card {
     $Arsenal = new Arsenal($this->controller);
     for ($i = $Arsenal->NumCards() - 1; $i >= 0; --$i) {
       $ArsenalCard = $Arsenal->Card($i, true);
+      NoteDeckPutSource($this->controller, "ARS", $i * ArsenalPieces());
       AddBottomDeck($ArsenalCard->CardID(), $this->controller, "ARS");
       $ArsenalCard->Remove();
     }
@@ -1118,31 +1124,7 @@ class swap_spit extends BaseCard {
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
-    $otherPlayer = $this->controller == 1 ? 2 : 1;
-    $myDiseases = SearchMultizone($this->controller, "MYAURAS:subtype=Disease");
-    $theirDiseases = SearchMultizone($this->controller, "THEIRAURAS:subtype=Disease");
-    $chosenMyDisease = "-";
-    $chosenTheirDisease = "-";
-    // I need to do something silly like this to make sure you don't swap the same disease twice
-    if (SearchCount($myDiseases) > 0) { 
-      $myDiseases = explode(",", $myDiseases);
-      $chosenMyDisease = $myDiseases[GetRandom(0, count($myDiseases) - 1)];
-      $chosenMyDisease = CleanTarget($this->controller, $chosenMyDisease);
-    }
-    if (SearchCount($theirDiseases) > 0) {
-      $theirDiseases = explode(",", $theirDiseases);
-      $chosenTheirDisease = $theirDiseases[GetRandom(0, count($theirDiseases) - 1)];
-      $chosenTheirDisease = CleanTarget($this->controller, $chosenTheirDisease);
-    }
-    foreach ([$chosenMyDisease, $chosenTheirDisease] as $chosenDisease) {
-      $obj = CleanTargetToObject($this->controller, $chosenDisease);
-      if ($obj != "" && $obj->Index() != -1) {
-        $srcPlayer = str_contains($chosenDisease, "MY") ? $this->controller : $otherPlayer;
-        $destPlayer = OtherPlayer($srcPlayer);
-        WriteLog("Player $srcPlayer gave their " . CardLink($obj->CardID()) . " to Player $destPlayer!");
-        StealAura($srcPlayer, $obj->Index(), $destPlayer, "-", realSteal:false);
-      }
-    }
+    SwapSpit($this->controller);
   }
 }
 
@@ -1980,7 +1962,7 @@ class cogwerx_gyrostriders extends Card {
     }
   }
 
-  function EffectNeedsAttaching() {
+  function EffectNeedsAttaching($effectIndex) {
     return true;
   }
 
@@ -2115,3 +2097,812 @@ class codex_of_exertion_yellow extends Card {
   }
 }
 
+
+class feverpitch_eye extends Card {
+  // Instant - Destroy this: Opt 2. Activate this only if you are infected with Inertia.
+  function __construct($controller) {
+    $this->cardID = "feverpitch_eye";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    Opt($this->cardID, 2);
+    return "";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    $Auras = new Auras($this->controller);
+    return $Auras->FindCardName("Inertia")->Index() == -1;
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
+
+  function DefaultActiveState() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Feverpitch Eye";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "ASSASSIN,MECHANOLOGIST";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Head";
+  }
+}
+
+class feverpitch_carapace extends Card {
+  // Instant - Destroy this: Gain {r}. Activate this only if you are infected with Bloodrot Pox.
+  function __construct($controller) {
+    $this->cardID = "feverpitch_carapace";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    GainResources(1, $this->controller);
+    return "";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    $Auras = new Auras($this->controller);
+    return $Auras->FindCardName("Bloodrot Pox")->Index() == -1;
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
+
+  function DefaultActiveState() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Feverpitch Carapace";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "ASSASSIN,MECHANOLOGIST";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Chest";
+  }
+}
+
+class bluster_thrusters extends Card {
+  // Action - Destroy this: {u} up to 1 dagger and pistol you control. Go again
+  function __construct($controller) {
+    $this->cardID = "bluster_thrusters";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    UntapTwoWeapons($this->controller, "Dagger", "Pistol");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Bluster Thrusters";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "ASSASSIN,MECHANOLOGIST";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Arms";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class feverpitch_boots extends Card {
+  // Instant - Destroy this: Target attack gets go again. Activate this only if you are infected with Exertion.
+  function __construct($controller) {
+    $this->cardID = "feverpitch_boots";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    $targetAttack = MZIndexToObject($this->controller, $target);
+    $uid = str_contains($target, "LAYER") ? $targetAttack->LayerUniqueID() : $targetAttack->UniqueID();
+    AddCurrentTurnEffect($this->cardID, $this->controller, uniqueID:$uid);
+    return "";
+  }
+
+  function EffectNeedsAttaching($effectIndex) {
+    return true;
+  }
+
+  function CurrentEffectGrantsGoAgain($param) {
+    return true;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+    $attacks = implode(",", TargetAttack($this->controller));
+    Await($this->controller, "ChooseMultiZone", "index", context: "Target an attack to give go again", indices:$attacks, subsequent:0);
+    Await($this->controller, "SetLayerTarget", layerID:$this->cardID, final:true);
+  }
+
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    $Auras = new Auras($this->controller);
+    $attacks = TargetAttack($this->controller);
+    if (count($attacks) == 0) return true;
+    return $Auras->FindCardName("Exertion")->Index() == -1;
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
+
+  function DefaultActiveState() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Feverpitch Boots";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "ASSASSIN,MECHANOLOGIST";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Legs";
+  }
+}
+
+class ill_intent_illuminators extends Card {
+  // Action - {r}, destroy this: Give an opponent an Inertia token you control. Go again
+  function __construct($controller) {
+    $this->cardID = "ill_intent_illuminators";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    GiveDisease($this->controller, name:"Inertia");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Ill Intent Illuminators";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "ASSASSIN,RANGER";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Head";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class ill_intent_transfuser extends Card {
+  // Action - {r}{r}{r}, destroy this: Give an opponent a Bloodrot Pox token you control. Go again
+  function __construct($controller) {
+    $this->cardID = "ill_intent_transfuser";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    GiveDisease($this->controller, name:"Bloodrot Pox");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function AbilityCost() {
+    return 3;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Ill Intent Transfuser";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "ASSASSIN,RANGER";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Chest";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class point_drawers extends Card {
+  // Action - Destroy this: {u} up to 1 bow and dagger you control. Go again
+  function __construct($controller) {
+    $this->cardID = "point_drawers";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    UntapTwoWeapons($this->controller, "Bow", "Dagger");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Point Drawers";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "ASSASSIN,RANGER";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Arms";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class ill_intent_steps extends Card {
+  // Action - {r}{r}, destroy this: Give an opponent an Exertion token you control. Go again
+  function __construct($controller) {
+    $this->cardID = "ill_intent_steps";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    GiveDisease($this->controller, name:"Exertion");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function AbilityCost() {
+    return 2;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Ill Intent Steps";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "ASSASSIN,RANGER";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Legs";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class prescription_perceptors extends Card {
+  // Action - Destroy this: Cure an Inertia disease you control. Go again (Destroy it.)
+  function __construct($controller) {
+    $this->cardID = "prescription_perceptors";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    CureDisease($this->controller, "Inertia");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Prescription Perceptors";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "MECHANOLOGIST,RANGER";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Head";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class prescription_pulmonic extends Card {
+  // Action - Destroy this: Cure a Bloodrot Pox disease you control. Go again (Destroy it.)
+  function __construct($controller) {
+    $this->cardID = "prescription_pulmonic";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    CureDisease($this->controller, "Bloodrot Pox");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Prescription Pulmonic";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "MECHANOLOGIST,RANGER";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Chest";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class grease_knockers extends Card {
+  // Action - Destroy this: {u} up to 1 bow and pistol you control. Go again
+  function __construct($controller) {
+    $this->cardID = "grease_knockers";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    UntapTwoWeapons($this->controller, "Bow", "Pistol");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Grease Knockers";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "MECHANOLOGIST,RANGER";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Arms";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class prescription_pacers extends Card {
+  // Action - Destroy this: Cure an Exertion disease you control. Go again (Destroy it.)
+  function __construct($controller) {
+    $this->cardID = "prescription_pacers";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    CureDisease($this->controller, "Exertion");
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Prescription Pacers";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "MECHANOLOGIST,RANGER";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Legs";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class plaguespreader_hood extends Card {
+  // Action - {r}, destroy this: Create an Inertia token under each hero's control. Go again
+  function __construct($controller) {
+    $this->cardID = "plaguespreader_hood";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    foreach ([$this->controller, OtherPlayer($this->controller)] as $player)
+      PlayAura("inertia", $player, effectAgent:$this->controller, effectSource:$this->cardID, effectController:$this->controller);
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Plaguespreader Hood";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "GENERIC";
+  }
+
+  function SpecialTalent() {
+    return "CHAOS";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Head";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class plaguespreader_carapace extends Card {
+  // Action - {r}, destroy this: Create a Bloodrot Pox token under each hero's control. Go again
+  function __construct($controller) {
+    $this->cardID = "plaguespreader_carapace";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    foreach ([$this->controller, OtherPlayer($this->controller)] as $player)
+      PlayAura("bloodrot_pox", $player, effectAgent:$this->controller, effectSource:$this->cardID, effectController:$this->controller);
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Plaguespreader Carapace";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "GENERIC";
+  }
+
+  function SpecialTalent() {
+    return "CHAOS";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Chest";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class exchange_pleasantries extends Card {
+  // Action - Destroy this: Choose a disease token you control at random. Target opponent chooses a disease token they control at random. Give them to each other. Go again
+  function __construct($controller) {
+    $this->cardID = "exchange_pleasantries";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    SwapSpit($this->controller);
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function SpecialName() {
+    return "Exchange Pleasantries";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "GENERIC";
+  }
+
+  function SpecialTalent() {
+    return "CHAOS";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Arms";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
+
+class plaguespreader_boots extends Card {
+  // Action - {r}, destroy this: Create an Exertion token under each hero's control. Go again
+  function __construct($controller) {
+    $this->cardID = "plaguespreader_boots";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    foreach ([$this->controller, OtherPlayer($this->controller)] as $player)
+      PlayAura("exertion", $player, effectAgent:$this->controller, effectSource:$this->cardID, effectController:$this->controller);
+    return "";
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->Destroy();
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function SpecialName() {
+    return "Plaguespreader Boots";
+  }
+
+  function SpecialBlock() {
+    return 0;
+  }
+
+  function SpecialClass() {
+    return "GENERIC";
+  }
+
+  function SpecialTalent() {
+    return "CHAOS";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Legs";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}

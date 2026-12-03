@@ -105,7 +105,9 @@ function ARCMechanologistHitEffect($cardID, $from)
 
 function HasBoost($cardID, $player)
 {
-  if(SearchCurrentTurnEffects("evo_speedslip_blue", $player) && TypeContains($cardID, "AA", $player)) return true;
+  global $Stack, $CurrentTurnEffects;
+  $Layer = $Stack->TopLayer($cardID);
+  if($CurrentTurnEffects->FindSpecificEffect("evo_speedslip_blue", $Layer->UniqueID())->Index() != -1 && TypeContains($cardID, "AA", $player)) return true;
   $card = GetClass($cardID, $player);
   if ($card != "-") return $card->HasBoost();
   return GeneratedHasBoost($cardID);
@@ -113,8 +115,9 @@ function HasBoost($cardID, $player)
 
 function Boost($cardID)
 {
-  global $currentPlayer;
-  if(SearchCurrentTurnEffects("evo_speedslip_blue", $currentPlayer) && GeneratedHasBoost($cardID)) {
+  global $currentPlayer, $Stack, $CurrentTurnEffects;
+  $Layer = $Stack->TopLayer($cardID);
+  if($CurrentTurnEffects->FindSpecificEffect("evo_speedslip_blue", $Layer->UniqueID())->Index() != -1 && GeneratedHasBoost($cardID)) {
       $amountBoostChoices = "0,1,2";
       AddDecisionQueue("SETDQCONTEXT", $currentPlayer, "Choose how many times you want to activate boost on " . CardLink($cardID, $cardID));
       AddDecisionQueue("BUTTONINPUT", $currentPlayer, $amountBoostChoices);

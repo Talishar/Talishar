@@ -728,6 +728,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       $hand = &GetHand($player);
       if (isset($hand[$lastResult])) {
         $cardID = $hand[$lastResult];
+        NoteDeckPutSource($player, "HAND", $lastResult);
         array_splice($hand, $lastResult, 1);
       }
       else $cardID = "";
@@ -830,6 +831,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       $index = $lastResult;
       $arsenal = &GetArsenal($player);
       $cardToReturn = $arsenal[$index];
+      NoteDeckPutSource($player, "ARS", $index);
       RemoveArsenalEffects($player, $cardToReturn, $arsenal[$index + 5]);
       array_splice($arsenal, $index, ArsenalPieces());
       return $cardToReturn;
@@ -860,6 +862,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
           $index = (int)$lastResult[$i];
           if (isset($hand[$index])) {
             $cardsArr[] = $hand[$index];
+            NoteDeckPutSource($player, "HAND", $index);
             $removeKeys[$index] = true;
           }
         }
@@ -1381,6 +1384,9 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       return $lastResult;
     case "WRITELOGCARDLINK":
       WriteLog(CardLink($parameter, $parameter) . " was chosen");
+      return $lastResult;
+    case "LOGWAGER":
+      WriteLog("Player $player " . ($lastResult == "YES" ? "wagered" : "chose not to wager") . " for " . CardLink($parameter));
       return $lastResult;
     case "WRITELOGMZCARDLINK":
       if (str_contains($parameter, "THEIR")) $player = (OtherPlayer($player));
@@ -2568,6 +2574,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       PlayCardSkipCosts($lastResult, "DECK");
       return $lastResult;
     case "BRAVOSTARSHOW":
+      if (!is_array($lastResult)) return $lastResult;
       $hand = &GetHand($player);
       $cardsArr = [];
       $hasLightning = false;
@@ -3705,6 +3712,12 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
             AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);
             AddDecisionQueue("PLAYAURA", $currentPlayer, "<-", 1);
             return $lastResult;
+          case "MYPERMANENTS":
+            AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYDECK:$search", 1);
+            AddDecisionQueue("MAYCHOOSEMULTIZONE", $currentPlayer, "<-", 1);
+            AddDecisionQueue("MZREMOVE", $currentPlayer, "-", 1);
+            AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);
+            Await($player, "PlayPermanent", lastResultName:"cardID", from:"DECK");
           default:
             break;
         }
@@ -3983,14 +3996,6 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       BanishCardForPlayer($deck[$index], $player, "DECK", "TRAPDOOR");
       RemoveDeck($player, $index);
       WriteLog("Player {$player} banishes a card face down");
-      return $lastResult;
-    case "HUNTSMANMARK":
-      if ($lastResult != "PASS") {
-        $otherPlayer = 3 - $player;
-        $index = $parameter == -1 ? -1 : SearchCharacterForUniqueID($parameter, $player);
-        if ($index != -1) DestroyCharacter($player, $index);
-        MarkHero($otherPlayer);
-      }
       return $lastResult;
     case "IFTYPEREVEALED":
       $cards = explode(",", $lastResult);

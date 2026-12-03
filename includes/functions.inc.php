@@ -651,10 +651,13 @@ function CompletedGameResult($conceded = false)
 		);
 	}
 
-	$requests[] = PrepareFaBInsightsRequest($gameResultID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic);
+	$shareGlobalStats = !$p1StatsDisabled || !$p2StatsDisabled;
+	if ($shareGlobalStats) {
+		$requests[] = PrepareFaBInsightsRequest($gameResultID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic, $p1StatsDisabled, $p2StatsDisabled);
+	}
 
 	$bazaarRequest = null;
-	if (IsFaBBazaarDeckLink($p1DeckLink) || IsFaBBazaarDeckLink($p2DeckLink)) {
+	if ($shareGlobalStats && (IsFaBBazaarDeckLink($p1DeckLink) || IsFaBBazaarDeckLink($p2DeckLink))) {
 		$bazaarRequest = PrepareFaBBazaarRequest($gameResultID, $p1DeckLink, $p2DeckLink, $p1deckbuilderID, $p2deckbuilderID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID, $conceded, $countWinnerDeck, $countLoserDeck, $isPublic);
 	}
 	$wasFaBBazaarResultsSent = ($bazaarRequest !== null);
@@ -688,15 +691,16 @@ function CompletedGameResult($conceded = false)
 
 function PrepareFabraryRequest($gameID, $p1Decklink, $p1Deck, $p1Hero, $p1deckbuilderID, $p2Decklink, $p2Deck, $p2Hero, $p2deckbuilderID, $format, $gameGUID = "", $conceded = false, $isPublic = true)
 {
-	global $gameName;
+	global $gameName, $playerHashSalt;
 	$url = "https://atofkpq0x8.execute-api.us-east-2.amazonaws.com/prod/v1/results";
 	$payloadArr = [];
-	$payloadArr['gameID'] = $gameID;
-	$payloadArr['gameName'] = $gameName;
+	$payloadArr['gameID'] = StatsGameToken($gameGUID, $playerHashSalt, "fabrary");
+	$payloadArr['gameName'] = "";
 	$payloadArr['deck1'] = json_decode(SerializeGameResult(1, $p1Decklink, $p1Deck, $gameID, $p2Hero, $gameName, $p1deckbuilderID));
 	$payloadArr['deck2'] = json_decode(SerializeGameResult(2, $p2Decklink, $p2Deck, $gameID, $p1Hero, $gameName, $p2deckbuilderID));
+	StripDeckGameNumbers($payloadArr);
 	$payloadArr["format"] = $format;
-	$payloadArr['gameGUID'] = $gameGUID;
+	$payloadArr['gameGUID'] = "";
 	$payloadArr['conceded'] = $conceded;
 	$payloadArr['isPublic'] = $isPublic;
 
@@ -713,26 +717,42 @@ function HashPlayerName($name, $salt) {
     return hash_hmac('sha256', $name, $salt);
 }
 
-function PrepareFaBInsightsRequest($gameID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID = "", $conceded = false, $countWinnerDeck = 0, $countLoserDeck = 0, $isPublic = true)
+function StatsGameToken($gameGUID, $salt, $service)
 {
-	global $gameName, $p1uid, $p2uid, $playerHashSalt;
+	if (empty($gameGUID) || empty($salt)) return bin2hex(random_bytes(16));
+	return hash_hmac('sha256', "game|" . $service . "|" . $gameGUID, $salt);
+}
 
-	$hashedP1Name = HashPlayerName($p1uid, $playerHashSalt);
-	$hashedP2Name = HashPlayerName($p2uid, $playerHashSalt);
+function StripDeckGameNumbers(&$payloadArr)
+{
+	foreach (['deck1', 'deck2'] as $deckKey) {
+		if (!is_object($payloadArr[$deckKey] ?? null)) continue;
+		$payloadArr[$deckKey]->gameId = "";
+		$payloadArr[$deckKey]->gameName = "";
+	}
+}
+
+function PrepareFaBInsightsRequest($gameID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID = "", $conceded = false, $countWinnerDeck = 0, $countLoserDeck = 0, $isPublic = true, $p1StatsDisabled = false, $p2StatsDisabled = false)
+{
+	global $p1uid, $p2uid, $playerHashSalt;
+
+	$hashedP1Name = $p1StatsDisabled ? "" : HashPlayerName($p1uid, $playerHashSalt);
+	$hashedP2Name = $p2StatsDisabled ? "" : HashPlayerName($p2uid, $playerHashSalt);
 
 	$url = "https://fab-insights.azurewebsites.net/api/send_results";
 
 	$payloadArr = [];
-	$payloadArr['gameID'] = $gameID;
-	$payloadArr['gameName'] = $gameName;
+	$payloadArr['gameID'] = StatsGameToken($gameGUID, $playerHashSalt, "insights");
+	$payloadArr['gameName'] = "";
 	$payloadArr['player1Name'] = $hashedP1Name;
 	$payloadArr['player2Name'] = $hashedP2Name;
 	$payloadArr['deck1'] = json_decode($detailedResult1Json);
 	$payloadArr['deck2'] = json_decode($detailedResult2Json);
+	StripDeckGameNumbers($payloadArr);
 	if (isset($payloadArr['deck1']->turnResults)) $payloadArr['deck1']->turnLog = GetCardTurnLog(1);
 	if (isset($payloadArr['deck2']->turnResults)) $payloadArr['deck2']->turnLog = GetCardTurnLog(2);
 	$payloadArr["format"] = $format;
-	$payloadArr['gameGUID'] = $gameGUID;
+	$payloadArr['gameGUID'] = "";
 	$payloadArr['conceded'] = $conceded;
 	$payloadArr['countWinnerDeck'] = $countWinnerDeck;
 	$payloadArr['countLoserDeck'] = $countLoserDeck;
@@ -743,7 +763,7 @@ function PrepareFaBInsightsRequest($gameID, $detailedResult1Json, $detailedResul
 
 function PrepareFaBBazaarRequest($gameID, $p1DeckLink, $p2DeckLink, $p1deckbuilderID, $p2deckbuilderID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID = "", $conceded = false, $countWinnerDeck = 0, $countLoserDeck = 0, $isPublic = true)
 {
-	global $gameName;
+	global $playerHashSalt;
 
 	$deckId = (IsFaBBazaarDeckLink($p1DeckLink) ? $p1deckbuilderID : null)
 		?: (IsFaBBazaarDeckLink($p2DeckLink) ? $p2deckbuilderID : null);
@@ -753,14 +773,15 @@ function PrepareFaBBazaarRequest($gameID, $p1DeckLink, $p2DeckLink, $p1deckbuild
 	$p2TurnLog = &GetCardTurnLog(2);
 
 	$payloadArr = [];
-	$payloadArr['gameID'] = $gameID;
-	$payloadArr['gameName'] = $gameName;
+	$payloadArr['gameID'] = StatsGameToken($gameGUID, $playerHashSalt, "bazaar");
+	$payloadArr['gameName'] = "";
 	$payloadArr['deck1'] = json_decode($detailedResult1Json);
 	$payloadArr['deck1']->turnLog = $p1TurnLog;
 	$payloadArr['deck2'] = json_decode($detailedResult2Json);
 	$payloadArr['deck2']->turnLog = $p2TurnLog;
+	StripDeckGameNumbers($payloadArr);
 	$payloadArr['format'] = $format;
-	$payloadArr['gameGUID'] = $gameGUID;
+	$payloadArr['gameGUID'] = "";
 	$payloadArr['conceded'] = $conceded;
 	$payloadArr['countWinnerDeck'] = $countWinnerDeck;
 	$payloadArr['countLoserDeck'] = $countLoserDeck;
@@ -1515,6 +1536,39 @@ function BanIP($ip, $bannedBy = "")
 	mysqli_close($conn);
 	if ($success) InvalidateIPBanCache($ip);
 	return $success;
+}
+
+function UnbanIP($ip)
+{
+	$conn = GetDBConnection(DBL_BAN_PLAYER);
+	if (!$conn) return false;
+	EnsureBannedIPsTable($conn);
+	$sql = "DELETE FROM banned_ips WHERE ip = ?";
+	$stmt = mysqli_stmt_init($conn);
+	$success = false;
+	if (mysqli_stmt_prepare($stmt, $sql)) {
+		mysqli_stmt_bind_param($stmt, "s", $ip);
+		$success = mysqli_stmt_execute($stmt);
+		mysqli_stmt_close($stmt);
+	}
+	mysqli_close($conn);
+	if (!$success) return false;
+	$bannedIPsFile = dirname(__DIR__) . "/HostFiles/bannedIPs.txt";
+	$handle = @fopen($bannedIPsFile, "c+");
+	if ($handle) {
+		if (flock($handle, LOCK_EX)) {
+			$lines = preg_split('/\r\n|\r|\n/', stream_get_contents($handle));
+			$kept = array_filter($lines, fn($line) => trim($line) !== "" && trim($line) !== $ip);
+			ftruncate($handle, 0);
+			rewind($handle);
+			fwrite($handle, count($kept) > 0 ? implode("\r\n", $kept) . "\r\n" : "");
+			fflush($handle);
+			flock($handle, LOCK_UN);
+		}
+		fclose($handle);
+	}
+	InvalidateIPBanCache($ip);
+	return true;
 }
 
 function IsIPInCIDR($ip, $cidr)

@@ -355,7 +355,8 @@ function AddLayer($cardID, $player, $parameter, $target = "-", $additionalCosts 
   $layerUID = $layerUID == "-" ? GetUniqueId($cardID, $player) : $layerUID;
   static $skipOrderingIDs = ["seismic_surge" => true];
   $skipOrdering = isset($skipOrderingIDs[$parameter]) || $skipOrdering;
-  $hitEffects = ["ONHITEFFECT"=>true, "EFFECTHITEFFECT"=>true, "CRUSHEFFECT"=>true, "TOWEREFFECT"=>true, "MAINCHARHITEFFECT"=>true];
+  $hitEffects = ["ONHITEFFECT"=>true, "EFFECTHITEFFECT"=>true, "CRUSHEFFECT"=>true, "TOWEREFFECT"=>true, "MAINCHARHITEFFECT"=>true,
+                 "COMBATDAMAGE"=>true];
   if (($hitEffects[$additionalCosts] ?? false) && HitEffectsArePrevented($EffectContext)) return count($layers);
   if (($additionalCosts == "ONHITEFFECT" || $additionalCosts == "ATTACKTRIGGER") && $uniqueID == "-") $uniqueID = $CombatChain->AttackCard()->UniqueID();
   if ($cardID == "TRIGGER" && !$skipOrdering) { // put triggers into "pre-layers" where they can be ordered
@@ -1105,8 +1106,6 @@ function AddOnHitTrigger($cardID, $uniqueID = -1, $source = "-", $targetPlayer =
       break;
     case "hunters_klaive":
     case "hunters_klaive_r":
-    case "mark_of_the_huntsman":
-    case "mark_of_the_huntsman_r":
     case "spiders_bite":
     case "nerve_scalpel":
     case "nerve_scalpel_r":
@@ -1378,14 +1377,6 @@ function AddCardEffectHitTrigger($cardID, $sourceID = "-", $targetPlayer = "-", 
     case "mask_of_shifting_perspectives":
       if (SubtypeContains($source, "Dagger")) {
         AddLayer("TRIGGER", $mainPlayer, $parameter, $cardID, "EFFECTHITEFFECT", $source);
-      }
-      break;
-    case "plunder_run_red-1": //triggers that won't apply on flick
-    case "plunder_run_yellow-1":
-    case "plunder_run_blue-1":
-      if (TypeContains($source, "AA")) {
-        AddLayer("TRIGGER", $mainPlayer, $parameter, $cardID, "EFFECTHITEFFECT", $source);
-        $remove = true;
       }
       break;
     case "force_of_nature_blue-HIT":
@@ -2868,6 +2859,7 @@ function ProcessTrigger($player, $parameter, $uniqueID, $target = "-", $addition
         if ($additionalCosts == "DAMAGE") {
           $defHero = new CharacterCard(0, $defPlayer);
           SetDamageSourceUID($defHero->UniqueID());
+          AddEvent("RIPTIDE_SPIKES", "$defPlayer:$mainPlayer");
           DamageTrigger($mainPlayer, 1, "DAMAGE", $parameter, $defPlayer);
         }
         else SuperReload();
@@ -2967,12 +2959,6 @@ function ProcessTrigger($player, $parameter, $uniqueID, $target = "-", $addition
           AddDecisionQueue("MZREMOVE", $player, "-", 1);
           AddDecisionQueue("WRITELOG", $player, "Added to soul by Light of Sol", 1);
         }
-        break;
-      case "prism_awakener_of_sol":
-      case "prism_advent_of_thrones":
-        MZMoveCard($player, "MYDECK:subtype=Figment", "MYPERMANENTS", may: true);
-        AddDecisionQueue("PLAYABILITY", $player, "-", 1);
-        AddDecisionQueue("SHUFFLEDECK", $player, "-", 1);
         break;
       case "figment_of_ravages_yellow":
         DealArcane(1, 2, "PLAYCARD", "figment_of_ravages_yellow", false, $player, resolvedTarget: $target);

@@ -347,6 +347,8 @@
   function AskWager($cardID) {
     global $currentPlayer;
     if (AlwaysWagerActive($currentPlayer)) {
+      AddDecisionQueue("PASSPARAMETER", $currentPlayer, "YES");
+      AddDecisionQueue("LOGWAGER", $currentPlayer, $cardID);
       AddDecisionQueue("ADDCURRENTTURNEFFECT", $currentPlayer, $cardID . "!PLAY");
       AddOnWagerEffects();
       return;
@@ -355,6 +357,7 @@
     AddDecisionQueue("SETDQVAR", $currentPlayer, "0");
     AddDecisionQueue("SETDQCONTEXT", $currentPlayer, "Do you want to wager for <0>?");
     AddDecisionQueue("YESNO", $currentPlayer, "-");
+    AddDecisionQueue("LOGWAGER", $currentPlayer, $cardID);
     AddDecisionQueue("NOPASS", $currentPlayer, "-");
     AddDecisionQueue("ADDCURRENTTURNEFFECT", $currentPlayer, $cardID . "!PLAY", 1);
 

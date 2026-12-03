@@ -10,7 +10,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   exit();
 }
 
-if ($_SERVER['SERVER_NAME'] !== 'localhost' && $_SERVER['SERVER_NAME'] !== '127.0.0.1') {
+// SERVER_NAME comes from the request's Host header, so only the local stack's
+// DOMAIN setting (docker-compose.yml) enables this tool.
+if (getenv("DOMAIN") !== "localhost" || ($_SERVER['SERVER_NAME'] !== 'localhost' && $_SERVER['SERVER_NAME'] !== '127.0.0.1')) {
   http_response_code(403);
   exit();
 }

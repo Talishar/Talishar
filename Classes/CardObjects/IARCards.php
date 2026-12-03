@@ -357,8 +357,7 @@ class corrupted_corpse extends Card {
 }
 
 class viserai_base extends BaseCard {
-
-  function ProcessTrigger() {
+  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
     global $CS_NumRunechantsCreated, $CS_OriginalHero;
     $Deck = new Deck($this->controller);
     if (!$Deck->Empty()) {
@@ -370,9 +369,17 @@ class viserai_base extends BaseCard {
         WriteLog(CardLink($Hero->CardID())." has usurped the Shadow Throne!");
         SetClassState($this->controller, $CS_OriginalHero, $this->cardID);
         $Hero = new CharacterCard(0, $this->controller);
-        $Hero->Become("viserai_usurper");
+        $Hero->Become($this->Backside());
       }
     }
+  }
+
+  function Backside() {
+    return "viserai_usurper";
+  }
+
+  function DefaultActiveState() {
+    return 1;
   }
 }
 
@@ -382,10 +389,6 @@ class viserai_the_forsaken extends Card {
     $this->controller = $controller;
     $this->baseCard = new viserai_base($this->cardID, $this->controller);
   }
-
-  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
-    $this->baseCard->ProcessTrigger();
-  }
 }
 
 class viserai_between_worlds extends Card {
@@ -393,10 +396,6 @@ class viserai_between_worlds extends Card {
     $this->cardID = "viserai_between_worlds";
     $this->controller = $controller;
     $this->baseCard = new viserai_base($this->cardID, $this->controller);
-  }
-
-  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
-    $this->baseCard->ProcessTrigger();
   }
 }
 
@@ -409,7 +408,8 @@ class viserai_usurper extends Card {
   private
   function EndPhaseAbility() {
     global $CS_IARGatesMadeorUsed;
-    if (GetClassState($this->controller, $CS_IARGatesMadeorUsed) >= 1) {
+    $Hero = new CharacterCard(0, $this->controller);
+    if (GetClassState($this->controller, $CS_IARGatesMadeorUsed) >= 1 && $Hero->IsActive()) {
       $message = "if_you_want_to_forsake_your_throne";
       $context = "Do you wish to forsake your throne?";
       Await($this->controller, "YesNo", message: $message, context: $context, subsequent:0);
@@ -430,15 +430,23 @@ class viserai_usurper extends Card {
   }
 
   function SpecificLogic() {
-    global $CS_OriginalHero;
     $Hero = new CharacterCard(0, $this->controller);
-    $Hero->Become(GetClassState($this->controller, $CS_OriginalHero));
+    $Hero->Become($this->Frontside());
   }
 
   function PermanentGivesAttackGoAgain($attackID) {
     global $mainPlayer, $CS_NumBloodDebtAttacksPlayed;
     $isFirstBloodDebtAttack = HasBloodDebt($attackID, $mainPlayer) && TypeContains($attackID, "AA") && GetClassState($mainPlayer, $CS_NumBloodDebtAttacksPlayed) == 1;
     return $isFirstBloodDebtAttack;
+  }
+
+  function Frontside() {
+    global $CS_OriginalHero;
+    return GetClassState($this->controller, $CS_OriginalHero);
+  }
+
+  function DefaultActiveState() {
+    return 1;
   }
 }
 
@@ -2273,7 +2281,7 @@ class battle_clearing_bellow_blue extends Card {
     }
   }
 
-  function EffectNeedsAttaching() {
+  function EffectNeedsAttaching($effectIndex) {
     return true;
   }
 

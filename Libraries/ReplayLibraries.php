@@ -105,6 +105,16 @@ function SaveReplayStateSnapshot(string $gameDirectory, ?string $gamestate = nul
   ) === false ? null : $pointer;
 }
 
+function ClearReplayHistory(string $gameDirectory): void
+{
+  $gameDirectory = rtrim($gameDirectory, "/\\") . "/";
+  @unlink($gameDirectory . "commandfile.txt");
+  @unlink($gameDirectory . REPLAY_LOG_FILENAME);
+  @unlink($gameDirectory . REPLAY_LOG_INDEX_FILENAME);
+  foreach (ReplayStatePointers($gameDirectory) as $pointer) @unlink(ReplayStateFilename($gameDirectory, $pointer));
+  foreach (glob($gameDirectory . "turn_*-*_Gamestate.txt") ?: [] as $filename) @unlink($filename);
+}
+
 function ReplayStatePointers(string $directory): array
 {
   $pointers = [];
@@ -403,6 +413,103 @@ function ShouldProcessReplayUndo(
 ): bool
 {
   return !$isReplay || ($isReplayAdvance && !$hasRecordedResponse);
+}
+
+const REPLAY_ARCHIVE_VERSION = 1;
+const REPLAY_ARCHIVE_MANIFEST_FILENAME = "talisharReplay.json";
+// Private to the owner's saves list; not part of the replay itself.
+const REPLAY_ARCHIVE_PRIVATE_METADATA = ["note", "favorite"];
+
+// Each gamestate carries both players' auth keys on lines of their own. The
+// shared-replay loader finds them the same way.
+function StripReplayAuthKeys(string $gamestate): string
+{
+  return (string)preg_replace('/^[0-9a-fA-F]{64}(?=\r?$)/m', '', $gamestate);
+}
+
+// Only files that make up the replay go into a download, never whatever else
+// may be sitting in the directory. Gamestates go in with their auth keys
+// stripped, so the format file's hashes are recomputed to match.
+function BuildReplayArchive(string $replayDirectory, string $archivePath): bool
+{
+  $replayDirectory = rtrim($replayDirectory, "/\\") . "/";
+  $commandFile = @file_get_contents($replayDirectory . "commandfile.txt");
+  $initialState = @file_get_contents($replayDirectory . "origGamestate.txt");
+  if (!is_string($commandFile) || !is_string($initialState)) return false;
+
+  $zip = new ZipArchive();
+  if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) return false;
+
+  $initialState = StripReplayAuthKeys($initialState);
+  $added = $zip->addFromString("origGamestate.txt", $initialState)
+    && $zip->addFromString("commandfile.txt", $commandFile);
+  if (is_file($replayDirectory . REPLAY_LOG_FILENAME)) {
+    $added = $added && $zip->addFile($replayDirectory . REPLAY_LOG_FILENAME, REPLAY_LOG_FILENAME);
+  }
+
+  $stateHashes = [];
+  foreach (ReplayStatePointers($replayDirectory) as $pointer) {
+    if (!$added) break;
+    $compressed = @file_get_contents(ReplayStateFilename($replayDirectory, $pointer));
+    $gamestate = is_string($compressed) ? @gzdecode($compressed) : false;
+    $compressed = is_string($gamestate) ? gzencode(StripReplayAuthKeys($gamestate), 3) : false;
+    if (!is_string($compressed)) {
+      $added = false;
+      break;
+    }
+    $basename = basename(ReplayStateFilename($replayDirectory, $pointer));
+    $stateHashes[(string)$pointer] = hash("sha256", StripReplayAuthKeys($gamestate));
+    $added = $zip->addFromString($basename, $compressed)
+      // Already gzipped; compressing again only costs time.
+      && $zip->setCompressionName($basename, ZipArchive::CM_STORE);
+  }
+
+  $turnStateHashes = [];
+  foreach (glob($replayDirectory . "turn_*-*_Gamestate.txt") ?: [] as $filename) {
+    $basename = basename($filename);
+    if (!$added) break;
+    if (!preg_match('/^turn_[12]-\d+_Gamestate\.txt$/', $basename)) continue;
+    $gamestate = @file_get_contents($filename);
+    if (!is_string($gamestate)) {
+      $added = false;
+      break;
+    }
+    $gamestate = StripReplayAuthKeys($gamestate);
+    $turnStateHashes[$basename] = hash("sha256", $gamestate);
+    $added = $zip->addFromString($basename, $gamestate);
+  }
+
+  // A legacy replay has no (readable) format file; it plays from commands.
+  $format = ReadReplayFormat($replayDirectory);
+  if ($format !== null) {
+    $format["initialStateHash"] = hash("sha256", $initialState);
+    $format["stateHashes"] = (object)$stateHashes;
+    $format["turnStateHashes"] = (object)$turnStateHashes;
+    $added = $added && $zip->addFromString(REPLAY_FORMAT_FILENAME, json_encode($format, JSON_UNESCAPED_SLASHES));
+  }
+
+  $metadata = json_decode((string)@file_get_contents($replayDirectory . "replayMetadata.json"), true);
+  if (is_array($metadata)) {
+    foreach (REPLAY_ARCHIVE_PRIVATE_METADATA as $key) unset($metadata[$key]);
+    $added = $added && $zip->addFromString(
+      "replayMetadata.json",
+      json_encode($metadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+    );
+  }
+
+  $added = $added && $zip->addFromString(REPLAY_ARCHIVE_MANIFEST_FILENAME, json_encode([
+    "archiveVersion" => REPLAY_ARCHIVE_VERSION,
+    "replayFormatVersion" => $format === null ? null : REPLAY_FORMAT_VERSION,
+    "authKeysStripped" => true,
+    "exportedAt" => time()
+  ], JSON_UNESCAPED_SLASHES));
+
+  if (!$added) {
+    $zip->close();
+    @unlink($archivePath);
+    return false;
+  }
+  return $zip->close();
 }
 
 function RemoveReplayDirectory(string $directory): void

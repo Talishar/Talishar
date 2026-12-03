@@ -1386,7 +1386,7 @@ class dashing_flashfoot_yellow extends Card {
   }
 
   function DamageDealtAbilities($target, $damage, $type) {
-    FirstDamageTrigger($target, $this->cardID, $this->controller);
+    FirstDamageTrigger($target, $this->cardID, $this->controller, $type);
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
@@ -1934,7 +1934,7 @@ class tempestuous_kiss_red extends Card {
   }
 
   function DamageDealtAbilities($target, $damage, $type) {
-    FirstDamageTrigger($target, $this->cardID, $this->controller);
+    FirstDamageTrigger($target, $this->cardID, $this->controller, $type);
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
@@ -1948,8 +1948,8 @@ class mercurial_skies extends BaseCard {
     AddCurrentTurnEffect($this->cardID, $this->controller);
   }
 
-  function CurrentEffectDamageEffect($target, $source) {
-    FirstDamageTrigger($target, $source, $this->controller, $this->cardID);
+  function CurrentEffectDamageEffect($target, $source, $type, $damage, &$remove, $attached=false) {
+    FirstDamageTrigger($target, $source, $this->controller, $type, $this->cardID);
   }
 
   function ProcessTrigger($target, $damage) {
@@ -2006,10 +2006,6 @@ class mercurial_skies_red extends Card {
     return $this->baseCard->CombatEffectActive();
   }
 
-  function CurrentEffectDamageEffect($target, $source, $type, $damage, &$remove, $attached=false) {
-    $this->baseCard->CurrentEffectDamageEffect($target, $source);
-  }
-
   function CurrentEffectGrantsGoAgain($param) {
     return true;
   }
@@ -2039,10 +2035,6 @@ class mercurial_skies_yellow extends Card {
     return $this->baseCard->CombatEffectActive();
   }
 
-  function CurrentEffectDamageEffect($target, $source, $type, $damage, &$remove, $attached=false) {
-    $this->baseCard->CurrentEffectDamageEffect($target, $source);
-  }
-
   function CurrentEffectGrantsGoAgain($param) {
     return true;
   }
@@ -2070,10 +2062,6 @@ class mercurial_skies_blue extends Card {
 
   function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
     return $this->baseCard->CombatEffectActive();
-  }
-
-  function CurrentEffectDamageEffect($target, $source, $type, $damage, &$remove, $attached=false) {
-    $this->baseCard->CurrentEffectDamageEffect($target, $source);
   }
 
   function CurrentEffectGrantsGoAgain($param) {
@@ -2511,7 +2499,7 @@ class prophetic_quickstep_yellow extends Card {
   }
 
   function DamageDealtAbilities($target, $damage, $type) {
-    FirstDamageTrigger($target, $this->cardID, $this->controller);
+    FirstDamageTrigger($target, $this->cardID, $this->controller, $type);
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
@@ -6108,7 +6096,7 @@ class electryn_mindmeld_yellow extends Card {
   }
 
   function DamageDealtAbilities($target, $damage, $type) {
-    FirstDamageTrigger($target, $this->cardID, $this->controller);
+    FirstDamageTrigger($target, $this->cardID, $this->controller, $type);
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
@@ -6405,8 +6393,8 @@ class singeing_flowstride extends BaseCard {
     DealArcane(1, 1, source:$this->cardID);
   }
 
-  function DamageDealtAbilities($target) {
-    FirstDamageTrigger($target, $this->cardID, $this->controller);
+  function DamageDealtAbilities($target, $damage, $type) {
+    FirstDamageTrigger($target, $this->cardID, $this->controller, $type);
   }
 
   function ProcessTrigger() {
@@ -6430,10 +6418,6 @@ class singeing_flowstride_red extends Card {
     $this->baseCard->ProcessAttackTrigger();
   }
 
-  function DamageDealtAbilities($target, $damage, $type) {
-    $this->baseCard->DamageDealtAbilities($target);
-  }
-
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
     $this->baseCard->ProcessTrigger();
   }
@@ -6453,10 +6437,6 @@ class singeing_flowstride_yellow extends Card {
 
   function ProcessAttackTrigger($target, $uniqueID) {
     $this->baseCard->ProcessAttackTrigger();
-  }
-
-  function DamageDealtAbilities($target, $damage, $type) {
-    $this->baseCard->DamageDealtAbilities($target);
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
@@ -6480,10 +6460,6 @@ class singeing_flowstride_blue extends Card {
     $this->baseCard->ProcessAttackTrigger();
   }
 
-  function DamageDealtAbilities($target, $damage, $type) {
-    $this->baseCard->DamageDealtAbilities($target);
-  }
-
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
     $this->baseCard->ProcessTrigger();
   }
@@ -6501,9 +6477,9 @@ class stunning_swipe extends BaseCard {
     DealArcane(1, 1, source:$this->cardID);
   }
 
-  function DamageDealtAbilities($target) {
+  function DamageDealtAbilities($target, $damage, $type) {
     if (IsHeroLightning($target))
-      FirstDamageTrigger($target, $this->cardID, $this->controller);
+      FirstDamageTrigger($target, $this->cardID, $this->controller, $type);
   }
 
   function ProcessTrigger() {
@@ -6531,10 +6507,6 @@ class stunning_swipe_red extends Card {
     $this->baseCard->ProcessAttackTrigger();
   }
 
-  function DamageDealtAbilities($target, $damage, $type) {
-    $this->baseCard->DamageDealtAbilities($target);
-  }
-
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
     $this->baseCard->ProcessTrigger();
   }
@@ -6556,10 +6528,6 @@ class stunning_swipe_yellow extends Card {
     $this->baseCard->ProcessAttackTrigger();
   }
 
-  function DamageDealtAbilities($target, $damage, $type) {
-    $this->baseCard->DamageDealtAbilities($target);
-  }
-
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
     $this->baseCard->ProcessTrigger();
   }
@@ -6579,10 +6547,6 @@ class stunning_swipe_blue extends Card {
 
   function ProcessAttackTrigger($target, $uniqueID) {
     $this->baseCard->ProcessAttackTrigger();
-  }
-
-  function DamageDealtAbilities($target, $damage, $type) {
-    $this->baseCard->DamageDealtAbilities($target);
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {

@@ -10,8 +10,6 @@ function HNTAbilityType($cardID): string
     "arakni_tarantula" => "AR",
     "hunters_klaive" => "AA",
     "hunters_klaive_r" => "AA",
-    "mark_of_the_huntsman" => "AA",
-    "mark_of_the_huntsman_r" => "AA",
     "graphene_chelicera" => "AA",
     "cindra_dracai_of_retribution" => "I",
     "cindra" => "I",
@@ -44,8 +42,6 @@ function HNTAbilityCost($cardID): int
   return match ($cardID) {
     "hunters_klaive" => 2,
     "hunters_klaive_r" => 2,
-    "mark_of_the_huntsman" => 2,
-    "mark_of_the_huntsman_r" => 2,
     "graphene_chelicera" => 1,
     "cindra_dracai_of_retribution" => 3 - ($mainPlayer == $currentPlayer ? NumDraconicChainLinks() : 0),
     "cindra" => 3 - ($mainPlayer == $currentPlayer ? NumDraconicChainLinks() : 0),
@@ -867,12 +863,6 @@ function HNTHitEffect($cardID, $uniqueID = -1, $target="-"): void
     case "hunters_klaive_r":
       $target = $target == "-" ? $defPlayer : $target;
       MarkHero($target);
-      break;
-    case "mark_of_the_huntsman":
-    case "mark_of_the_huntsman_r":
-      AddDecisionQueue("YESNO", $mainPlayer, "if you want to destroy " . CardLink($cardID, $cardID) . " and mark the opponent", 0, 1);
-      AddDecisionQueue("NOPASS", $mainPlayer, "-", 1);
-      AddDecisionQueue("HUNTSMANMARK", $mainPlayer, $uniqueID);
       break;
     case "kiss_of_death_red":
       // For an AI working on this, this effect should also add a copy of cracked bauble to the top of the turn player's deck

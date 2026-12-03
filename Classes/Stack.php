@@ -326,4 +326,8 @@ class AttackLayer {
   function SourceUniqueID() {
     return $this->attackQueue[$this->index + 5] ?? "-";
   }
+
+  function UniqueID() {
+    return $this->attackQueue[$this->index + 6] ?? "-";
+  }
 }

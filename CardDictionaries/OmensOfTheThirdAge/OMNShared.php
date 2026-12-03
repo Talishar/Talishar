@@ -157,12 +157,13 @@ function HoloFlicker($player, $MZIndex) {
 	}
 }
 
-function FirstDamageTrigger($target, $cardID, $player, $effectID="-") {
+function FirstDamageTrigger($target, $cardID, $player, $type="-", $effectID="-") {
 	global $CombatChain, $CCS_AttackDamageDealtToHero;
 	$triggeringCard = $effectID == "-" ? $cardID : $effectID;
+	$additionalCosts = $type == "COMBAT" ? "COMBATDAMAGE" : "DAMAGE";
 	if ($CombatChain->AttackCard()->ID() != $cardID) return; // for now only make this work when it's the active link
 	if (IsHeroDamageTarget($target) && GetCombatChainState($CCS_AttackDamageDealtToHero) == 0) {
-		AddLayer("TRIGGER", $player, $triggeringCard, $target);
+		AddLayer("TRIGGER", $player, $triggeringCard, $target, $additionalCosts);
 	}
 }
 
@@ -196,9 +197,10 @@ function TargetAttackActionCard($player="", $talent="", $maxCost=-1) {
 function TargetAttack($player) {
 	global $Stack, $CombatChain, $ChainLinks, $CCS_GoesWhereAfterLinkResolves, $AttackQueue;
 	$targets = [];
-	if (IsLayerStep()) {
-		$botLayer = $Stack->BottomLayer();
-		$targets[] = "LAYER-" . $botLayer->Index();
+	for ($i = 0; $i < $Stack->NumLayers(); ++$i) {
+		$Layer = $Stack->Card($i, true);
+		if (IsAttackLayer($Layer->Index()))
+			$targets[] = "LAYER-" . $Layer->Index();
 	}
 
 	$i = 0;

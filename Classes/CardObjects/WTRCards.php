@@ -91,7 +91,7 @@ class anothos extends Card {
     return "";
   }
 
-  function WeaponPowerModifier($basePower) {
+  function WeaponPowerModifier($basePower, $from) {
     return SearchCount(SearchPitch($this->controller, minCost: 3)) >= 2 ? $basePower+2 : $basePower;
   }
 
@@ -691,7 +691,7 @@ class crazy_brew_blue extends Card {
       $Effect->ApplyToUniqueID($uniqueID);
   }
 
-  function EffectNeedsAttaching() {
+  function EffectNeedsAttaching($effectIndex) {
     return true;
   }
 
@@ -704,6 +704,7 @@ class crazy_brew_blue extends Card {
   }
 
   function PayAdditionalCosts($from, $index = '-') {
+    if ($from != "PLAY") return;
     $ItemCard = new ItemCard($index, $this->controller);
     $ItemCard->Destroy();
   }
@@ -1787,7 +1788,7 @@ class nimblism extends BaseCard {
       $Effect->ApplyToUniqueID($uniqueID);
   }
 
-  function EffectNeedsAttaching() {
+  function EffectNeedsAttaching($effectIndex) {
     return true;
   }
 }

@@ -495,9 +495,9 @@ class Card {
     return;
   }
 
-  function WeaponPowerModifier($basePower) {
+  function WeaponPowerModifier($basePower, $from) {
     if (isset($this->baseCard) && method_exists($this->baseCard, "WeaponPowerModifier"))
-      return $this->baseCard->WeaponPowerModifier($basePower);
+      return $this->baseCard->WeaponPowerModifier($basePower, $from);
     // this function is distinct for PowerModifier, use if for weapons that buff themselves
     // (like anothos) rather than weapons that buff their attacks (like starfall)
     return $basePower;
@@ -1479,10 +1479,10 @@ class Card {
     return false;
   }
 
-  function EffectNeedsAttaching() { // if true, the effect will be inactive until it sets an "applies to unique ID"
+  function EffectNeedsAttaching($effectIndex) { // if true, the effect will be inactive until it sets an "applies to unique ID"
     // ultimately all "next attack gets" effects should use this
     if (isset($this->baseCard) && method_exists($this->baseCard, "EffectNeedsAttaching"))
-      return $this->baseCard->EffectNeedsAttaching();
+      return $this->baseCard->EffectNeedsAttaching($effectIndex);
     return false;
   }
 

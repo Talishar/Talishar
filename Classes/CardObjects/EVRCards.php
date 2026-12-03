@@ -2548,7 +2548,7 @@ class teklo_pounder_blue extends Card {
 		return 2;
 	}
 
-	function EffectNeedsAttaching() {
+	function EffectNeedsAttaching($effectIndex) {
 		return true;
 	}
 }

@@ -108,4 +108,72 @@ class ReplayLibrariesTest extends TestCase
         self::assertFalse(ValidateReplayStateFiles($this->replayDirectory));
         self::assertNull(ReadReplayStateSnapshot($this->replayDirectory, 1));
     }
+
+    public function testArchiveHoldsReplayFilesWithoutPrivateMetadata(): void
+    {
+        $keys = str_repeat('a1', 32) . "\r\n" . str_repeat('B2', 32) . "\r\n";
+        $commands = "1 StartTurn 1 0\r\n1 99 0 0 0\r\n";
+        file_put_contents($this->gameDirectory . '/commandfile.txt', $commands);
+        file_put_contents($this->gameDirectory . '/gamestate.txt', "resulting state\r\n" . $keys);
+        file_put_contents($this->gameDirectory . '/turn_1-1_Gamestate.txt', "turn one state\r\n" . $keys);
+        SaveReplayStateSnapshot($this->gameDirectory);
+        file_put_contents($this->replayDirectory . '/commandfile.txt', $commands);
+        file_put_contents($this->replayDirectory . '/origGamestate.txt', "initial state\r\n" . $keys . "after keys\r\n");
+        self::assertTrue(WriteReplayFormat($this->gameDirectory, $this->replayDirectory));
+        file_put_contents($this->replayDirectory . '/replayMetadata.json', json_encode([
+            'p1DisplayName' => 'Alice', 'note' => 'private', 'favorite' => true
+        ]));
+        file_put_contents($this->replayDirectory . '/unrelated.txt', 'not part of the replay');
+
+        $archivePath = $this->replayDirectory . '/../archive.zip';
+        $extractDirectory = $this->replayDirectory . '/../extracted';
+        try {
+            self::assertTrue(BuildReplayArchive($this->replayDirectory, $archivePath));
+            $zip = new ZipArchive();
+            self::assertTrue($zip->open($archivePath));
+            $names = [];
+            for ($i = 0; $i < $zip->numFiles; ++$i) $names[] = $zip->getNameIndex($i);
+            sort($names);
+            self::assertSame([
+                'commandfile.txt',
+                'origGamestate.txt',
+                'replayFormat.json',
+                'replayMetadata.json',
+                'replayState_2.txt.gz',
+                'talisharReplay.json',
+                'turn_1-1_Gamestate.txt'
+            ], $names);
+            self::assertSame($commands, $zip->getFromName('commandfile.txt'));
+            self::assertSame("initial state\r\n\r\n\r\nafter keys\r\n", $zip->getFromName('origGamestate.txt'));
+            self::assertSame("turn one state\r\n\r\n\r\n", $zip->getFromName('turn_1-1_Gamestate.txt'));
+            self::assertSame("resulting state\r\n\r\n\r\n", gzdecode((string)$zip->getFromName('replayState_2.txt.gz')));
+            self::assertSame(['p1DisplayName' => 'Alice'], json_decode((string)$zip->getFromName('replayMetadata.json'), true));
+            self::assertSame(1, json_decode((string)$zip->getFromName('talisharReplay.json'), true)['archiveVersion']);
+
+            // The rewritten hashes must still validate once the archive is unpacked.
+            self::assertTrue($zip->extractTo($extractDirectory));
+            $zip->close();
+            self::assertTrue(ValidateReplayStateFiles($extractDirectory));
+        } finally {
+            @unlink($archivePath);
+            foreach (glob($extractDirectory . '/*') ?: [] as $filename) unlink($filename);
+            @rmdir($extractDirectory);
+        }
+    }
+
+    public function testStripReplayAuthKeysLeavesOtherLinesAlone(): void
+    {
+        $key = str_repeat('0f', 32);
+        self::assertSame(
+            "short abc\r\n\r\n{$key}0\r\nx $key\r\n\n",
+            StripReplayAuthKeys("short abc\r\n$key\r\n{$key}0\r\nx $key\r\n$key\n")
+        );
+    }
+
+    public function testArchiveRefusesDirectoryWithoutReplayFiles(): void
+    {
+        $archivePath = $this->replayDirectory . '/../archive.zip';
+        self::assertFalse(BuildReplayArchive($this->replayDirectory, $archivePath));
+        self::assertFileDoesNotExist($archivePath);
+    }
 }

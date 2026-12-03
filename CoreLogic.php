@@ -904,9 +904,10 @@ function FinalizeDamage($player, $damage, $damageThreatened, $type, $source, $pl
 
 function DamageDealtAbilities($target, $damage, $type, $source)
 {
-  global $mainPlayer, $combatChainState, $CCS_AttackFused;
+  global $mainPlayer, $combatChainState, $CCS_AttackFused, $EffectContext;
   if (($source == "explosive_growth_red" || $source == "explosive_growth_yellow" || $source == "explosive_growth_blue") && GetCombatChainState($CCS_AttackFused)) AddCurrentTurnEffect($source, $mainPlayer);
   if ($source == "suraya_archangel_of_knowledge") GainHealth($damage, $mainPlayer);
+  $EffectContext = $source;
   $card = GetClass($source, $mainPlayer);
   if ($card != "-") $card->DamageDealtAbilities($target, $damage, $type);
 }
@@ -4489,10 +4490,6 @@ function EvoTransformAbility($toCardID, $fromCardID, $player = "")
     case "evo_heartdrive_blue":
     case "evo_heartdrive_blue_equip":
       AddCurrentTurnEffect("evo_heartdrive_blue", $player);
-      break;
-    case "evo_speedslip_blue":
-    case "evo_speedslip_blue_equip":
-      AddCurrentTurnEffectNextAttack("evo_speedslip_blue", $player);
       break;
     default:
       break;

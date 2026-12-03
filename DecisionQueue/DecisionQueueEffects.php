@@ -1461,15 +1461,10 @@ function SpecificCardLogic($player, $card, $lastResult, $initiator)
 
 function HandCardPitchRestricted($player, $index)
 {
-  global $playerID;
   $Hand = GetHand($player);
   if (!isset($Hand[$index])) return true;
-  $viewerID = $playerID;
-  $playerID = $player;
   $restrictedBy = "";
-  $restricted = IsPitchRestricted($Hand[$index], $restrictedBy, "HAND", $index, phase: "CHOOSEHANDCANCEL");
-  $playerID = $viewerID;
-  return $restricted;
+  return IsPitchRestricted($Hand[$index], $restrictedBy, "HAND", $index, phase: "CHOOSEHANDCANCEL", player: $player);
 }
 
 function PitchOrderMatters($player)

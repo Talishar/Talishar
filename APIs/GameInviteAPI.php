@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
 
+include_once "../includes/dbh.inc.php";
 include_once "../AccountFiles/AccountSessionAPI.php";
 include_once "../Libraries/GameInviteLibraries.php";
 

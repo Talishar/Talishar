@@ -239,6 +239,7 @@ class LinkCard {
 	}
 
 	function AddBuff($effectID) {
+		if (!isset($this->link[$this->index+6])) return;
 		if ($this->link[$this->index+6] == "" || $this->link[$this->index+6] == "-")
 			$this->link[$this->index+6] = $effectID;
 		else

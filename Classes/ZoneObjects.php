@@ -27,4 +27,8 @@ abstract class ZoneObjects {
   function NumCards() {
     return intdiv(count($this->cards), $this->pieces);
   }
+
+  function FindCardName($name) {
+    return $this->NewCard(ZoneFindName($this->cards, $this->pieces, $name, $this->player));
+  }
 }

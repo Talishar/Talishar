@@ -229,7 +229,8 @@ class belly_buster extends BaseCard {
   }
 
   function WonWager($wonWager, $amount) {
-    PlayAura("courage", $wonWager, $amount);
+    global $CombatChain;
+    PlayAura("courage", $wonWager, $amount, effectSource:$CombatChain->AttackCard()->ID());
   }
 
   function CombatEffectActive() {

@@ -109,7 +109,6 @@ if ($deckTestMode != "") {
     "Dummy" => ["Dummy.txt", null],
     "IraCC" => ["IraCC.txt", false],
     "FaiCC" => ["FaiCC.txt", false],
-    "CindraCC" => ["CindraCC.txt", false],
     "HalaCC" => ["HalaCC.txt", false],
     "JarlCC" => ["JarlCC.txt", false],
     "LeviaCC" => ["LeviaCC.txt", false],
@@ -121,6 +120,8 @@ if ($deckTestMode != "") {
     "BravoSAGE" => ["BravoSAGE.txt", true],
     "KayoSAGE" => ["KayoSAGE.txt", true],
     "DorintheaSAGE" => ["DorintheaSAGE.txt", true],
+    "HalaSAGE" => ["HalaSAGE.txt", true],
+    "FaiSAGE" => ["FaiSAGE.txt", true],
     "IraSAGE" => ["Ira.txt", true],
     "Ira" => ["IraCC.txt", false],
   ];

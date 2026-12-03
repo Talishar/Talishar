@@ -671,9 +671,11 @@ class coercive_tendency_blue extends Card {
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     $otherPlayer = $this->controller == 1 ? 2 : 1;
     $deck = new Deck($otherPlayer);
-    if ($deck->RemainingCards() > 0) {
+    $remaining = $deck->RemainingCards();
+    if ($remaining > 0) {
+      $numToRemove = min($remaining, 3);
       AddDecisionQueue("SETDQCONTEXT", $this->controller, "Choose a card to put on top of their deck");
-      AddDecisionQueue("FINDINDICES", $otherPlayer, "DECKTOPXREMOVE," . 3);
+      AddDecisionQueue("FINDINDICES", $otherPlayer, "DECKTOPXREMOVE,$numToRemove");
       AddDecisionQueue("COERCIVE", $this->controller, "<-", 1);
       Await($this->controller, $this->cardID, final:true);
     }
@@ -781,7 +783,9 @@ class commanding_performance_red extends Card {
   }
 
   function CurrentEffectOnBlockEffect($chainInd, $from, $start=-1, $effectIndex=-1) {
-    global $combatChain, $defPlayer;
+    global $combatChain, $defPlayer, $CombatChain;
+    if (!ClassContains($CombatChain->AttackCard()->ID(), "WARRIOR", $this->controller))
+      return false;
     $combatChainCount = count($combatChain);
     $combatChainPieces = CombatChainPieces();
     $Effect = new CurrentEffect($effectIndex);

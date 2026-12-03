@@ -263,7 +263,6 @@ function SetID($cardID)
       "nitro_mechanoidb" => GeneratedSetID("nitro_mechanoid"),
       "nitro_mechanoidc" => GeneratedSetID("nitro_mechanoid"),
       "the_hand_that_pulls_the_strings" => "HNT407",
-      "valda_seismic_impact" => "HER135",
       "tusk" => "DUM", // AI custom weapon
       "wrenchtastic" => "DUM", // AI custom weapon
       "UPR551" => "UPR551", //ghostly touch
@@ -327,12 +326,28 @@ function CardSubType($cardID, $uniqueID = -1)
     case "kiss_of_death_red":
       return "Dagger,Attack";
     case "cogwerx_gyrostriders": //temporary
+    case "feverpitch_boots":
+    case "ill_intent_steps":
+    case "prescription_pacers":
+    case "plaguespreader_boots":
       return "Legs";
     case "brainwave_reformer":
+    case "feverpitch_eye":
+    case "ill_intent_illuminators":
+    case "prescription_perceptors":
+    case "plaguespreader_hood":
       return "Head";
     case "syncopated_heart_pump":
+    case "feverpitch_carapace":
+    case "ill_intent_transfuser":
+    case "prescription_pulmonic":
+    case "plaguespreader_carapace":
       return "Chest";
     case "quickdigit_assemblers":
+    case "bluster_thrusters":
+    case "point_drawers":
+    case "grease_knockers":
+    case "exchange_pleasantries":
       return "Arms";
     default:
       break;
@@ -941,7 +956,6 @@ function BlockValue($cardID, $player="-", $from="-", $blocking=true)
       case "evo_recall_blue_equip":
       case "evo_heartdrive_blue_equip":
       case "evo_shortcircuit_blue_equip":
-      case "evo_speedslip_blue_equip":
         $block = 0;
         break;
       case "the_hand_that_pulls_the_strings":
@@ -980,7 +994,7 @@ function PowerValue($cardID, $player="-", $from="CC", $index=-1, $base=false, $a
   if (!$base) {
     $basePower = PowerValue($cardID, $player, $from, $index, true);
     $card = GetClass($cardID, $player);
-    if ($card != "-") return $card->WeaponPowerModifier($basePower);
+    if ($card != "-") return $card->WeaponPowerModifier($basePower, $from);
     switch ($cardID) {
       case "summit_the_unforgiving": return CheckHeavy($mainPlayer) ? $basePower + 2 : $basePower;
       case "nebula_blade": return GetClassState($mainPlayer, $CS_NumNonAttackCards) > 0 ? $basePower+3 : $basePower;
@@ -989,10 +1003,6 @@ function PowerValue($cardID, $player="-", $from="CC", $index=-1, $base=false, $a
       case "ball_breaker": return GetClassState($mainPlayer, $CS_Num6PowDisc) >= 1 ? $basePower+1 : $basePower;
       case "high_riser": return GetClassState($mainPlayer, $CS_NumCardsDrawn) >= 1 ? $basePower+1 : $basePower;
       case "rotwood_reaper": return GetClassState($mainPlayer, $CS_NumAuras) > 0 ? $basePower+2 : $basePower;
-      case "mark_of_the_huntsman":
-      case "mark_of_the_huntsman_r":
-        if (!IsHeroAttackTarget() || $from != "CC") return $basePower;
-        else return CheckMarked($defPlayer) ? $basePower+1 : $basePower;
       default: break;
     }
   }
@@ -1091,7 +1101,6 @@ function HasGoAgain($cardID, $from="-"): bool|int
     "call_to_the_grave_blue" => 1, "sigil_of_cycles_blue" => 1, "sigil_of_fyendal_blue" => 1,
     "unsheathed_red" => 1, "regrowth__shock_blue" => 1, "heavy_industry_power_plant" => 1,
     "channel_mount_isen_blue" => 1, "hunters_klaive_r" => 1,
-    "mark_of_the_huntsman" => 1, "mark_of_the_huntsman_r" => 1,
     "orb_weaver_spinneret_red" => 1, "orb_weaver_spinneret_yellow" => 1, "orb_weaver_spinneret_blue" => 1,
     "kunai_of_retribution" => 1, "kunai_of_retribution_r" => 1,
     "ignite_red" => 1, "wrath_of_retribution_red" => 1,
@@ -1868,7 +1877,7 @@ function IsPlayable($cardID, $phase, $from, $index = -1, &$restriction = null, $
     return !$ItemCard->OnChain();
   }
   if (($from != "PLAY") && $from != "GY" && $phase == "B" && $cardType != "DR") return BlockValue($cardID) > -1;
-  if (($phase == "P" || $phase == "CHOOSEHANDCANCEL") && IsPitchRestricted($cardID, $restriction, $from, $index, $pitchRestriction, phase:$phase)) return false;
+  if (($phase == "P" || $phase == "CHOOSEHANDCANCEL") && IsPitchRestricted($cardID, $restriction, $from, $index, $pitchRestriction, phase:$phase, player:$player)) return false;
   elseif ($phase == "CHOOSEHANDCANCEL" && $from == "HAND") {
     if (count($layers) > 0) {
       $topLayer = $layers[0];
@@ -2287,15 +2296,17 @@ function IsCardSpecificPitchRestricted($cardID, $player, $from, &$restrictedBy):
   return true;
 }
 
-function IsPitchRestricted($cardID, &$restrictedBy, $from = "", $index = -1, $pitchRestriction = "", $phase = "P")
+function IsPitchRestricted($cardID, &$restrictedBy, $from = "", $index = -1, $pitchRestriction = "", $phase = "P", $player = "")
 {
-  global $playerID, $currentTurnEffects;
+  global $currentTurnEffects;
+  if ($player === "") $player = $GLOBALS["playerID"];
+  $playerID = $player;
   if(PitchValue($cardID) <= 0) return true; //Can't pitch mentors or landmarks
   if (IsCardSpecificPitchRestricted($cardID, $playerID, $from, $restrictedBy)) return true;
   $countCurrentTurnEffects = count($currentTurnEffects);
   $currentTurnEffectsPieces = CurrentTurnEffectsPieces();
   for ($i = $countCurrentTurnEffects - $currentTurnEffectsPieces; $i >= 0; $i -= $currentTurnEffectsPieces) {
-    if ($currentTurnEffects[$i + 1] !== $playerID) continue;
+    if ($currentTurnEffects[$i + 1] != $playerID) continue;
     $effectStr = $currentTurnEffects[$i];
     $effectSuffix = null;
     $effectID = StripCardIDSuffix($effectStr, $effectSuffix);
@@ -2802,9 +2813,6 @@ function IsPlayRestricted($cardID, &$restriction, $from = "", $index = -1, $play
       return count(GetHand($player)) > 0;
     case "fleet_foot_sandals":
       return !$CombatChain->HasCurrentLink() || CardType($attackID) != "AA" && !TypeContains($attackID, "W", $mainPlayer) || PowerValue($attackID, $mainPlayer, "CC", base:true) > 1;
-    case "prism_awakener_of_sol":
-    case "prism_advent_of_thrones":
-      return count(GetSoul($player)) == 0 || $character[5] == 0 || SearchPermanents($player, subtype: "Figment") == "";
     case "luminaris_celestial_fury":
       return !$CombatChain->HasCurrentLink() || !str_contains(NameOverride($attackID, $mainPlayer), "Herald") && !SubtypeContains($attackID, "Angel", $mainPlayer);
     case "angelic_descent_red":
@@ -3478,7 +3486,6 @@ function HasBattleworn($cardID)
     case "prizeworn_pathfinders":
     case "longsword_leggings":
     case "undead_grasp":
-    case "cadaver_handlers":
       return true;
     case "heirloom_of_snake_hide":
       $char = &GetPlayerCharacter($defPlayer);
@@ -3825,8 +3832,7 @@ function CharacterDefaultActiveState($cardID)
     "arcanite_fortress" => 1, "widow_veil_respirator" => 1, "widow_back_abdomen" => 1,
     "widow_claw_tarsus" => 1, "widow_web_crawler" => 1, "blood_splattered_vest" => 1,
     "leap_frog_vocal_sac" => 1, "leap_frog_slime_skin" => 1, "leap_frog_gloves" => 1,
-    "leap_frog_leggings" => 1, "robe_of_autumns_fall" => 1, "prism_awakener_of_sol" => 1,
-    "prism_advent_of_thrones" => 1, "storm_striders" => 1, "alluvion_constellas" => 1,
+    "leap_frog_leggings" => 1, "robe_of_autumns_fall" => 1, "storm_striders" => 1, "alluvion_constellas" => 1,
     "compass_of_sunken_depths" => 1, "pouncing_paws" => 1, "fyendals_spring_tunic" => 1,
     "halo_of_lumina_light" => 1, "unicycle" => 1, "tuffnut" => 1,
     "tuffnut_bumbling_hulkster" => 1, "trench_of_sunken_treasure" => 1, "well_grounded" => 1,
@@ -4357,6 +4363,23 @@ function Is1H($cardID, $hero="-"): bool|int
   }
   if (DelimStringContains($subtype, "Off-Hand")) return $oneHandedCache[$cardID] = true;
   return $oneHandedCache[$cardID] = GeneratedIs1H($cardID);
+}
+
+function HeroHandCount($hero): int
+{
+  return match ($hero) {
+    "kayo_armed_and_dangerous", "kayo","kayo_underhanded_cheat", "kayo_strong_arm" => 1,
+    default => 2,
+  };
+}
+
+function StartingHandsUsed($cardID, $hero = "-"): int
+{
+  if ($cardID == "" || $cardID == "NONE00") return 0;
+  $subtype = CardSubtype($cardID);
+  if (DelimStringContains($subtype, "Quiver") || HasPerched($cardID)) return 0;
+  if (DelimStringContains($subtype, "Off-Hand")) return 1;
+  return Is1H($cardID, $hero) ? 1 : 2;
 }
 
 function AbilityPlayableFromCombatChain($cardID, $index="-"): bool

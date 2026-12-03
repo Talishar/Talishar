@@ -115,6 +115,18 @@ if ($equipmentLocked) {
   $lockedCharacter = ReadDeckCharacterLine($gameName, $playerID);
   if ($lockedCharacter !== "") $character = $lockedCharacter;
 }
+else {
+  $handsUsed = 0;
+  foreach (array_merge($submission->hands ?? [], [$submission->offhand ?? ""]) as $handCard) {
+    $handsUsed += StartingHandsUsed($handCard, $submission->hero);
+  }
+  if ($handsUsed > HeroHandCount($submission->hero)) {
+    $response->status = "FAIL";
+    $response->deckError = "Unable to submit player " . $playerID . "'s deck. Your weapons and off-hands need " . $handsUsed . " hands but " . CardName($submission->hero) . " only has " . HeroHandCount($submission->hero) . ".";
+    echo json_encode($response);
+    exit;
+  }
+}
 
 if (isset($submission->deck))
   $submission->deck = array_values(array_filter($submission->deck, fn($card) => !HasIncarnate($card)));

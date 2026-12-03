@@ -110,17 +110,14 @@ function EncounterAI()
           $currentPlayerIsAI = IsPlayerAI($currentPlayer);
           continue;
         }
-        if (BotShouldPreserveOpeningHandForPlayer($currentPlayer)) {
-          PassInput();
-          ProcessMacros();
-          $currentPlayerIsAI = IsPlayerAI($currentPlayer);
-          continue;
-        }
         $priortyArray = GeneratePriorityValues($hand, $character, $arsenal, $items, $allies, $banish, "Action");
         //LogPriorityArray($priortyArray);
         $found = false;
+        $actionState = BotActionStateSignature($currentPlayer);
+        BotActionAttempt($actionState);
         while ($priortyArray !== [] && !$found) {
           $storedPriorityNode = array_pop($priortyArray);
+          if(BotActionRefused($storedPriorityNode, $actionState)) continue;
           if(CardIsPlayable($storedPriorityNode, $hand, $resources))
           {
             //Only attempt to play the card if you have excess resources compared to what needs to be saved
@@ -133,6 +130,7 @@ function EncounterAI()
         if($found == true && $storedPriorityNode[3] != 0)
         {
           if(CardSubtype($storedPriorityNode[0]) == "Bow" ) $isBowActive = true;
+          BotActionAttempt($actionState, $storedPriorityNode);
           PlayCardAttempt($storedPriorityNode);
           CacheCombatResult();
         }
@@ -151,14 +149,20 @@ function EncounterAI()
         if($AIDebug) WriteLog("AI Branch - End of Turn Hero Ability");
         $priortyArray = GeneratePriorityValues($hand, $character, $arsenal, $items, $allies, $banish, "Action");
         $found = false;
+        $actionState = BotActionStateSignature($currentPlayer);
+        BotActionAttempt($actionState);
         while ($priortyArray !== [] && !$found) {
           $storedPriorityNode = array_pop($priortyArray);
-          if($storedPriorityNode[1] != "Character" || $storedPriorityNode[2] != 0) continue;
+          $isHero = $storedPriorityNode[1] == "Character" && $storedPriorityNode[2] == 0;
+          $isCard = $storedPriorityNode[1] == "Hand" || $storedPriorityNode[1] == "Arsenal";
+          if(!$isHero && !$isCard) continue;
           if($storedPriorityNode[3] <= BotEndOfTurnAbilityThreshold()) continue;
+          if($isCard && BotActionRefused($storedPriorityNode, $actionState)) continue;
           if(CardIsPlayable($storedPriorityNode, $hand, $resources)) $found = true;
         }
         if($found == true)
         {
+          BotActionAttempt($actionState, $storedPriorityNode);
           PlayCardAttempt($storedPriorityNode);
           CacheCombatResult();
         }
@@ -196,6 +200,13 @@ function EncounterAI()
       else if($turn[0] == "D" && $mainPlayer != $currentPlayer)//Defense reaction phase
       {
         if($AIDebug) WriteLog("AI Branch - Defense Reactions");
+        if(($blizzard = BotBlizzardNode($currentPlayer) ?? BotFangBalanceNode($currentPlayer) ?? BotToeTheLineNode($currentPlayer) ?? BotSomersaultNode($currentPlayer)) !== null)
+        {
+          PlayCardAttempt($blizzard);
+          ProcessMacros();
+          $currentPlayerIsAI = IsPlayerAI($currentPlayer);
+          continue;
+        }
         $reaction = BotNextPlannedDefender(BotBestReactionPlan($currentPlayer));
         if($reaction !== null) BotDefendWith($reaction);
         else PassInput();
@@ -313,6 +324,7 @@ function BotDefendWith($card)
 {
   $zone = match ($card["zone"]) { "HAND" => "Hand", "CHAR" => "Character", default => "Arsenal" };
   $node = [$card["id"], $zone, $card["index"], 1];
+  BotShelterIntent(($card["mode"] ?? "") == "instant");
   if ($zone == "Arsenal" || CardType($card["id"]) == "DR") PlayCardAttempt($node);
   else BlockCardAttempt($node);
 }

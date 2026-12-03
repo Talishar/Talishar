@@ -1657,45 +1657,80 @@ class moon_wish_blue extends Card {
 //   }
 // }
 
+class plunder_run extends BaseCard {
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    AddCurrentTurnEffect("$this->cardID-DRAW", $this->controller);
+    if ($from == "ARS")
+      AddCurrentTurnEffect("$this->cardID-BUFF", $this->controller);
+    return "";
+  }
 
-// class plunder_run_red extends Card {
+  function EffectNeedsAttaching($effectIndex) {
+    $Effect = new CurrentEffect($effectIndex);
+    return $Effect->EffectID() == "$this->cardID-BUFF";
+  }
 
-//   function __construct($controller) {
-//     $this->cardID = "plunder_run_red";
-//     $this->controller = $controller;
-//     }
+  function AssignEffectToCard($cardID, $effectIndex, $from, $uniqueID) {
+    $Effect = new CurrentEffect($effectIndex);
+    if (TypeContains($cardID, "AA") && $Effect->EffectID() == "$this->cardID-BUFF")
+      $Effect->ApplyToUniqueID($uniqueID);
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function AddCardEffectHitTrigger($sourceID, $targetPlayer, $mode, &$remove) {
+    if ($mode == "DRAW" && TypeContains($sourceID, "AA")) {
+      AddLayer("TRIGGER", $this->controller, $this->cardID, $this->cardID, "EFFECTHITEFFECT", $sourceID);
+      $remove = true;
+    }
+  }
 
+  function EffectHitEffect($from, $source = '-', $effectSource = '-', $param = '-', $mode = '-', $target = '-') {
+    Draw($this->controller);
+  }
 
-// class plunder_run_yellow extends Card {
+  function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
+    return $parameter == "DRAW";
+  }
 
-//   function __construct($controller) {
-//     $this->cardID = "plunder_run_yellow";
-//     $this->controller = $controller;
-//     }
+  function IsCombatEffectPersistent($mode) {
+    return $mode == "DRAW";
+  }
+}
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+class plunder_run_red extends Card {
+  function __construct($controller) {
+    $this->cardID = "plunder_run_red";
+    $this->controller = $controller;
+    $this->baseCard = new plunder_run($this->cardID, $this->controller);
+  }
 
+  function EffectPowerModifier($param, $attached = false) {
+    return $param == "BUFF" ? 3 : 0;
+  }
+}
 
-// class plunder_run_blue extends Card {
+class plunder_run_yellow extends Card {
+  function __construct($controller) {
+    $this->cardID = "plunder_run_yellow";
+    $this->controller = $controller;
+    $this->baseCard = new plunder_run($this->cardID, $this->controller);
+  }
 
-//   function __construct($controller) {
-//     $this->cardID = "plunder_run_blue";
-//     $this->controller = $controller;
-//     }
+  function EffectPowerModifier($param, $attached = false) {
+    return $param == "BUFF" ? 2 : 0;
+  }
+}
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+class plunder_run_blue extends Card {
+  function __construct($controller) {
+    $this->cardID = "plunder_run_blue";
+    $this->controller = $controller;
+    $this->baseCard = new plunder_run($this->cardID, $this->controller);
+  }
 
+  function EffectPowerModifier($param, $attached = false) {
+    return $param == "BUFF" ? 1 : 0;
+  }
+}
 
 // class pour_the_mold_red extends Card {
 

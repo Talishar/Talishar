@@ -266,6 +266,47 @@ function TurnDiscardFaceDown($player, $index)
   $DiscardCard->Flip();
 }
 
+function NoteDeckPutSource($player, $zone, $index)
+{
+  if (TakeDeckPutSkip($player, $zone, $index)) return;
+  if ($zone == "HAND") {
+    $hand = GetHand($player);
+    if (!isset($hand[$index])) return;
+    $cardID = $hand[$index];
+    $id = HandInstanceIDsFor($player)[$index] ?? "-";
+  } else {
+    $arsenal = GetArsenal($player);
+    if (!isset($arsenal[$index])) return;
+    $cardID = $arsenal[$index];
+    $id = "-";
+    $index = intdiv(intval($index), ArsenalPieces());
+  }
+  $GLOBALS["deckPutSources"][] = ["player" => $player, "zone" => $zone, "index" => intval($index), "id" => $id, "cardID" => $cardID];
+}
+
+function SkipNextDeckPutSource($player, $zone, $index)
+{
+  $GLOBALS["deckPutSkips"][] = "$player:$zone:" . intval($index);
+}
+
+function TakeDeckPutSkip($player, $zone, $index)
+{
+  $key = array_search("$player:$zone:" . intval($index), $GLOBALS["deckPutSkips"] ?? [], true);
+  if ($key === false) return false;
+  array_splice($GLOBALS["deckPutSkips"], $key, 1);
+  return true;
+}
+
+function SendDeckPut($cardID, $deckPlayer, $where)
+{
+  foreach ($GLOBALS["deckPutSources"] ?? [] as $i => $source) {
+    if ($source["cardID"] !== $cardID) continue;
+    array_splice($GLOBALS["deckPutSources"], $i, 1);
+    AddEvent("DECK_PUT", $source["player"] . ":" . $source["zone"] . ":" . $source["index"] . ":" . $source["id"] . ":$deckPlayer:$where");
+    return;
+  }
+}
+
 function AddBottomDeck($cardID, $player, $from)
 {
   $Deck = new Deck($player);
@@ -388,6 +429,7 @@ function AddArsenal($cardID, $player, $from, $facing, $counters = 0, $powerCount
   $arsenal[] = GetUniqueId($cardID, $player);
   $arsenal[] = $powerCounters;
   MarkCodexArsenal($player, $arsenal[count($arsenal) - 2]);
+  if ($from == "DECK") AddEvent("ARSENALFROMDECK", $player . ":" . $arsenal[count($arsenal) - 2]);
 
   $otherPlayer = 3 - $player;
   $effectType = CardType($EffectContext);
@@ -538,12 +580,11 @@ function AddSoul($cardID, $player, $from, $isMainPhase = true)
     IncrementClassState($player, $CS_NumAddedToSoul);
     if (ColorContains($cardID, 2, $player)) IncrementClassState($player, $CS_NumYellowPutSoul);
     if ($isMainPhase && str_contains(NameOverride($cardID, $player), "Herald") && (SearchCharacterActive($player, "prism_awakener_of_sol") || SearchCharacterActive($player, "prism_advent_of_thrones"))) {
+      $char = GetPlayerCharacter($player);
       if ($from != "CC") {
-        $char = GetPlayerCharacter($player);
-        if ($char[9] != 0) AddLayer("TRIGGER", $player, $char[0]);
+        AddLayer("TRIGGER", $player, $char[0]);
       } elseif (CardNameContains($combatChain[0], "Herald", $player, true)) {
-        $char = GetPlayerCharacter($player);
-        if ($char[9] != 0) AddLayer("TRIGGER", $player, $char[0]);
+        AddLayer("TRIGGER", $player, $char[0]);
       }
     }
     if ($player == $mainPlayer)

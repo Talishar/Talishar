@@ -35,11 +35,6 @@ function EffectHitEffect($cardID, $from, $source = "-", $effectSource  = "-", $t
     case "poison_the_tips_yellow":
       PummelHit();
       break;
-    case "plunder_run_red-1":
-    case "plunder_run_yellow-1":
-    case "plunder_run_blue-1":
-      Draw($mainPlayer);
-      return 1;
     case "mauvrion_skies_red":
     case "mauvrion_skies_yellow":
     case "mauvrion_skies_blue":
@@ -147,6 +142,7 @@ function EffectHitEffect($cardID, $from, $source = "-", $effectSource  = "-", $t
       if (IsHeroAttackTarget()) DamageTrigger($defPlayer, 1, "ATTACKHIT", $cardID, $mainPlayer);
       break;
     case "force_of_nature_blue-TRIGGER":
+      ReEvalCombatChain();
       if (HasIncreasedAttack()) Draw($mainPlayer);
       break;
     case "flashfreeze_red-BUFF":
@@ -2087,8 +2083,8 @@ function IsCombatEffectActive($cardID, $defendingCard = "", $SpectraTarget = fal
     $parameter = $dashPos !== false ? substr($cardID, $dashPos + 1) : '-';
     if ($effectIndex != -1) {
       $Effect = new CurrentEffect($effectIndex);
-      if ($card->EffectNeedsAttaching() && $Effect->AppliestoUniqueID() == -1) return false;
-      elseif ($card->EffectNeedsAttaching()) return true;
+      if ($card->EffectNeedsAttaching($effectIndex) && $Effect->AppliestoUniqueID() == -1) return false;
+      elseif ($card->EffectNeedsAttaching($effectIndex)) return true;
     }
     return $card->CombatEffectActive($parameter, $defendingCard, $flicked);
   }
@@ -2157,9 +2153,6 @@ function IsCombatEffectPersistent($cardID)
     case "bravo":
     case "rapid_fire_yellow":
     case "art_of_war_yellow-1":
-    case "plunder_run_red-1":
-    case "plunder_run_yellow-1":
-    case "plunder_run_blue-1":
     case "crater_fist":
     case "breeze_rider_boots":
     case "spoils_of_war_red-2":

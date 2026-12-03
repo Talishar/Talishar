@@ -74,6 +74,7 @@ function CardIsPlayable($storedPriorityNode, $hand, $resources)
       return false;
   }
   if(!IsPlayable($storedPriorityNode[0], $turn[0], $from, $storedPriorityNode[2])) return false;
+  if($from == "HAND" || $from == "ARS" || $from == "BANISH") $baseCost = BotNumericCost($baseCost) + intval(SelfCostModifier($storedPriorityNode[0], $from));
   if($from == "HAND" && BotBanishIntent($storedPriorityNode[0])) $baseCost = max(0, -(BOT_LEVIA_HAND_BANISHERS[$storedPriorityNode[0]] ?? 0));
   $finalCost = BotEffectiveCost($storedPriorityNode[0], $from, $storedPriorityNode[2], $baseCost);
   $totalPitch = $resources[0];
@@ -106,18 +107,10 @@ function ReactionCardIsPlayable($storedPriorityNode, $hand, $resources)
 
 function CardIsPitchable($storedPriorityNode)
 {
-  global $currentTurnEffects, $currentPlayer;
-  $currentTurnEffectsPieces = CurrentTurnEffectsPieces();
-  for ($i = count($currentTurnEffects) - $currentTurnEffectsPieces; $i >= 0; $i -= $currentTurnEffectsPieces) {
-    if ($currentTurnEffects[$i + 1] == $currentPlayer) {
-      switch ($currentTurnEffects[$i]) {
-        case "frost_lock_blue": return CardCost($storedPriorityNode[0]) != 0;
-        default:
-          break;
-      }
-    }
-  }
-  return true;
+  global $currentPlayer;
+  if ($storedPriorityNode[1] != "Hand") return false;
+  $restrictedBy = "";
+  return !IsPitchRestricted($storedPriorityNode[0], $restrictedBy, "HAND", $storedPriorityNode[2], player: $currentPlayer);
 }
 
 function CardIsArsenalable($storedPriorityNode)
