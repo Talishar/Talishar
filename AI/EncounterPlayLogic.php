@@ -74,6 +74,7 @@ function CardIsPlayable($storedPriorityNode, $hand, $resources)
       return false;
   }
   if(!IsPlayable($storedPriorityNode[0], $turn[0], $from, $storedPriorityNode[2])) return false;
+  if($from == "HAND" || $from == "ARS" || $from == "BANISH") $baseCost = BotNumericCost($baseCost) + intval(SelfCostModifier($storedPriorityNode[0], $from));
   if($from == "HAND" && BotBanishIntent($storedPriorityNode[0])) $baseCost = max(0, -(BOT_LEVIA_HAND_BANISHERS[$storedPriorityNode[0]] ?? 0));
   $finalCost = BotEffectiveCost($storedPriorityNode[0], $from, $storedPriorityNode[2], $baseCost);
   $totalPitch = $resources[0];

@@ -155,9 +155,9 @@ function BotDeckPools()
         "backside_of_the_blade_blue", "donkey_blue", "donkey_blue", "hit_and_run_blue", "hit_and_run_blue", "nip_at_the_heels_blue",
         "nip_at_the_heels_blue", "overpower_blue", "overpower_blue", "precision_press_blue", "precision_press_blue", "shove_off_blue",
         "shove_off_blue", "warriors_valor_blue", "warriors_valor_blue"],
-      "sideboard" => ["overpower_red", "overpower_red", "run_through_red", "run_through_red", "steelblade_shunt_red", "steelblade_shunt_red",
+      "sideboard" => ["overpower_red", "overpower_red", "run_through_red", "run_through_red", "steel_on_steel_red", "steel_on_steel_red",
         "take_the_lead_red", "drawing_dead_yellow", "drawing_dead_yellow", "steelblade_shunt_yellow", "steelblade_shunt_yellow",
-        "steelblade_shunt_blue", "steelblade_shunt_blue"],
+        "put_in_context_blue", "put_in_context_blue"],
     ],
     "HalaSAGE" => [
       "hero" => "hala",
@@ -422,11 +422,12 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
 
     case "StarvoCC":
       $deck = [...$pool["deck"], ...$pool["sideboard"]];
-      $arcane = $hasClass("wizard") || $hasClass("runeblade");
-      $weapons = ["winters_wail", $arcane ? "arcane_lantern" : "stalagmite_bastion_of_isenloft"];
+      $wizard = $hasClass("wizard");
+      $arcane = $wizard || $hasClass("runeblade");
+      $weapons = ["winters_wail", $wizard ? "arcane_lantern" : "stalagmite_bastion_of_isenloft"];
       $equipment = [
         "head" => "crown_of_seeds",
-        "chest" => $arcane ? "heart_of_ice" : "fyendals_spring_tunic",
+        "chest" => $wizard ? "heart_of_ice" : "fyendals_spring_tunic",
         "arms" => "shock_charmers",
         "legs" => $arcane || $hasClass("illusionist") ? "lightning_greaves" : "civic_steps",
       ];
@@ -460,9 +461,10 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       };
       $deck = array_values(array_filter($deck, fn($cardID) => !in_array($cardID, $flex, true) || in_array($cardID, $keep, true)));
       $arcane = $matchup == "arcane";
+      $fullBarrier = $arcane && ($hasClass("wizard") || preg_match('/kano|blaze|iyslander|oscilio|verdance/', $name) == 1);
       $equipment = [
         "head" => $arcane ? "mask_of_the_swarming_claw" : "blade_beckoner_helm",
-        "chest" => $arcane ? "double_cross_strap" : "blood_scent",
+        "chest" => $fullBarrier ? "double_cross_strap" : "blood_scent",
         "arms" => "tearing_shuko",
         "legs" => "pouncing_paws",
       ];
@@ -473,12 +475,12 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       $barrier = $wizard || $hasClass("runeblade") || preg_match('/briar|viserai|aurora|florian|chane|vynnset/', $name) == 1;
       $aggro = preg_match('/\b(?:rhinar|katsu|fai|ira|cindra|dash|boltyn|fang|levia|kayo|briar)\b/', $name) == 1;
       $flex = $aggro
-        ? ["steelblade_shunt_red", "steelblade_shunt_red", "steelblade_shunt_yellow", "steelblade_shunt_yellow", "steelblade_shunt_blue",
-          "steelblade_shunt_blue", "take_the_lead_red", "overpower_red"]
-        : ["overpower_red", "overpower_red", "run_through_red", "run_through_red", "steelblade_shunt_red", "steelblade_shunt_red",
+        ? ["steel_on_steel_red", "steel_on_steel_red", "steelblade_shunt_yellow", "steelblade_shunt_yellow", "put_in_context_blue",
+          "put_in_context_blue", "take_the_lead_red", "overpower_red"]
+        : ["overpower_red", "overpower_red", "run_through_red", "run_through_red", "steel_on_steel_red", "steel_on_steel_red",
           "drawing_dead_yellow", "drawing_dead_yellow"];
-      array_push($deck, ...$flex);
       $leftover = $pool["sideboard"];
+      array_push($deck, ...$flex);
       foreach ($flex as $cardID) array_splice($leftover, array_search($cardID, $leftover, true), 1);
       $equipment = [
         "head" => $barrier ? "nullrune_hood" : "helm_of_unity",
@@ -492,8 +494,9 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
 
     case "HalaSAGE":
       $arcane = $hasClass("wizard") || $hasClass("runeblade") || preg_match('/kano|blaze|iyslander|oscilio|verdance|briar|viserai|aurora|florian|chane|vynnset/', $name) == 1;
+      $fullBarrier = $hasClass("wizard") || preg_match('/kano|blaze|iyslander|oscilio|verdance/', $name) == 1;
       $equipment = $arcane
-        ? ["head" => "nullrune_hood", "chest" => "edge_laden_plate", "arms" => "nullrune_gloves", "legs" => "nullrune_boots"]
+        ? ["head" => "nullrune_hood", "chest" => "edge_laden_plate", "arms" => $fullBarrier ? "nullrune_gloves" : "gauntlets_of_unity", "legs" => $fullBarrier ? "nullrune_boots" : "pillar_of_unity"]
         : ["head" => "helm_of_unity", "chest" => "edge_laden_plate", "arms" => "gauntlets_of_unity", "legs" => "pillar_of_unity"];
       $cut = $arcane
         ? ["on_the_horizon_red", "on_the_horizon_red", "fatal_engagement_blue", "fatal_engagement_blue", "fyendals_fighting_spirit_red", "brutal_assault_blue", "brutal_assault_blue"]
@@ -600,7 +603,7 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
         : $beatdown));
       $equipment = [
         "head" => "crown_of_providence",
-        "chest" => $arcane ? "dyadic_carapace" : "aether_ironweave",
+        "chest" => $arcane && ($hasClass("wizard") || preg_match('/\b(?:kano|blaze|iyslander|oscilio|verdance)\b/', $name) == 1) ? "dyadic_carapace" : "aether_ironweave",
         "arms" => $arcane ? "vexing_quillhand" : "grasp_of_the_arknight",
         "legs" => "snapdragon_scalers",
       ];

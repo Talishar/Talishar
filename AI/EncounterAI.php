@@ -149,14 +149,20 @@ function EncounterAI()
         if($AIDebug) WriteLog("AI Branch - End of Turn Hero Ability");
         $priortyArray = GeneratePriorityValues($hand, $character, $arsenal, $items, $allies, $banish, "Action");
         $found = false;
+        $actionState = BotActionStateSignature($currentPlayer);
+        BotActionAttempt($actionState);
         while ($priortyArray !== [] && !$found) {
           $storedPriorityNode = array_pop($priortyArray);
-          if($storedPriorityNode[1] != "Character" || $storedPriorityNode[2] != 0) continue;
+          $isHero = $storedPriorityNode[1] == "Character" && $storedPriorityNode[2] == 0;
+          $isCard = $storedPriorityNode[1] == "Hand" || $storedPriorityNode[1] == "Arsenal";
+          if(!$isHero && !$isCard) continue;
           if($storedPriorityNode[3] <= BotEndOfTurnAbilityThreshold()) continue;
+          if($isCard && BotActionRefused($storedPriorityNode, $actionState)) continue;
           if(CardIsPlayable($storedPriorityNode, $hand, $resources)) $found = true;
         }
         if($found == true)
         {
+          BotActionAttempt($actionState, $storedPriorityNode);
           PlayCardAttempt($storedPriorityNode);
           CacheCombatResult();
         }
