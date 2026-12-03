@@ -13,7 +13,6 @@ function EncounterAI()
   if(!IsGameOver() && $currentPlayerIsAI)
   {
     $isBowActive = false;
-    $deckPieces = DeckPieces();
     $logicLimit = 30;
     for($logicCount=0; $logicCount<=$logicLimit && IsPlayerAI($currentPlayer) && !IsGameOver(); ++$logicCount)
     {
@@ -28,6 +27,14 @@ function EncounterAI()
       $banish = &GetBanish($currentPlayer);
       //LogHandArray($hand);
       CacheCombatResult();
+      if($turn[0] == "OPT")
+      {
+        $turn[2] = BotOptOrder($currentPlayer, explode(",", strval($turn[2])));
+        PassInput(false);
+        ProcessMacros();
+        $currentPlayerIsAI = IsPlayerAI($currentPlayer);
+        continue;
+      }
       if(count($decisionQueue) > 0)
       {
         if($AIDebug) WriteLog("AI Branch - Decision Queue");
@@ -83,11 +90,13 @@ function EncounterAI()
           $decisionContext = $isYesNo ? $turn[2] : ($EffectContext ?? "");
           $choice = BotChooseDecisionOption($turn[0], $options, $currentPlayer, $decisionContext);
           //Some things automatically adjust the data
-          if(($turn[0] == "CHOOSEDECK" || $turn[0] == "MAYCHOOSEDECK") && is_numeric($choice)) {
-            $deck = &GetDeck($currentPlayer);
-            $choice = $deck[$choice * $deckPieces];
+          if(($turn[0] == "CHOOSEDECK" || $turn[0] == "MAYCHOOSEDECK" || $turn[0] == "CHOOSETHEIRDECK") && is_numeric($choice)) {
+            $searchedDeck = new Deck($turn[0] == "CHOOSETHEIRDECK" ? 3 - $currentPlayer : $currentPlayer);
+            $choice = $searchedDeck->Remove(strval($choice));
           }
-          ContinueDecisionQueue($choice);
+          if($turn[0] == "CHOOSETOP" || $turn[0] == "CHOOSEBOTTOM") ProcessInput($currentPlayer, $turn[0] == "CHOOSETOP" ? 8 : 9, $choice, $choice, 0, "");
+          else if($turn[0] == "CHOOSETOPOPPONENT") ProcessInput($currentPlayer, 29, $choice, $choice, 0, "");
+          else ContinueDecisionQueue($choice);
         }
       }
       else if($turn[0] == "B")//The player is attacking the AI
@@ -269,13 +278,6 @@ function EncounterAI()
           PassInput();
         }
       }
-      else if($turn[0] == "OPT" && $mainPlayer == $currentPlayer)
-      {
-        if($AIDebug) WriteLog("AI Branch - Opt");
-        $options = explode(",", $turn[2]);
-        ProcessInput($currentPlayer, 107, $options[0], 0, 0, "");
-        CacheCombatResult();
-      }
       else if($turn[0] == "HANDTOPBOTTOM"  && $mainPlayer == $currentPlayer)
       {
         if($AIDebug) WriteLog("AI Branch - Hand Top/Bottom");
@@ -286,7 +288,8 @@ function EncounterAI()
       else if($turn[0] == "CHOOSEBOTTOM"){
         if($AIDebug) WriteLog("AI Branch - Hand Choose Bottom");
         $options = explode(",", $turn[2]);
-        ContinueDecisionQueue(BotChooseDecisionOption($turn[0], $options, $currentPlayer, "bottom"));
+        $choice = BotChooseDecisionOption($turn[0], $options, $currentPlayer, "bottom");
+        ProcessInput($currentPlayer, 9, $choice, $choice, 0, "");
       }
       else
       {

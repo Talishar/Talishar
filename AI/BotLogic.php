@@ -458,15 +458,15 @@ function BotSolverActionPriority($cardID, $playerID, $zone)
     BotGateIntent(substr($best, 5));
     return max(0.0, ($plan["first"][$best] - ($plan["first"]["stop"] ?? 0.0)) * 10);
   }
-  if ($zone == "Hand" || $zone == "Arsenal") {
-    $uses = BotCardUses($cardID, $playerID);
-    $modelled = $uses["kind"] == "attack" || ($uses["pump"] > 0 && ($uses["kind"] == "action" || $uses["pumpNext"])) || ($uses["kind"] == "action" && $uses["bonus"] > 0)
-      || (BotIsFang($playerID) && $uses["kind"] == "instant" && ($cardID == "pledge_fealty_red" || $cardID == "lessons_learned_blue"))
-      || $cardID == "rake_over_the_coals_red";
-    if (!$modelled) return null;
-  }
   $plan = BotSolveHand(BotOffensiveHandCards($playerID), $playerID, BotCurrentTurnContext($playerID));
   $value = $plan["first"][$moveKey] ?? null;
+  if (($zone == "Hand" || $zone == "Arsenal") && $value === null && !isset($plan["first"]["BANISH:" . $cardID])) {
+    $uses = BotCardUses($cardID, $playerID);
+    $modelled = $uses["kind"] == "attack" || (($uses["pump"] > 0 || $uses["pumpGoAgain"]) && ($uses["kind"] == "action" || $uses["pumpNext"])) || ($uses["kind"] == "action" && $uses["bonus"] > 0)
+      || (BotIsFang($playerID) && $uses["kind"] == "instant" && ($cardID == "pledge_fealty_red" || $cardID == "lessons_learned_blue"))
+      || $cardID == "rake_over_the_coals_red" || $cardID == "art_of_the_phoenix_war_red";
+    if (!$modelled) return null;
+  }
   if ($zone == "Hand" && isset($plan["first"]["BANISH:" . $cardID])) {
     $banish = $plan["first"]["BANISH:" . $cardID];
     BotBanishIntent($cardID, $value === null || $banish > $value);
@@ -823,6 +823,57 @@ function BotCurrentAttackPower($playerID)
   return $attackID === "" ? 0 : max(0, intval(PowerValue($attackID, $playerID, "CC")));
 }
 
+const BOT_OPT_BOTTOM_MARGIN = 1.0;
+
+function BotOptOrder($playerID, $cards)
+{
+  $average = BotAverageDrawValue($playerID);
+  $profile = BotDefenderProfile($playerID, true);
+  $top = [];
+  $bottom = [];
+  foreach ($cards as $cardID) {
+    if ($cardID === "" || str_contains($cardID, ";")) continue;
+    $value = BotStandaloneValue(BotCardUses($cardID, $playerID), $profile);
+    if ($value < $average - BOT_OPT_BOTTOM_MARGIN) $bottom[] = $cardID;
+    else $top[] = [$cardID, $value];
+  }
+  usort($top, fn($left, $right) => $right[1] <=> $left[1]);
+  return implode(",", array_column($top, 0)) . ";" . implode(",", $bottom);
+}
+
+function BotDiscardChoice($options, $playerID)
+{
+  $hand = &GetHand($playerID);
+  $best = null;
+  foreach ($options as $option) {
+    if (!is_numeric($option) || !isset($hand[intval($option)])) return null;
+    $excluded = ["HAND:" . intval($option) => true];
+    $value = BotResponseValue($playerID, $excluded);
+    if ($best === null || $value > $best[0] + 1e-9) $best = [$value, strval($option)];
+  }
+  return $best === null ? null : $best[1];
+}
+
+function BotBlizzardPays($playerID)
+{
+  $resources = &GetResources($playerID);
+  $floating = intval($resources[0] ?? 0);
+  $context = BotCurrentTurnContext($playerID);
+  $keep = BotSolveHand(BotOffensiveHandCards($playerID), $playerID, ["ap" => 0, "key" => $context["key"] . ":bzk"] + $context)["value"];
+  $pitch = BotCheapestPitch($playerID, 2 - $floating, [], $context);
+  if ($pitch === null) return false;
+  $hand = &GetHand($playerID);
+  $excluded = [];
+  $total = $floating;
+  foreach ($pitch as $index) {
+    $excluded["HAND:" . $index] = true;
+    $total += intval(PitchValue($hand[$index] ?? ""));
+  }
+  $left = max(0, $total - 2);
+  $pay = BotSolveHand(BotRemainingOffense($playerID, $excluded), $playerID, ["ap" => 1, "resources" => $left, "key" => $context["key"] . ":bzp" . $left] + $context)["value"];
+  return $pay > $keep + 0.5;
+}
+
 function BotAttackTargetScore($option, $playerID)
 {
   $opponent = 3 - $playerID;
@@ -833,7 +884,7 @@ function BotAttackTargetScore($option, $playerID)
   if (str_starts_with($option, "THEIRALLY")) {
     $allies = &GetAllies($opponent);
     $index = intval(substr($option, strrpos($option, "-") + 1));
-    return $power >= max(1, intval($allies[$index + 2] ?? 0)) ? 30.0 : 14.0;
+    return $power >= max(1, intval($allies[$index + 2] ?? 0)) ? 30.0 : 9.0;
   }
   if (str_starts_with($option, "THEIRAURAS")) return 12.0;
   return 1.0;
@@ -958,6 +1009,7 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
 
   if ($phase == "CHOOSEARCANE") return BotChooseArcaneBarrier($playerID, $options);
   if (str_starts_with(strval($context), "electromagnetic_somersault_")) return BotSomersaultChoice($options, $playerID);
+  if ($phase == "MAYCHOOSEHAND" && strval($context) == "v_of_the_vanguard_yellow" && BotIsBoltyn($playerID)) return BotVanguardChargeChoice($options, $playerID);
   global $decisionQueue;
   if ($phase == "MAYCHOOSEMULTIZONE" && ($decisionQueue[0] ?? "") == "DECOMPOSEBANISH") return BotDecomposeChoice($options, $playerID);
   if ($phase == "BUTTONINPUT" && ($decisionQueue[0] ?? "") == "SETABILITYTYPE" && ($decisionQueue[2] ?? "") == "shelter_from_the_storm_red" && BotShelterIntent()) {
@@ -969,7 +1021,19 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
     $index = $need === null ? null : BotChoosePitchIndex($playerID, $need);
     if ($index !== null && in_array(strval($index), array_map("strval", $options), true)) return strval($index);
   }
+  if ($phase == "CHOOSEHAND" && intval($GLOBALS["mainPlayer"] ?? 0) != intval($playerID) && str_contains(strtolower(strval(GetDQHelpText())), "discard")) {
+    $discard = BotDiscardChoice($options, $playerID);
+    if ($discard !== null) return $discard;
+  }
 
+  if ($phase == "BUTTONINPUT" && strval($context) == "beacon_of_victory_yellow" && is_numeric($options[0])) {
+    $needed = intval(GetHealth(3 - intval($playerID))) - max(0, intval(CachedTotalPower()) - intval(CachedTotalBlock()));
+    return $needed >= 1 && in_array(strval($needed), $options, true) ? strval($needed) : $options[0];
+  }
+  if ($phase == "BUTTONINPUT" && in_array("0", $options, true) && in_array("2", $options, true)
+    && str_contains(strtolower(strval(GetDQHelpText())), "lose_and_can't_gain_go_again")) {
+    return BotBlizzardPays($playerID) ? "2" : "0";
+  }
   $modeDefault = AbilityModePassDefault();
   if ($modeDefault !== "" && GamestateUnsanitize($modeDefault) != "Ability") return $modeDefault;
 
@@ -1021,9 +1085,17 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
     $resources = &GetResources($playerID);
     if (str_contains($context, "sharpen an additional time") && BotIsHala($playerID)) return $options[BotHalaRerebraceChoice($playerID) ? $yesIndex : $noIndex];
     if (str_contains($context, "refraction bolters")) return $options[BotRefractionBoltersPays($playerID) ? $yesIndex : $noIndex];
+    if (str_contains($context, "sink the revealed card")) {
+      $revealed = strval($GLOBALS["dqVars"][0] ?? "");
+      if ($revealed !== "" && $revealed !== "-") {
+        $value = BotStandaloneValue(BotCardUses($revealed, $playerID), BotDefenderProfile($playerID, true));
+        return $options[$value < BotAverageDrawValue($playerID) - BOT_OPT_BOTTOM_MARGIN ? $yesIndex : $noIndex];
+      }
+    }
     $floatPays = (str_contains($context, "vigor") || str_contains($context, "losing 1 power")) && intval($resources[0] ?? 0) >= 1;
     if (str_contains($context, "vigor") && $floatPays && !BotVigorPayKeepsLine($playerID)) $floatPays = false;
     if (str_contains($context, "vigor") && BotHalaGrainsPay($playerID)) $floatPays = true;
+    if (preg_match('/pay (\d+) to avoid discarding/', $context, $avoid) && intval($resources[0] ?? 0) >= intval($avoid[1]) && count(GetHand($playerID)) > 0) $floatPays = true;
     $decline = str_contains($context, "pay") && !$floatPays;
     return $options[$decline ? $noIndex : $yesIndex];
   }
@@ -1040,7 +1112,8 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
       if ($charging && intval(PitchValue($cardID)) == 2) $score += BotIsBoltyn($playerID) ? 5.0 : 0.01;
       if ($charging && (BotCardUses($cardID, $playerID)["needFlags"] & BOT_FLAG_CHARGED)) $score -= 20.0;
       if ($alwaysCharge) $score += 50.0;
-      if ($alwaysCharge && $cardID == "banneret_of_swordsmanship_yellow") $score += 10.0;
+      if ($alwaysCharge && ($cardID == "banneret_of_swordsmanship_yellow" || $cardID == "spirit_of_eirina_yellow")) $score += 10.0;
+      if ($alwaysCharge && $cardID == "v_of_the_vanguard_yellow") $score -= BOT_VANGUARD_FUEL_PENALTY;
       if (str_contains($helpText, "banish") && BotLeviaSuppressionNeeded($playerID) && intval(PowerValue($cardID, $playerID, "GY")) >= 6) $score += 100;
       if (str_starts_with(strval($option), "MYBANISH") && $cardID === BotGateIntent()) $score += 1000;
       if (str_starts_with(strval($option), "MYARS") && BotArsenalThreatened($playerID)) $score += 1000;
