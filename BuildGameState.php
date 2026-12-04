@@ -676,10 +676,8 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   $response->opponentBanish = $opponentBanishArr;
 
   $theirCountBloodDebt = SearchCount(SearchBanish($otherPlayer, "", "", -1, -1, "", "", true));
-  if ($theirCountBloodDebt > 0) {
-    $response->opponentBloodDebtCount = $theirCountBloodDebt;
-    $response->isOpponentBloodDebtImmune = IsImmuneToBloodDebt($otherPlayer);
-  }
+  if ($theirCountBloodDebt > 0) $response->opponentBloodDebtCount = $theirCountBloodDebt;
+  if (IsImmuneToBloodDebt($otherPlayer)) $response->isOpponentBloodDebtImmune = true;
   if (GeneratedHasEssenceOfEarth($theirCharacter[0])) {
     $response->opponentEarthCount = SearchCount(SearchBanish($otherPlayer, talent:"EARTH"));
   }
@@ -946,10 +944,8 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   unset($playerBanishArr);
 
   $myBloodDebtCount = SearchCount(SearchBanish($viewerSlotPlayerID, "", "", -1, -1, "", "", true));
-  if ($myBloodDebtCount > 0) {
-    $response->myBloodDebtCount = $myBloodDebtCount;
-    $response->amIBloodDebtImmune = IsImmuneToBloodDebt($viewerSlotPlayerID);
-  }
+  if ($myBloodDebtCount > 0) $response->myBloodDebtCount = $myBloodDebtCount;
+  if (IsImmuneToBloodDebt($viewerSlotPlayerID)) $response->amIBloodDebtImmune = true;
   if (GeneratedHasEssenceOfEarth($myCharacter[0])) {
     $response->myEarthCount = SearchCount(SearchBanish($viewerSlotPlayerID, talent:"EARTH"));
   }
