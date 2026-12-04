@@ -2082,7 +2082,6 @@ function ProcessTrigger($player, $parameter, $uniqueID, $target = "-", $addition
       case "stonewall_confidence_blue":
       case "chains_of_eminence_red":
       case "stamp_authority_blue":
-      case "runeblood_barrier_yellow":
       case "embodiment_of_earth":
       case "fog_down_yellow":
       // sigils are destroyed at the start of the action phase

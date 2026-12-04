@@ -1906,17 +1906,54 @@ class rousing_aether_blue extends Card {
 }
 
 
-// class runeblood_barrier_yellow extends Card {
+class runeblood_barrier_yellow extends Card {
+  function __construct($controller) {
+    $this->cardID = "runeblood_barrier_yellow";
+    $this->controller = $controller;
+  }
 
-//   function __construct($controller) {
-//     $this->cardID = "runeblood_barrier_yellow";
-//     $this->controller = $controller;
-//     }
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function EntersArenaAbility($index = -1) {
+    PlayAura("runechant", $this->controller, 4);
+  }
+
+  function BeginningActionPhaseAbility($index) {
+    $AuraCard = new AuraCard($index, $this->controller);
+    AddLayer("TRIGGER", $this->controller, $this->cardID, "-", "DESTROY", $AuraCard->UniqueID());
+  }
+
+  function PermanentDamagePrevention($damage, $type, $source, $index) {
+    $AuraCard = new AuraCard($index, $this->controller);
+    if ($AuraCard->Status() == 2) { // makes sure it doesn't try to apply multiple times to a single event
+      $AuraCard->SetStatus(1); // this gets reset after the damage event finishes processing
+      $preventable = CanDamageBePrevented($this->controller, $damage, $type, $source);
+      $numRunchants = NumRunechants($this->controller);
+      $numToDestroy = min($numRunchants, $damage);
+      for ($j = 0; $j < $numToDestroy; $j++) {
+        Await($this->controller, "MZDestroy", final:$j==$numToDestroy-1, prepend:true);
+        Await($this->controller, "ChooseMultiZone", context:"Destroy a runechant you control", prepend:true);
+        Await($this->controller, "RunechantIndices", "indices", subsequent:$j>0, prepend:true);
+      }
+      $verb = $numToDestroy > 1 ? "s are" : " is";
+      WriteLog("$numToDestroy runechant$verb being destroyed to prevent damage");
+      return $preventable ? $numToDestroy : 0;
+    }
+  }
+
+  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
+    $Auras = new Auras($this->controller);
+    $AuraCard = $Auras->FindCardUID($uniqueID);
+    if ($AuraCard->Index() != -1)
+      $AuraCard->Destroy();
+  }
+
+  function DefaultActiveState() {
+    return 1;
+  }
+}
 
 
 // class rushing_river_red extends Card {
