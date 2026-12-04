@@ -112,6 +112,30 @@ function HeroCropFromLargeImage($setID, $manualImageURL="")
   return null;
 }
 
+function HeroFullArtFromScan($card, $cardID)
+{
+  $uploaded = __DIR__ . "/../CardImages/media/uploaded/public/crops/" . $cardID . "_fullart.webp";
+  $missing = __DIR__ . "/../CardImages/media/missing/crops/" . $cardID . "_fullart.webp";
+  if(file_exists($uploaded) || file_exists($missing)) return;
+  foreach($card->printings as $printing) {
+    $variations = $printing->art_variations ?? [];
+    $sides = $printing->double_sided_card_info ?? [];
+    if(!in_array("FA", $variations) || in_array("AA", $variations) || count($sides) == 0 || $sides[0]->is_front) continue;
+    $ch = curl_init($printing->image_url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FAILONERROR => true, CURLOPT_TIMEOUT => 20]);
+    if(defined('CURLSSLOPT_NATIVE_CA')) curl_setopt($ch, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+    $data = curl_exec($ch);
+    curl_close($ch);
+    $scan = is_string($data) && strlen($data) >= 10000 ? @imagecreatefromstring($data) : false;
+    if($scan === false) continue;
+    $scale = imagesx($scan) / 546;
+    $size = (int)round(422 * $scale);
+    echo("Full art for " . $cardID . " created from " . htmlspecialchars($printing->image_url) . ".<BR>");
+    imagewebp(imagecrop($scan, ['x' => (int)round(62 * $scale), 'y' => (int)round(60 * $scale), 'width' => $size, 'height' => $size]), $missing, 92);
+    return;
+  }
+}
+
 function NormalizeCardBackID($id)
 {
   if($id < 400) return $id;
