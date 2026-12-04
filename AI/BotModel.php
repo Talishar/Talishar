@@ -584,10 +584,11 @@ function BotSolveHand($cards, $playerID, $context = null)
   foreach ($context["gates"] ?? [] as $gate) {
     $uses = BotCardUses($gate["id"], $playerID);
     $items[] = BotHeroCardPatch($uses + [
-      "id" => $gate["id"], "zone" => "GATE", "inHand" => false, "held" => 0.0, "raw" => 0.0, "arsenal" => 0.0,
+      "id" => $gate["id"], "zone" => $gate["zone"], "inHand" => false, "held" => 0.0, "raw" => 0.0, "arsenal" => 0.0,
       "isAA" => $uses["kind"] == "attack", "subtype" => strtolower(CardSubType($gate["id"])),
     ], $playerID, $context);
-    $items[count($items) - 1]["cost"] += 1;
+    if ($gate["zone"] == "GATE") $items[count($items) - 1]["cost"] += 1;
+    $items[count($items) - 1]["cost"] += max(0, BotNumericCost(CardCost($gate["id"], "BANISH")) - BotNumericCost(CardCost($gate["id"], "HAND")));
     $cards[] = $gate;
   }
   $actionMask = 0;
@@ -679,7 +680,7 @@ function BotSolveHand($cards, $playerID, $context = null)
     for ($index = 0; $index < $count; ++$index) {
       if ($mask & (1 << $index) || $pitched & (1 << $index)) continue;
       $item = $items[$index];
-      if ($item["zone"] == "CHAR" || $item["zone"] == "BANISH" || $item["zone"] == "GATE" || $item["zone"] == "GRAVE") continue;
+      if ($item["zone"] == "CHAR" || $item["zone"] == "BANISH" || $item["zone"] == "GATE" || $item["zone"] == "GATED" || $item["zone"] == "GRAVE") continue;
       if (!$item["inHand"]) {
         $value += $item["arsenal"];
         continue;

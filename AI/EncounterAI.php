@@ -82,6 +82,10 @@ function EncounterAI()
           if($AIDebug) WriteLog("AI Branch - Multi Choose");
           ContinueDecisionQueue(BotChooseMultiOptions($turn[0], $turn[2], $currentPlayer, $EffectContext ?? ""));
         }
+        else if($turn[0] == "HANDTOPBOTTOM" && ($topBottom = BotHandTopBottomChoice($currentPlayer)) !== null)
+        {
+          ProcessInput($currentPlayer, $topBottom[1] ? 12 : 13, $topBottom[0], 0, 0, "");
+        }
         else
         {
           if($AIDebug) WriteLog("AI Branch -  Decision Policy");

@@ -35,6 +35,7 @@ if (file_exists($fullLog)) {
 $mainPlayer = $firstPlayer;
 $currentPlayer = $firstPlayer;
 $otherPlayer = ($currentPlayer == 1 ? 2 : 1);
+$defPlayer = $otherPlayer;
 InitializeTurnCounts($firstPlayer);
 StatsStartTurn();
 

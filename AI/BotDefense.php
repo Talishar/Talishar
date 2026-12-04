@@ -349,8 +349,7 @@ function BotDefenseContext($player)
 function BotResponseLossWeight($player)
 {
   if (BotIsFang($player)) return BotFangControl($player) ? BOT_FANG_CONTROL_WEIGHT : BOT_FANG_AGGRESSOR_WEIGHT;
-  if (BotHeroID($player) == "kayo") return 2.0;
-  if (BotHeroID($player) == "dorinthea") return 2.0;
+  if (BotHeroID($player) == "dorinthea") return 1.5;
   if (BotHeroID($player) == "hala") return 1.5;
   if (BotHeroID($player) == "fai_rising_rebellion") return 2.0;
   return BotHeroID($player) == "aurora_legacy_of_tempest" ? 1.35 : 1.0;
@@ -1004,13 +1003,14 @@ function BotAttackReactionValue($cardID, $player)
   $uses = BotCardUses($cardID, $player);
   $veinBonus = BotDraconicVeinBonus($cardID, $player);
   $applies = !$uses["pumpNext"] && BotPumpApplies($uses["pumpTarget"], $attack);
-  $pump = $applies ? ($cardID == "shove_off_blue" ? BotShoveOffPump() : $uses["pump"]) : 0.0;
-  $bonus = $applies ? floatval($uses["bonus"] ?? 0) + BotBeaconTutorBonus($cardID, $player, true) : 0.0;
+  $pump = $applies ? ($cardID == "shove_off_blue" ? BotShoveOffPump() : BotReactionPumpNow($cardID, $uses["pump"])) : 0.0;
+  $bonus = $applies ? floatval($uses["bonus"] ?? 0) + BotBeaconTutorBonus($cardID, $player, true) + BotReactionRepriseBonus($cardID) : 0.0;
   $goAgain = $applies && $uses["pumpGoAgain"] && !DoesAttackHaveGoAgain();
   if ($pump <= 0 && $veinBonus <= 0 && $bonus <= 0 && !$goAgain) return 0.0;
   $power = intval(CachedTotalPower());
   $block = intval(CachedTotalBlock());
   $gained = max(0, $power + $pump - $block) - max(0, $power - $block) + $veinBonus + $bonus;
+  $gained += BotDorintheaHitUnlockValue($player, $attack, $power, $block, $pump, $cardID);
   if ($goAgain) $gained += BotExtraActionValue($player, $cardID);
   $resources = &GetResources($player);
   $cost = max(0, BotEffectiveCost($cardID, "HAND", -1, CardCost($cardID, "HAND")) + intval(SelfCostModifier($cardID, "HAND")));
