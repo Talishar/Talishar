@@ -120,7 +120,7 @@ function HeroFullArtFromScan($card, $cardID)
   foreach($card->printings as $printing) {
     $variations = $printing->art_variations ?? [];
     $sides = $printing->double_sided_card_info ?? [];
-    if(!in_array("FA", $variations) || in_array("AA", $variations) || count($sides) == 0 || $sides[0]->is_front) continue;
+    if(!in_array("FA", $variations) || in_array("AA", $variations) || count($sides) == 0 || $sides[0]->is_front || !empty($sides[0]->is_DFC) || !str_ends_with($printing->image_url, "_BACK.webp")) continue;
     $ch = curl_init($printing->image_url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FAILONERROR => true, CURLOPT_TIMEOUT => 20]);
     if(defined('CURLSSLOPT_NATIVE_CA')) curl_setopt($ch, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
