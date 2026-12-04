@@ -2,7 +2,7 @@
 
 function IsHeroArtToken($altPath): bool
 {
-  return preg_match('/^heroart:(full|animated|framed:[A-Za-z0-9_-]+|fullart:[A-Za-z0-9_-]+)$/', strval($altPath)) === 1;
+  return preg_match('/^heroart:(full|animated|animatedcard|framed:[A-Za-z0-9_-]+|fullart:[A-Za-z0-9_-]+)$/', strval($altPath)) === 1;
 }
 
 function IsHeroArtPrefixed($altPath): bool
