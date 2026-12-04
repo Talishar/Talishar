@@ -1,9 +1,19 @@
 <?php
 
-// Paste card image URLs here to force their full card, square (concat), and crop
-// images to be generated when this script or zzCardCodeGenerator.php is run.
+// Card and hero alt print image URLs whose card, square and crop images are made when this script or zzCardCodeGenerator.php runs.
 $manualImageURLs = [
   "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/IAR257.webp" => "channel_stormgarden_yellow",
+];
+$manualHeroImageURLs = [
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HER144-RF.webp" => "HER144-RF",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HER145-RF.webp" => "HER145-RF",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HER146-RF.webp" => "HER146-RF",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/HER170.webp" => "HER170",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/JA_HER161-RF.webp" => "JA_HER161-RF",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/JA_HER125-CF.webp" => "JA_HER125-CF",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/KO_HER171-MV.webp" => "KO_HER171-MV",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/JA_MST025-MVA.webp" => "JA_MST025-MVA",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/MI_SUP009-MV.webp" => "MI_SUP009-MV",
 ];
 
 function CheckImage($setID, $cardID, $isDuplicate=false, $manualImageURL="", $isHero=false)
@@ -136,6 +146,17 @@ function HeroFullArtFromScan($card, $cardID)
   }
 }
 
+function HeroPrintImages($card)
+{
+  foreach($card->printings as $printing) {
+    $url = $printing->image_url ?? "";
+    if(!str_ends_with($url, ".webp") || str_ends_with($url, "_BACK.webp")) continue;
+    $printID = pathinfo(parse_url($url, PHP_URL_PATH) ?? "", PATHINFO_FILENAME);
+    if(!preg_match('/^[A-Za-z0-9_-]+$/', $printID)) continue;
+    CheckImage($printing->id, $printID, false, $url, true);
+  }
+}
+
 function NormalizeCardBackID($id)
 {
   if($id < 400) return $id;
@@ -146,7 +167,7 @@ function NormalizeCardBackID($id)
   return $str;
 }
 
-function RunManualImageDownload($input, $outputCardID="")
+function RunManualImageDownload($input, $outputCardID="", $isHero=false)
 {
   $setID = strtoupper(trim($input));
   $imageURL = "";
@@ -158,10 +179,11 @@ function RunManualImageDownload($input, $outputCardID="")
       throw new InvalidArgumentException("Only HTTPS card images from $allowedHost are supported.");
     }
     $filename = pathinfo($urlParts['path'] ?? '', PATHINFO_FILENAME);
-    if(!preg_match('/^([A-Z]{3}[0-9]{3})(?:-[A-Z0-9]+)?$/i', $filename, $matches)) {
-      throw new InvalidArgumentException("The URL filename must begin with a set ID such as IAR254.");
+    if(!preg_match('/^([A-Z]{2}_)?([A-Z]{3}[0-9]{3})(?:-[A-Z0-9]+)?(_BACK)?$/i', $filename, $matches)) {
+      throw new InvalidArgumentException("The URL filename must be a printing ID such as IAR254 or JA_HER125-CF.");
     }
-    $setID = strtoupper($matches[1]);
+    $setID = strtoupper($matches[2]);
+    if($outputCardID == "" && ($matches[1] != "" || !empty($matches[3]))) $outputCardID = $filename;
     $imageURL = $input;
   }
 
@@ -174,7 +196,7 @@ function RunManualImageDownload($input, $outputCardID="")
     throw new InvalidArgumentException("The output card ID may only contain letters, numbers, underscores, and hyphens.");
   }
 
-  CheckImage($setID, $outputCardID, false, $imageURL);
+  CheckImage($setID, $outputCardID, false, $imageURL, $isHero);
 
   // Normal generator downloads are staged in media/missing. A manual import is
   // explicitly requested, so also put every generated variant in uploaded/public.
@@ -194,6 +216,9 @@ function RunManualImageDownload($input, $outputCardID="")
 foreach($manualImageURLs as $manualImageURL => $outputCardID) {
   RunManualImageDownload($manualImageURL, $outputCardID);
 }
+foreach($manualHeroImageURLs as $manualImageURL => $outputCardID) {
+  RunManualImageDownload($manualImageURL, $outputCardID, true);
+}
 
 // Run this file directly to force an image download. Including it from the card
 // code generator continues to only define the functions above.
@@ -209,7 +234,7 @@ if(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     }
 
     if($input == '') {
-      if(count($manualImageURLs) > 0) exit(0);
+      if(count($manualImageURLs) > 0 || count($manualHeroImageURLs) > 0) exit(0);
       echo "Usage: php zzImageConverter.php IAR254 [outputCardID]\n";
       echo "   or: php zzImageConverter.php https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/IAR254.webp [outputCardID]\n";
       exit(1);
