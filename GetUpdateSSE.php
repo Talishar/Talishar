@@ -144,6 +144,7 @@ if (is_string($initialState)) {
 echo ("data: " . WithChatLog(json_encode($initialState, JSON_INVALID_UTF8_SUBSTITUTE)) . "\n\n");
 ob_flush();
 flush();
+if ($playerID == 3 && ($initialCacheArr[9] ?? "") !== "1") RecordSpectate($viewerUserId, $gameName);
 unset($initialState);
 gc_collect_cycles();
 

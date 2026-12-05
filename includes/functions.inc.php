@@ -1726,6 +1726,56 @@ function EnsureBanEvaderDismissalsTable($conn)
 	}
 }
 
+function EnsureSpectateLogTable($conn)
+{
+	$sql = "CREATE TABLE IF NOT EXISTS spectate_log (
+		usersId INT NOT NULL,
+		gameName VARCHAR(64) NOT NULL,
+		spectatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		PRIMARY KEY (usersId, gameName),
+		INDEX idx_spectated_at (spectatedAt)
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+	if (!mysqli_query($conn, $sql)) {
+		error_log("Failed to create spectate_log table: " . mysqli_error($conn));
+	}
+}
+
+function EnsureSpectatorDismissalsTable($conn)
+{
+	$sql = "CREATE TABLE IF NOT EXISTS spectator_dismissals (
+		usersId INT NOT NULL,
+		dismissedBy VARCHAR(255) DEFAULT NULL,
+		dismissedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		PRIMARY KEY (usersId)
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+	if (!mysqli_query($conn, $sql)) {
+		error_log("Failed to create spectator_dismissals table: " . mysqli_error($conn));
+	}
+}
+
+function RecordSpectate($usersId, $gameName)
+{
+	if (!is_numeric($usersId) || (int)$usersId <= 0) return;
+	$gameName = (string)$gameName;
+	if ($gameName === "" || strlen($gameName) > 64) return;
+	$usersId = (int)$usersId;
+	if (extension_loaded('apcu') && ini_get('apc.enabled')
+		&& !@apcu_add("spectate_logged_" . $usersId . "_" . $gameName, 1, 21600)) return;
+
+	$conn = GetDBConnection(DBL_RECORD_SPECTATE);
+	if (!$conn) return;
+	try {
+		EnsureSpectateLogTable($conn);
+		$stmt = $conn->prepare("INSERT IGNORE INTO spectate_log (usersId, gameName) VALUES (?, ?)");
+		$stmt->bind_param("is", $usersId, $gameName);
+		$stmt->execute();
+		$stmt->close();
+	} catch (\Throwable $e) {
+		error_log("RecordSpectate: " . $e->getMessage());
+	}
+	mysqli_close($conn);
+}
+
 function EnsureIPHistoryTable($conn)
 {
 	$sql = "CREATE TABLE IF NOT EXISTS ip_history (
