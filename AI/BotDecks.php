@@ -150,10 +150,10 @@ function BotDeckPools()
       "hero" => "dorinthea",
       "weapons" => ["dawnblade"],
       "deck" => ["ironsong_response_red", "ironsong_response_red", "lead_with_speed_red", "lead_with_speed_red", "puncture_red", "puncture_red",
-        "sharpen_steel_red", "sharpen_steel_red", "steel_to_the_dome_red", "steel_to_the_dome_red", "toe_the_line_red", "toe_the_line_red",
-        "warriors_valor_red", "warriors_valor_red", "warriors_valor_yellow", "warriors_valor_yellow", "backside_of_the_blade_blue",
+        "sharpen_steel_red", "sharpen_steel_red", "steel_to_the_dome_red", "steel_to_the_dome_red", "stroke_of_foresight_red",
+        "stroke_of_foresight_red", "warriors_valor_red", "warriors_valor_red", "warriors_valor_yellow", "warriors_valor_yellow", "backside_of_the_blade_blue",
         "backside_of_the_blade_blue", "donkey_blue", "donkey_blue", "hit_and_run_blue", "hit_and_run_blue", "nip_at_the_heels_blue",
-        "nip_at_the_heels_blue", "overpower_blue", "overpower_blue", "precision_press_blue", "precision_press_blue", "shove_off_blue",
+        "nip_at_the_heels_blue", "overpower_blue", "overpower_blue", "trot_along_blue", "trot_along_blue", "shove_off_blue",
         "shove_off_blue", "warriors_valor_blue", "warriors_valor_blue"],
       "sideboard" => ["overpower_red", "overpower_red", "run_through_red", "run_through_red", "steel_on_steel_red", "steel_on_steel_red",
         "take_the_lead_red", "drawing_dead_yellow", "drawing_dead_yellow", "steelblade_shunt_yellow", "steelblade_shunt_yellow",
@@ -179,13 +179,13 @@ function BotDeckPools()
       "deck" => ["blaze_headlong_red", "blaze_headlong_red", "brand_with_cinderclaw_red", "brand_with_cinderclaw_red", "compounding_anger_red",
         "compounding_anger_red", "display_loyalty_red", "display_loyalty_red", "enflame_the_firebrand_red", "enflame_the_firebrand_red",
         "fire_tenet_strike_first_red", "fire_tenet_strike_first_red", "fire_that_burns_within_red", "fire_that_burns_within_red",
-        "flamecall_awakening_red", "flamecall_awakening_red", "lava_burst_red", "lava_burst_red", "mounting_anger_red", "mounting_anger_red",
-        "phoenix_flame_red", "phoenix_flame_red", "rise_from_the_ashes_red", "rise_from_the_ashes_red", "rising_resentment_red",
-        "rising_resentment_red", "ronin_renegade_red", "ronin_renegade_red", "brand_with_cinderclaw_yellow", "brand_with_cinderclaw_yellow",
-        "brand_with_cinderclaw_blue", "brand_with_cinderclaw_blue", "cinderskin_devotion_blue", "cinderskin_devotion_blue", "dragon_power_blue",
-        "dragon_power_blue", "lava_vein_loyalty_blue", "lava_vein_loyalty_blue"],
-      "sideboard" => ["arcane_polarity_red", "arcane_polarity_red", "rake_over_the_coals_red", "rake_over_the_coals_red", "reinforce_the_line_red",
-        "reinforce_the_line_red", "wax_on_red", "wax_on_red", "energy_potion_blue"],
+        "hot_on_their_heels_red", "lava_burst_red", "lava_burst_red", "mounting_anger_red", "mounting_anger_red", "phoenix_flame_red",
+        "rise_from_the_ashes_red", "rise_from_the_ashes_red", "rising_resentment_red", "rising_resentment_red", "ronin_renegade_red",
+        "ronin_renegade_red", "snatch_red", "snatch_red", "soaring_strike_red", "brand_with_cinderclaw_yellow", "brand_with_cinderclaw_yellow",
+        "brand_with_cinderclaw_blue", "cinderskin_devotion_blue", "cinderskin_devotion_blue", "dragon_power_blue", "dragon_power_blue",
+        "lava_vein_loyalty_blue", "lava_vein_loyalty_blue"],
+      "sideboard" => ["arcane_polarity_red", "arcane_polarity_red", "wax_on_red", "wax_on_red", "art_of_the_dragon_fire_red",
+        "art_of_the_dragon_fire_red", "salt_the_wound_yellow", "salt_the_wound_yellow", "rake_over_the_coals_red", "rake_over_the_coals_red"],
     ],
     "BoltynCC" => [
       "hero" => "ser_boltyn_breaker_of_dawn",
@@ -444,23 +444,9 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       break;
 
     case "IraSAGE":
-      $matchup = match (true) {
-        $hasClass("wizard") || $hasClass("runeblade") || preg_match('/kano|blaze|iyslander|oscilio|briar|viserai|aurora/', $name) == 1 => "arcane",
-        preg_match('/bravo|azalea|valda/', $name) == 1 => "dominate",
-        preg_match('/oldhim|dorinthea|enigma|nuu|terra|riptide|dromai/', $name) == 1 => "slow",
-        preg_match('/\b(?:kayo|rhinar|katsu|fai|ira|cindra|dash|boltyn|fang|kassai|levia)\b/', $name) == 1 => "aggro",
-        default => "default",
-      };
-      $flex = ["arcane_polarity_red", "reinforce_the_line_red", "humble_red", "on_the_horizon_red", "razor_reflex_red", "bluster_buff_red"];
-      $keep = match ($matchup) {
-        "arcane" => ["arcane_polarity_red"],
-        "dominate" => ["reinforce_the_line_red"],
-        "slow" => ["humble_red"],
-        "aggro" => ["on_the_horizon_red", "razor_reflex_red"],
-        default => ["bluster_buff_red"],
-      };
-      $deck = array_values(array_filter($deck, fn($cardID) => !in_array($cardID, $flex, true) || in_array($cardID, $keep, true)));
-      $arcane = $matchup == "arcane";
+      $flex = ["arcane_polarity_red", "reinforce_the_line_red", "humble_red", "on_the_horizon_red", "razor_reflex_red"];
+      $deck = array_values(array_filter($deck, fn($cardID) => !in_array($cardID, $flex, true)));
+      $arcane = $hasClass("wizard") || $hasClass("runeblade") || preg_match('/kano|blaze|iyslander|oscilio|briar|viserai|aurora/', $name) == 1;
       $fullBarrier = $arcane && ($hasClass("wizard") || preg_match('/kano|blaze|iyslander|oscilio|verdance/', $name) == 1);
       $equipment = [
         "head" => $arcane ? "mask_of_the_swarming_claw" : "blade_beckoner_helm",
@@ -510,13 +496,11 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       $ice = preg_match('/iyslander|lexi/', $name) == 1;
       $wizard = $ice || $hasClass("wizard") || preg_match('/kano|blaze|oscilio|verdance/', $name) == 1;
       $arcane = $wizard || $hasClass("runeblade") || preg_match('/briar|viserai|aurora|florian|chane|vynnset/', $name) == 1;
-      $dominate = $hasClass("guardian") || preg_match('/bravo|azalea|valda|oldhim|jarl/', $name) == 1;
       $zeroCost = preg_match('/\b(?:fai|cindra|ira|katsu|zen|dash|fang)\b/', $name) == 1;
       $flex = match (true) {
         $arcane => "arcane_polarity_red",
-        $dominate => "reinforce_the_line_red",
         $zeroCost => "wax_on_red",
-        default => "rake_over_the_coals_red",
+        default => "art_of_the_dragon_fire_red",
       };
       array_push($deck, $flex, $flex);
       $leftover = $pool["sideboard"];
@@ -550,10 +534,7 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
       $matchup = match (true) {
         str_contains($name, "arakni, marionette") => "marionette",
         str_contains($name, "dash") => "dash",
-        BotNameHasAny($name, ["cindra", "fai"]) => "hyper-aggro",
-        str_contains($name, "levia") => "levia",
         str_contains($name, "marlynn") => "marlynn",
-        str_contains($name, "aurora") => "aurora",
         str_contains($name, "viserai") => "viserai",
         str_contains($name, "vynnset") => "vynnset",
         str_contains($name, "victor") => "victor",
@@ -565,17 +546,13 @@ function BotPresentDeck($key, $opponentHeroID = "", $botTurnOrder = "first")
         str_contains($name, "olympia") => "olympia",
         str_contains($name, "gravy bones") => "gravy",
         str_contains($name, "zyggy") => "zyggy",
-        BotNameHasAny($name, ["ira", "puffin", "rhinar", "lyath"]) => "aggressive-defender",
         BotNameHasAny($name, ["hala", "kassai"]) || $hasClass("warrior") => "warrior",
         str_contains($name, "oscilio") || $hasClass("wizard") => "wizard",
         default => "default",
       };
       [$equipment, $flex] = match ($matchup) {
-        "marionette", "hyper-aggro", "dash" => [$defender, $defensivePackage],
-        "aggressive-defender" => [$defender, [...$graces, ...$swords]],
-        "levia" => [$defender, [...$graces, ...$shields, $sink, $sink]],
+        "marionette", "dash" => [$defender, $defensivePackage],
         "marlynn" => [$defender, [...$graces, $sink, $sink, $sink, $steelhand]],
-        "aurora" => [["arms" => "solforge_gauntlet"] + $defender, $defensivePackage],
         "viserai" => [["head" => "circlet_of_eternal_end", "arms" => "solforge_gauntlet"] + $defender, $defensivePackage],
         "vynnset" => [["head" => "circlet_of_eternal_end", "arms" => "solforge_gauntlet"] + $aggressor, [...$aggressive, ...$graces]],
         "wizard" => [["arms" => "solforge_gauntlet", "legs" => "snapdragon_scalers"] + $aggressor, $aggressive],

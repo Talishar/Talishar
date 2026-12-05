@@ -10,6 +10,7 @@ include_once "../Libraries/CosmeticsLibrary.php";
 include_once "../Assets/patreon-php-master/src/PatreonDictionary.php";
 include_once "../Assets/MetafyDictionary.php";
 include_once '../GeneratedCode/GeneratedCardDictionaries.php';
+include_once "../Libraries/CoreLibraries.php";
 
 session_start();
 
@@ -102,6 +103,20 @@ if ($conn) {
   }
   mysqli_close($conn);
 }
+
+$heroCardId = "";
+$firstHeroCardId = "";
+foreach ($cardIds as $cardId) {
+  if (!DelimStringContains(GeneratedCardType($cardId), "C")) continue;
+  if ($firstHeroCardId === "") $firstHeroCardId = $cardId;
+  if (GeneratedSetID($cardId) === $deckHero) {
+    $heroCardId = $cardId;
+    break;
+  }
+}
+if ($heroCardId === "") $heroCardId = $firstHeroCardId;
+$response->heroCardId = $heroCardId;
+$response->heroArt = $heroCardId !== "" ? ($selectedAltArts[$heroCardId] ?? null) : null;
 
 foreach ($cardIds as $cardId) {
   if (!isset($altArtEntitlements[$cardId])) continue;

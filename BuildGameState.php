@@ -3,6 +3,7 @@ include_once "Libraries/PlayerSettings.php";
 include_once "Libraries/SHMOPLibraries.php";
 include_once __DIR__ . "/includes/ModeratorList.inc.php";
 include_once __DIR__ . "/Libraries/DeckbuilderAltArts.php";
+include_once __DIR__ . "/Libraries/HeroArt.php";
 function GetChainCardSubcards($controller, ...$uniqueIDs) {
   if ($controller != 1 && $controller != 2) return NULL;
   $Auras = NULL;
@@ -240,8 +241,12 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
       $myDeckOverride = GetDeckAltArtOverride($myUserId, $myDeckLink);
       $oppDeckOverride = GetDeckAltArtOverride($oppUserId, $oppDeckLink);
 
+      $myHeroArtCards = [];
+      $oppHeroArtCards = [];
       if ($myDeckOverride !== null && $myDeckOverride['customized']) {
-        foreach ($myDeckOverride['map'] as $cardId => $altPath) {
+        $myDeckMap = (($altArtsPlayerID == 1 ? $p1IsPatron : $p2IsPatron) ?: "") !== "1" ? WithoutHeroArtTokens($myDeckOverride['map']) : $myDeckOverride['map'];
+        $myHeroArtCards = array_filter($myDeckMap, 'IsHeroArtPrefixed');
+        foreach ($myDeckMap as $cardId => $altPath) {
           $initialLoad->altArts[] = ['name' => 'My Deck', 'cardId' => $cardId, 'altPath' => $altPath];
         }
       }
@@ -304,7 +309,9 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
 
       // Get opponent's alt arts
       if ($oppDeckOverride !== null && $oppDeckOverride['customized']) {
-        foreach ($oppDeckOverride['map'] as $cardId => $altPath) {
+        $oppDeckMap = (($altArtsOpponentID == 1 ? $p1IsPatron : $p2IsPatron) ?: "") !== "1" ? WithoutHeroArtTokens($oppDeckOverride['map']) : $oppDeckOverride['map'];
+        $oppHeroArtCards = array_filter($oppDeckMap, 'IsHeroArtPrefixed');
+        foreach ($oppDeckMap as $cardId => $altPath) {
           $initialLoad->opponentAltArts[] = ['name' => 'My Deck', 'cardId' => $cardId, 'altPath' => $altPath];
         }
       }
@@ -366,8 +373,8 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
       // FaBrary printing pins go last so they win over the arts above, card by card
       $myDeckAltArts = $altArtsPlayerID == 1 ? ($p1DeckAltArts ?? []) : ($p2DeckAltArts ?? []);
       $oppDeckAltArts = $altArtsOpponentID == 1 ? ($p1DeckAltArts ?? []) : ($p2DeckAltArts ?? []);
-      array_push($initialLoad->altArts, ...DeckbuilderAltArtEntries($myDeckAltArts));
-      array_push($initialLoad->opponentAltArts, ...DeckbuilderAltArtEntries($oppDeckAltArts));
+      array_push($initialLoad->altArts, ...DeckbuilderAltArtEntries(array_diff_key((array)$myDeckAltArts, $myHeroArtCards)));
+      array_push($initialLoad->opponentAltArts, ...DeckbuilderAltArtEntries(array_diff_key((array)$oppDeckAltArts, $oppHeroArtCards)));
     }
 
     $response->initialLoad = $initialLoad;

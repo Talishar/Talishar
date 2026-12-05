@@ -50,11 +50,15 @@ const BOT_FLAG_OATH_LOCK = 1 << 59;
 const BOT_FLAG_FEALTY_USED = 1 << 60;
 const BOT_FLAG_PHOENIX_WAR = 1 << 61;
 const BOT_DAWNBLADE_COUNTER_VALUE = 1.5;
+const BOT_SALT_HIT_RATE = 0.6;
+const BOT_DAWNBLADE_KEEP_VALUE = 1.0;
+const BOT_STROKE_REPRISE_VALUE = 0.75;
+const BOT_LEVIA_UTILITY_VALUE = 1.0;
 const BOT_CARVE_DOMINATE_VALUE = 1.0;
 const BOT_EDGE_PLATE_COST = 0.5;
 const BOT_DORINTHEA_ENABLERS = [
   "warriors_valor_red" => 6, "warriors_valor_yellow" => 5, "warriors_valor_blue" => 4, "precision_press_red" => 3, "precision_press_yellow" => 3,
-  "precision_press_blue" => 3, "hit_and_run_red" => 2, "hit_and_run_yellow" => 2, "hit_and_run_blue" => 2, "run_through_red" => 1,
+  "precision_press_blue" => 3, "hit_and_run_red" => 2, "hit_and_run_yellow" => 2, "hit_and_run_blue" => 2, "trot_along_blue" => 2, "run_through_red" => 1,
   "run_through_yellow" => 1, "run_through_blue" => 1,
 ];
 const BOT_FAI_ARSENAL = [
@@ -62,7 +66,8 @@ const BOT_FAI_ARSENAL = [
   "ronin_renegade_red" => 0.4, "fire_tenet_strike_first_red" => 0.4, "display_loyalty_red" => 0.1, "compounding_anger_red" => -0.6,
   "lava_burst_red" => -0.6, "enflame_the_firebrand_red" => -0.3, "mounting_anger_red" => -0.3, "fire_that_burns_within_red" => -0.3,
   "flamecall_awakening_red" => -0.3, "brand_with_cinderclaw_yellow" => -0.5, "brand_with_cinderclaw_blue" => -1.0, "cinderskin_devotion_blue" => -1.0,
-  "lava_vein_loyalty_blue" => -1.0,
+  "lava_vein_loyalty_blue" => -1.0, "hot_on_their_heels_red" => 0.1, "soaring_strike_red" => -0.3, "snatch_red" => -0.4,
+  "art_of_the_dragon_fire_red" => -0.6, "salt_the_wound_yellow" => -0.6, "dragon_power_blue" => -1.0,
 ];
 const BOT_HALA_FLURRY_KEEP = 2.0;
 const BOT_HALA_HONED_VALUE = 1.0;
@@ -115,6 +120,7 @@ function BotCardFactOverrides()
     "hit_and_run_red" => ["p" => 0, "pga" => 1, "pt" => "w", "pn" => 1],
     "hit_and_run_yellow" => ["p" => 0, "pga" => 1, "pt" => "w", "pn" => 1],
     "hit_and_run_blue" => ["p" => 0, "pga" => 1, "pt" => "w", "pn" => 1],
+    "trot_along_blue" => ["p" => 0, "pga" => 1, "pt" => "w", "pn" => 1],
     "driving_blade_blue" => ["pga" => 1],
     "precision_press_blue" => ["p" => 0.5, "pga" => 1, "pt" => "w:sword", "pn" => 1],
     "run_through_red" => ["p" => 3, "pt" => "w:sword", "pn" => 1], "run_through_yellow" => ["p" => 2, "pt" => "w:sword", "pn" => 1],
@@ -204,6 +210,8 @@ function BotCardConditions($cardID)
     "enflame_the_firebrand" => ["ga" => "drac2", "dp" => [4, 2]],
     "flying_kick" => ["lp" => [2, 2]],
     "lava_burst" => ["lp" => [3, 3]],
+    "salt_the_wound" => ["slp" => BOT_SALT_HIT_RATE],
+    "art_of_the_dragon_fire" => ["atk" => 2],
     "phoenix_flame" => ["dp" => [2, 1]],
     "dragon_power" => ["dpow" => 3],
     "burning_blade_dance", "demonstrate_devotion", "display_loyalty" => ["ga" => "drac2"],
@@ -237,6 +245,8 @@ function BotConditionalPower($attack, $flags)
   $links = BotCounter($flags, BOT_LINK_SHIFT);
   $bonus = !empty($attack["iraSecond"]) && $links == 1 ? 1 : 0;
   if (isset($cond["lp"]) && $links >= $cond["lp"][0]) $bonus += $cond["lp"][1];
+  if (isset($cond["slp"])) $bonus += $cond["slp"] * $links;
+  if (isset($cond["sixp"]) && ($flags & BOT_FLAG_BLOOD_DEBT_SUPPRESSED)) $bonus += $cond["sixp"];
   $drac = BotIsDracAttack($attack, $flags);
   if (isset($cond["dp"]) && BotCounter($flags, BOT_DRAC_SHIFT) + ($drac ? 1 : 0) >= $cond["dp"][0]) $bonus += $cond["dp"][1];
   if ($drac) $bonus += (isset($cond["dpow"]) ? $cond["dpow"] : 0) + (($flags & BOT_FLAG_TENET) ? 1 : 0) + (($flags & BOT_FLAG_RAKE) ? 1 : 0);
@@ -511,6 +521,55 @@ function BotWeaponSwingReactionValue($cardID, $player, $attack)
   return $value > 0 ? 20 + $value * 10 : 0.0;
 }
 
+function BotReactionPumpNow($cardID, $pump)
+{
+  $base = preg_replace('/_(red|yellow|blue)$/', '', $cardID);
+  if ($base != "ironsong_response" && $base != "overpower") return $pump;
+  $tier = str_ends_with($cardID, "_red") ? 0 : (str_ends_with($cardID, "_yellow") ? 1 : 2);
+  $reprise = function_exists("RepriseActive") && RepriseActive();
+  if ($base == "ironsong_response") return $reprise ? 3.0 - $tier : 0.0;
+  return $reprise ? 6.0 - $tier : 4.0 - $tier;
+}
+
+function BotReactionRepriseBonus($cardID)
+{
+  if (!str_starts_with($cardID, "stroke_of_foresight_")) return 0.0;
+  return function_exists("RepriseActive") && RepriseActive() ? BOT_STROKE_REPRISE_VALUE : 0.0;
+}
+
+function BotDorintheaHitUnlockValue($player, $attack, $power, $block, $pump, $cardID)
+{
+  global $CS_HitsWithWeapon, $CS_AttacksWithWeapon, $actionPoints;
+  if (BotHeroID($player) != "dorinthea" || !$attack["isWeapon"]) return 0.0;
+  if ($power - $block > 0 || $power + $pump - $block <= 0) return 0.0;
+  $index = FindCharacterIndex($player, $attack["id"]);
+  if ($index == -1) return 0.0;
+  $character = &GetPlayerCharacter($player);
+  $counters = intval($character[$index + 3] ?? 0);
+  $hits = intval(GetClassState($player, $CS_HitsWithWeapon));
+  if ($hits >= 1) return $attack["id"] == "dawnblade" && $hits == 1 ? BOT_DAWNBLADE_COUNTER_VALUE : 0.0;
+  $value = $attack["id"] == "dawnblade" ? $counters * BOT_DAWNBLADE_KEEP_VALUE : 0.0;
+  $valor = false;
+  foreach (["warriors_valor_red", "warriors_valor_yellow", "warriors_valor_blue"] as $valorID) {
+    if (SearchCurrentTurnEffects($valorID, $player)) $valor = true;
+  }
+  $apAfter = DoesAttackHaveGoAgain() || $valor || BotRefractionBoltersReady($player) || intval($actionPoints) > 0;
+  if (!$apAfter || intval(GetClassState($player, $CS_AttacksWithWeapon)) > 1) return $value;
+  $resources = &GetResources($player);
+  $funds = intval($resources[0] ?? 0) - max(0, intval(CardCost($cardID, "HAND")));
+  $skipped = false;
+  foreach (GetHand($player) as $handCard) {
+    if (!$skipped && $handCard == $cardID) {
+      $skipped = true;
+      continue;
+    }
+    $funds += intval(PitchValue($handCard));
+  }
+  if ($funds < BotNumericCost(AbilityCost($attack["id"]))) return $value;
+  $base = max(0, intval(PowerValue($attack["id"], $player, "CHAR", $index, false, false)) + $counters);
+  return $value + BOT_HIT_CHANCE * ($base + ($attack["id"] == "dawnblade" ? BOT_DAWNBLADE_COUNTER_VALUE : 0.0));
+}
+
 function BotHeroBacksideSwing($playerID)
 {
   $heroID = BotHeroID($playerID);
@@ -521,6 +580,11 @@ function BotHeroCardPatch($item, $playerID, $context)
 {
   $item["draconic"] = ($item["kind"] == "attack-reaction" || $item["kind"] == "instant") && TalentContains($item["id"], "DRACONIC", $playerID);
   $item["cond"] = BotCardConditions($item["id"]);
+  if ($item["id"] == "diabolic_offering_blue") {
+    $item["cond"]["sixp"] = 6;
+    $item["needFlags"] |= BOT_FLAG_BLOOD_DEBT_SUPPRESSED;
+  }
+  if ($item["id"] == "pull_from_beyond_blue" || $item["id"] == "call_to_the_grave_blue") $item["bonus"] = max($item["bonus"] ?? 0.0, BOT_LEVIA_UTILITY_VALUE);
   if ($item["id"] == "beacon_of_victory_yellow") $item["bonus"] = ($item["bonus"] ?? 0.0) + BotBeaconTutorBonus($item["id"], $playerID, false);
   if (str_starts_with($item["id"], "warriors_valor_")) $item["gaOnHit"] = true;
   if (str_starts_with($item["id"], "run_through_")) $item["linkGoAgain"] = true;
@@ -1355,10 +1419,24 @@ function BotHeroBanishTwin($item, $playerID)
 function BotHeroGateCards($playerID)
 {
   if (!BotIsLeviaFamily($playerID)) return [];
-  $gates = SearchCount(SearchAurasForCard("gate_to_iarathael", $playerID));
-  if ($gates == 0) return [];
-  $candidates = [];
   $banish = &GetBanish($playerID);
+  $unlocked = [];
+  if (SearchCurrentTurnEffects("gate_to_iarathael", $playerID)) {
+    global $currentTurnEffects;
+    $effectPieces = CurrentTurnEffectPieces();
+    $uids = [];
+    for ($i = 0, $count = count($currentTurnEffects); $i < $count; $i += $effectPieces) {
+      if ($currentTurnEffects[$i] != "gate_to_iarathael" || intval($currentTurnEffects[$i + 1] ?? 0) != intval($playerID)) continue;
+      foreach (explode(",", strval($currentTurnEffects[$i + 2] ?? "")) as $uid) $uids[$uid] = true;
+    }
+    for ($index = 0, $count = count($banish); $index < $count; $index += BanishPieces()) {
+      if (!isset($uids[strval($banish[$index + 2] ?? "-")])) continue;
+      $unlocked[] = ["id" => $banish[$index], "zone" => "GATED", "index" => $index, "power" => 0];
+    }
+  }
+  $gates = SearchCount(SearchAurasForCard("gate_to_iarathael", $playerID));
+  if ($gates == 0) return $unlocked;
+  $candidates = [];
   foreach (explode(",", SearchBanish($playerID, "", "", -1, -1, "", "", true)) as $index) {
     if ($index === "") continue;
     $cardID = $banish[intval($index)] ?? "";
@@ -1367,7 +1445,7 @@ function BotHeroGateCards($playerID)
     $candidates[$cardID] = ["id" => $cardID, "zone" => "GATE", "index" => intval($index), "power" => intval(PowerValue($cardID, $playerID, "BANISH", -1, false, false))];
   }
   usort($candidates, fn($left, $right) => $right["power"] <=> $left["power"]);
-  return array_slice(array_values($candidates), 0, min($gates, 2));
+  return [...$unlocked, ...array_slice(array_values($candidates), 0, min($gates, 2))];
 }
 
 function BotHeroAllyAttackers($playerID, $currentTurn)
@@ -1411,6 +1489,7 @@ const BOT_VANGUARD_FUEL_PENALTY = 6.0;
 const BOT_BEACON_TUTOR_VALUE = 2.5;
 const BOT_BELLOW_ARSENAL_BONUS = 3.0;
 const BOT_GUARDIAN_ARSENAL_BONUS = 2.0;
+const BOT_GUARDIAN_ARSENAL_MIN_POWER = 4;
 const BOT_LUMINA_ARSENAL_BONUS = 10.0;
 const BOT_LUMINA_PITCH_PENALTY = 3.0;
 const BOT_BOLTYN_ARSENAL = ["saving_grace_yellow" => 1.5, "bolt_of_courage_red" => -1.5, "bolt_of_courage_yellow" => -1.5, "bolt_of_courage_blue" => -1.5];
@@ -1446,7 +1525,10 @@ function BotHeroArsenalBonus($cardID, $playerID)
   if (ClassContains(BotHeroID($playerID), "GUARDIAN", $playerID)) {
     $type = CardType($cardID);
     if ($type == "DR") return BOT_GUARDIAN_ARSENAL_BONUS;
-    if ($type == "AA" && intval(PitchValue($cardID)) == 1) return BOT_GUARDIAN_ARSENAL_BONUS + 0.1 * intval(PowerValue($cardID, $playerID, "ARS", -1, false, false));
+    if ($type == "AA" && intval(PitchValue($cardID)) == 1) {
+      $power = intval(PowerValue($cardID, $playerID, "ARS", -1, false, false));
+      if ($power >= BOT_GUARDIAN_ARSENAL_MIN_POWER) return BOT_GUARDIAN_ARSENAL_BONUS + 0.1 * $power;
+    }
   }
   return 0.0;
 }
