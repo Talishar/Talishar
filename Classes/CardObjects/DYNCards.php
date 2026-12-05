@@ -1329,17 +1329,35 @@ class dead_eye_yellow extends Card {
 // }
 
 
-// class immobilizing_shot_red extends Card {
+class immobilizing_shot_red extends Card {
+  function __construct($controller) {
+    $this->cardID = "immobilizing_shot_red";
+    $this->controller = $controller;
+  }
 
-//   function __construct($controller) {
-//     $this->cardID = "immobilizing_shot_red";
-//     $this->controller = $controller;
-//     }
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function AddOnHitTrigger($uniqueID, $source, $targetPlayer, $check) {
+    if(HasAimCounter() && IsHeroAttackTarget())
+      return HeroHitTrigger($this->controller, $this->cardID, $check);
+    return false;
+  }
+
+  function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {
+    global $defPlayer;
+    AddNextTurnEffect($cardID, $defPlayer);
+  }
+
+  function IsCombatEffectPersistent($mode) {
+    return true;
+  }
+
+  function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
+    return true;
+  }
+}
 
 
 // class imperial_edict_red extends Card {

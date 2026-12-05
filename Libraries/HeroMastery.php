@@ -10,6 +10,7 @@ function HeroMasteryHeroId(string $heroId): string
   static $aliases = [
     "OBK406" => "OBK006",
     "OBK407" => "OBK007",
+    "HER135" => "MPG001",
   ];
   return $aliases[$heroId] ?? $heroId;
 }

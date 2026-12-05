@@ -1792,45 +1792,59 @@ class lessons_learned_blue extends Card {
     $this->controller = $controller;
   }
 
-  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+  private
+  function GetInds($names) {
     $inds = [];
+    $cardIDs = [];
     $discard = GetDiscard($this->controller);
     $discardPieces = DiscardPieces();
     $discardCount = count($discard);
     for ($i = 0; $i < $discardCount; $i += $discardPieces) {
       if (!isFaceDownMod($discard[$i + 2]) && TypeContains($discard[$i], "AR")) {
-        $inds[] = $i;
+        $name = GamestateSanitize(CardName($discard[$i]));
+        if (!in_array($name, $names) && !in_array($discard[$i], $cardIDs)) {
+          $inds[] = "MYDISCARD-$i";
+          $cardIDs[] = $discard[$i];
+        }
       }
     }
+    return implode(",", $inds);
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    global $CS_AdditionalCosts;
     $maxChoosable = (SearchCurrentTurnEffects("amnesia_red", $this->controller)) ? 0 : 3;
-    $inds = RemoveDuplicateCards($this->controller, implode(",", $inds), $discard);
-    AddDecisionQueue("PASSPARAMETER", $this->controller, $inds);
-    AddDecisionQueue("PREPENDLASTRESULT", $this->controller, "$maxChoosable-", 1);
-    AddDecisionQueue("MULTICHOOSEDISCARD", $this->controller, "<-", 1);
-    Await($this->controller, $this->cardID, final:true);
+    for ($i = 0; $i < $maxChoosable; ++$i) {
+      Await($this->controller, $this->cardID, "indices", mode:"inds", subsequent:$i>0);
+      Await($this->controller, "ChooseMultiZone", may:true, context:"Return an attack reaction to your deck (or pass)");
+      Await($this->controller, $this->cardID);
+    }
+    Await($this->controller, "SetClassState", piece:$CS_AdditionalCosts, value:"-", subsequent:0, final:true);
     return "";
   }
 
   function SpecificLogic() {
-    global $dqVars;
-    $lastResult = $dqVars["LASTRESULT"] ?? "";
-    if ($lastResult != "") {
-      $lastResult = explode(",", $lastResult);
-      $cards = "";
-    $deck = new Deck($this->controller);
-    $discard = new Discard($this->controller);
-    sort($lastResult);
-    for ($i = count($lastResult) - 1; $i >= 0; --$i) {
-      $cardID = $discard->Remove($lastResult[$i]);
-      $deck->AddBottom($cardID, "GY");
-      if ($cards != "")
-      $cards .= ", ";
-      if ($i == 0)
-      $cards .= "and ";
-      $cards .= CardLink($cardID, $cardID);
+    global $dqVars, $CS_AdditionalCosts;
+    $mode = $dqVars["mode"] ?? "shuffle";
+    $names = GetClassState($this->controller, $CS_AdditionalCosts);
+    $names = $names == "-" ? [] : explode("~", $names);
+    if ($mode == "inds") {
+      $inds = $this->GetInds($names);
+      return $inds;
     }
-    WriteLog(CardLink($this->cardID) . " shuffled into your deck " . $cards);
-      $deck->Shuffle("-");
+    elseif ($mode == "shuffle") {
+      $index = $dqVars["MZIndex"] ?? "-";
+      $discardIndex = explode("-", $index)[1] ?? -1;
+      if ($discardIndex != -1) {
+        $discard = new Discard($this->controller);
+        $deck = new Deck($this->controller);
+        $chosenCard = $discard->Remove($discardIndex);
+        $deck->AddBottom($chosenCard);
+        WriteLog(CardLink($this->cardID) . " shuffled " . CardLink($chosenCard) . " into your deck.");
+        $deck->Shuffle("-");
+        $names[] = GamestateSanitize(CardName($chosenCard));
+        SetClassState($this->controller, $CS_AdditionalCosts, implode("~", $names));
+      }
     }
   }
 }

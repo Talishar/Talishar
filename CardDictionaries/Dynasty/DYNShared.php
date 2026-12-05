@@ -132,7 +132,6 @@ function DYNCombatEffectActive($cardID, $attackID)
     case "visit_the_imperial_forge_red": case "visit_the_imperial_forge_yellow": case "visit_the_imperial_forge_blue": $cardSubType = CardSubType($attackID); return ($cardSubType == "Sword" || $cardSubType == "Dagger");
     case "bios_update_red-1": return GetCombatChainState($CCS_IsBoosted);
     case "cut_to_the_chase_red": case "cut_to_the_chase_yellow": case "cut_to_the_chase_blue": return true;
-    case "immobilizing_shot_red": return true;
     case "long_shot_red": case "long_shot_yellow": case "long_shot_blue": return true;
     case "point_the_tip_red": case "point_the_tip_yellow": case "point_the_tip_blue": return CardSubType($attackID) == "Arrow";
     case "cryptic_crossing_yellow": return true;
@@ -483,7 +482,6 @@ function DYNHitEffect($cardID, $from, $attackID)
       }
       break;
     case "heat_seeker_red": AddCurrentTurnEffectFromCombat($cardID, $mainPlayer); break;
-    case "immobilizing_shot_red": if(HasAimCounter() && IsHeroAttackTarget()) AddNextTurnEffect($cardID, $defPlayer); break;
     case "drill_shot_red": case "drill_shot_yellow": case "drill_shot_blue":
       if(IsHeroAttackTarget()){
         AddDecisionQueue("FINDINDICES", $defPlayer, "EQUIP");

@@ -547,6 +547,8 @@
           $data = $cardArray[$i]->health;
           if ($getImage && $cardID != "hunters_klaive_r") CheckImage($setID, $cardID, $isDuplicate, isHero: MapType($cardArray[$i], $setID) == "C");
           if (MapType($cardArray[$i], $setID) == "C") CheckImage($setID, $setID, $isDuplicate, isHero: true);
+          if ($getImage && MapType($cardArray[$i], $setID) == "C") HeroFullArtFromScan($cardArray[$i], $cardID);
+          if ($getImage && MapType($cardArray[$i], $setID) == "C") HeroPrintImages($cardArray[$i]);
           break;
         case "intelligence":
           $data = $cardArray[$i]->intelligence;

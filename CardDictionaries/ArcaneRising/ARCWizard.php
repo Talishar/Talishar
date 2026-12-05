@@ -651,8 +651,6 @@ function ArcaneDamage($cardID): int
     "etchings_of_arcana_blue", "open_the_flood_gates_blue", "overflow_the_aetherwell_blue", "perennial_aetherbloom_blue", "trailblazing_aether_blue", 
     "glyph_overlay_blue" => 1,
 
-    "scour_blue" => 0,
-
     default => -1,
   };
 }
@@ -666,7 +664,6 @@ function ActionsThatDoXArcaneDamage($cardID)
 {
   switch ($cardID) {
     case "blazing_aether_red":
-    case "scour_blue":
     case "ice_eternal_blue":
       return true;
     default:

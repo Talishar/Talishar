@@ -89,6 +89,18 @@ function CardIsPlayable($storedPriorityNode, $hand, $resources)
 
 function BotKeepsCardForExtraCost($cardID, $hand, $index, $cost, $floating)
 {
+  if($cardID == "art_of_the_phoenix_war_red")
+  {
+    $fuel = false;
+    $pitch = 0;
+    foreach($hand as $i => $handCard)
+    {
+      if($i === $index || $handCard === "") continue;
+      if(!$fuel && $handCard == "phoenix_flame_red") $fuel = true;
+      else $pitch += intval(PitchValue($handCard));
+    }
+    return $fuel && $pitch >= max(0, $cost - $floating);
+  }
   if(!RequiresDiscard($cardID) && !RequiresBanish($cardID) && $cardID != "enlightened_strike_red") return true;
   $pitches = [];
   foreach($hand as $i => $handCard)

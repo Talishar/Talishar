@@ -350,45 +350,6 @@
           AddDecisionQueue("ADDCURRENTTURNEFFECT", $currentPlayer, "<-");
         }
         return "";
-      case "scour_blue":
-        $activePlayer = $currentPlayer; // the game can get $currentPlayer mixed up if an attacking aura is destroyed
-        $targetPlayer = substr($target, 0, 1) == "O" ? $otherPlayer: $currentPlayer;
-        $damageTarget = substr($target, 0, 1) == "O" ? "THEIRCHAR-0": "MYCHAR-0";
-        $auras = &GetAuras($targetPlayer);
-        $allTargets = explode(",", $target);
-        $numDestroyed = 0;
-        $allTargetsCount = count($allTargets);
-        $layerPieces = LayerPieces();
-        $auraPieces = AuraPieces();
-        for ($i = 1; $i < $allTargetsCount; $i++) {
-          if (str_starts_with($allTargets[$i], "LAYER")) {
-            $index = -1;
-            $uid = substr($allTargets[$i], 5);
-            $layersCount = count($layers);
-            for ($j = 0; $j < $layersCount; $j += $layerPieces) {
-              if ($layers[$j + 6] == $uid) $index = $j;
-            }
-            if ($index != -1) {
-              $destroyedLayer = $layers[$index];
-              WriteLog(CardLink($cardID, $cardID) . " destroyed " . CardLink($destroyedLayer, $destroyedLayer) . " while it was on the stack!");
-              NegateLayer("LAYER-$index");
-              ++$numDestroyed;
-            }
-          }
-          else {
-            $index = -1;
-            $aurasCount = count($auras);
-            for ($j = 0; $j < $aurasCount; $j += $auraPieces) {
-              if ($auras[$j + 6] == $allTargets[$i]) $index = $j;
-            }
-            if ($index != -1) {
-              $destroyedID = DestroyAura($targetPlayer, $index);
-              if ($destroyedID != "") ++$numDestroyed;
-            }
-          }
-        }
-        DealArcane($numDestroyed, source:"scour_blue", type:"PLAYCARD", player:$activePlayer, resolvedTarget:$damageTarget);
-        return "";
       case "emeritus_scolding_red": case "emeritus_scolding_yellow": case "emeritus_scolding_blue":
         $oppTurn = $currentPlayer != $mainPlayer;
         $damage = match($cardID) {
@@ -883,3 +844,22 @@ function HasPlayerEchoed($player) {
     }
     return true;
   }
+
+  function GetScourTargets($player) {
+		global $Stack;
+		$otherPlayer = OtherPlayer($player);
+    $myAuras = SearchMultizone($player, "MYAURAS:maxCost=0");
+    $myAuras = SearchCount($myAuras) == 0 ? [] : explode(",", $myAuras);
+		$otherAuras = SearchMultizone($player, "THEIRAURAS:maxCost=0");
+    $otherAuras = SearchCount($otherAuras) == 0 ? [] : explode(",", $otherAuras);
+		for ($i = 0; $i < $Stack->NumLayers(); ++$i) {
+			$Layer = $Stack->Card($i, true);
+      if (SubtypeContains($Layer->CardID(), "Aura") && !IsActivated($Layer->CardID(), $Layer->From())) {
+				if ($Layer->PlayerID() == $player)
+					$myAuras[] = "LAYER-" . $Layer->Index();
+				else
+					$otherAuras[] = "LAYER-" . $Layer->Index();
+			}
+		}
+		return [$myAuras, $otherAuras];
+	}

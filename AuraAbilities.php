@@ -187,9 +187,6 @@ function PlayAura($cardID, $player, $number = 1, $isToken = false, $rogueHeronSp
         AddDecisionQueue("CHOOSEMULTIZONE", $player, "<-", 1);
         AddDecisionQueue("ADDPOWERCOUNTERS", $player, "1", 1);
         break;
-      case "runeblood_barrier_yellow":
-        PlayAura("runechant", $player, 4);
-        break;
       default:
         break;
     }
@@ -949,7 +946,6 @@ function AuraBeginningActionPhaseAbilities(){
       case "emerging_dominance_blue":
       case "zen_state":
       case "preach_modesty_red":
-      case "runeblood_barrier_yellow":
       case "soul_shackle":
       case "emerging_avalanche_red":
       case "emerging_avalanche_yellow":
@@ -1372,20 +1368,6 @@ function AuraTakeDamageAbilities($player, $damage, $type, $source)
     switch ($auras[$i]) {
       case "zen_state":
         if ($preventable) $preventedDamage += 1;
-        break;
-      case "runeblood_barrier_yellow":
-        if ($auras[$i + 1] == 2) {
-          $auras[$i + 1] = 1;
-          $numRunchants = NumRunechants($player);
-          $numToDestroy = min($numRunchants, $damage);
-          for ($j = 0; $j < $numToDestroy; $j++) {
-            $index = SearchAurasForIndex("runechant", $player);
-            if ($index != -1) DestroyAuraUniqueID($player, $auras[$index + 6]);
-          }
-          $verb = $numToDestroy > 1 ? "s were" : " was";
-          WriteLog($numToDestroy . " " . CardLink("runechant", "runechant") . $verb . " destroyed");
-          if ($preventable) $preventedDamage += $numToDestroy;
-        }
         break;
       default:
         break;

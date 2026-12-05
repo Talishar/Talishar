@@ -10,6 +10,9 @@ include_once "../Libraries/PlayerSettings.php";
 include_once "../Libraries/CosmeticsLibrary.php";
 include_once "../Assets/patreon-php-master/src/PatreonDictionary.php";
 include_once "../Assets/MetafyDictionary.php";
+include_once "../Libraries/HeroArt.php";
+include_once "../Libraries/CoreLibraries.php";
+include_once "../GeneratedCode/GeneratedCardDictionaries.php";
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
   session_start();
@@ -75,6 +78,7 @@ if (!in_array($playmatId, $entitledPlaymatIds, true)) {
 }
 
 $altArtEntitlements = $hasAltArts ? GetUserAltArtEntitlements($userName) : [];
+$isSupporter = $hasAltArts && IsLoggedInUserPatron() == true;
 $validatedAltArts = [];
 foreach (($altArts ?? []) as $entry) {
   $cardId = strval($entry['cardId'] ?? '');
@@ -82,6 +86,15 @@ foreach (($altArts ?? []) as $entry) {
   if ($cardId === '' || $altPath === '') {
     mysqli_close($conn);
     DeckCosmeticsError("Invalid alternate art selection.");
+  }
+  if (IsHeroArtPrefixed($altPath)) {
+    if (!$isSupporter) continue;
+    if (!IsHeroArtToken($altPath) || !DelimStringContains(GeneratedCardType($cardId), "C")) {
+      mysqli_close($conn);
+      DeckCosmeticsError("Invalid hero art selection.");
+    }
+    $validatedAltArts[] = [$cardId, $altPath];
+    continue;
   }
   if (!isset($altArtEntitlements[$cardId]) || !in_array($altPath, $altArtEntitlements[$cardId], true)) {
     mysqli_close($conn);
