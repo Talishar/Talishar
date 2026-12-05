@@ -1,13 +1,17 @@
 <?php
 
 // Settings usage report (Adoption) for the moderator Settings tab.
-// Sums the daily counts from settings_adoption_stats over the chosen period. Shares and
-// filtering out keys that aren't real settings happen on the page. Modeled on APIs/GetMonetizationReport.php.
+// Returns the daily counts from settings_adoption_stats for the settings the page asks for
+// (?settings=classicHand,autoLandscapeMobile) over the chosen period. The page sums the days and
+// computes the shares itself. Modeled on APIs/GetMonetizationReport.php.
 
 include_once __DIR__ . '/../includes/ApiBootstrap.php';
 
 include_once "../includes/dbh.inc.php";
 include_once '../includes/ModeratorList.inc.php';
+include_once '../Libraries/SettingsStats.php';
+
+const SETTINGS_REPORT_MAX_SETTINGS = 16;
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
   session_start();
@@ -21,11 +25,24 @@ $days = intval($_GET["days"] ?? 7);
 if (!in_array($days, [1, 7, 14, 30, 90], true)) $days = 7;
 $since = gmdate("Y-m-d", time() - ($days - 1) * 86400);
 
+$settings = [];
+foreach (explode(",", (string)($_GET["settings"] ?? "")) as $name) {
+  $key = SettingsStatsKey(trim($name));
+  if ($key !== null && !in_array($key, $settings, true)) $settings[] = $key;
+}
+$settings = array_slice($settings, 0, SETTINGS_REPORT_MAX_SETTINGS);
+
 $response = [
   "days" => $days,
   "since" => $since,
+  "settings" => $settings,
   "rows" => []
 ];
+
+if (count($settings) === 0) {
+  echo json_encode($response);
+  exit;
+}
 
 $conn = GetDBConnection(DBL_GET_SETTINGS_REPORT);
 if (!$conn) {
@@ -35,10 +52,12 @@ if (!$conn) {
 }
 
 try {
-  $stmt = mysqli_prepare($conn, "SELECT setting, value, device, orientation, SUM(browsers) AS browsers
-    FROM settings_adoption_stats WHERE day >= ?
-    GROUP BY setting, value, device, orientation");
-  mysqli_stmt_bind_param($stmt, "s", $since);
+  // One row per day + setting + value + device + orientation already, so no SUM is needed.
+  $placeholders = implode(",", array_fill(0, count($settings), "?"));
+  $stmt = mysqli_prepare($conn, "SELECT day, setting, value, device, orientation, browsers
+    FROM settings_adoption_stats WHERE day >= ? AND setting IN ($placeholders)
+    ORDER BY day, setting, value, device, orientation");
+  mysqli_stmt_bind_param($stmt, str_repeat("s", count($settings) + 1), $since, ...$settings);
   mysqli_stmt_execute($stmt);
   $result = mysqli_stmt_get_result($stmt);
   while ($row = mysqli_fetch_assoc($result)) {
