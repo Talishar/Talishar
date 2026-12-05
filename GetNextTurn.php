@@ -136,5 +136,7 @@ if (is_string($response)) {
   exit;
 }
 
+if ($playerID == 3 && ($cacheArr[9] ?? "") !== "1") RecordSpectate($viewerUserId, $gameName);
+
 echo json_encode($response, JSON_INVALID_UTF8_SUBSTITUTE);
 exit;

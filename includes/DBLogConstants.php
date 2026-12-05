@@ -76,11 +76,14 @@ const DBL_IS_BLOCKED_EITHER_WAY        = 84;
 const DBL_GOOGLE_SIGNUP_API            = 85;
 const DBL_DISMISS_BAN_EVADER           = 86;
 const DBL_GAME_INVITE_API              = 87;
-const DBL_SETTINGS_METRICS             = 88;
-const DBL_GET_SETTINGS_REPORT          = 89;
+const DBL_RECORD_SPECTATE              = 88;
+const DBL_GET_TOP_SPECTATORS           = 89;
+const DBL_DISMISS_SPECTATOR            = 90;
+const DBL_SETTINGS_METRICS             = 91;
+const DBL_GET_SETTINGS_REPORT          = 92;
 
 // Total number of tracked call sites — used by the report page to iterate all keys.
-const DBL_MAX_KEY = 89;
+const DBL_MAX_KEY = 92;
 
 // Human-readable labels for the report page, indexed by constant value.
 const DBL_LABELS = [
@@ -157,6 +160,9 @@ const DBL_LABELS = [
     85 => 'AccountFiles/GoogleSignupAPI.php',
     86 => 'APIs/DismissBanEvader.php',
     87 => 'APIs/GameInviteAPI.php',
-    88 => 'APIs/SettingsMetrics.php',
-    89 => 'APIs/GetSettingsAdoptionReport.php',
+    88 => 'includes/functions.inc.php::RecordSpectate',
+    89 => 'APIs/GetTopSpectators.php',
+    90 => 'APIs/DismissSpectator.php',
+    91 => 'APIs/SettingsMetrics.php',
+    92 => 'APIs/GetSettingsAdoptionReport.php',
 ];
