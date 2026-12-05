@@ -1284,7 +1284,7 @@ function AuraDamagePreventionAmount($player, $index, $type, $damage = 0, $active
   if (HasWard($auras[$index], $player)) $preventedDamage = WardAmount($auras[$index], $player, $index);
   elseif (HasArcaneShelter($auras[$index]) && $type == "ARCANE") $preventedDamage = ArcaneShelterAmount($auras[$index]);
   $card = GetClass($auras[$index], $player);
-  if ($card != "-") $preventedDamage += $card->PermDamagePreventionAmount($index, $type, $damage, $active, $cancelRemove, $check);
+  if ($card != "-") $preventedDamage += $card->PermDamagePreventionAmount($index, $type, $damage, $active, $cancelRemove, $check, $preventable);
   switch ($auras[$index]) {
     case "enchanting_melody_red":
       $preventedDamage = 4;
@@ -1328,14 +1328,15 @@ function AuraTakeDamageAbility($player, $index, $damage, $preventable, $type)
   $cancelRemove = false;
   $preventionAmount = 0;
   $auras = &GetAuras($player);
+  $auraID = $auras[$index]; // captured up front: preventing damage can destroy other auras (e.g. Runeblood Barrier) and shift indices
   if ($preventable) {
     $preventionAmount = AuraDamagePreventionAmount($player, $index, $type, $damage, true, $cancelRemove, preventable:$preventable);
     $damage -= $preventionAmount;
-    if($preventionAmount > 0 && !$cancelRemove) WriteLog(CardLink($auras[$index], $auras[$index]) . " was destroyed and prevented " . $preventionAmount . " damage.");
-    elseif($preventionAmount > 0) WriteLog(CardLink($auras[$index], $auras[$index]) . " prevented " . $preventionAmount . " damage.");
+    if($preventionAmount > 0 && !$cancelRemove) WriteLog(CardLink($auraID) . " was destroyed and prevented " . $preventionAmount . " damage.");
+    elseif($preventionAmount > 0) WriteLog(CardLink($auraID) . " prevented " . $preventionAmount . " damage.");
   }
   //hardcode this for now, figure out a better way to handle this later
-  switch ($auras[$index]) {
+  switch ($auraID) {
     case "to_be_continued_blue":
       --$auras[$index + 5];
       $cancelRemove = true;

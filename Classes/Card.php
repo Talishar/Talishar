@@ -545,10 +545,18 @@ class Card {
     return 0;
   }
 
-  function PermDamagePreventionAmount($index, $type, $damage, $active, &$cancelRemove, $check) {
+  function PermDamagePreventionAmount($index, $type, $damage, $active, &$cancelRemove, $check, $preventable = true) {
     if (isset($this->baseCard) && method_exists($this->baseCard, "PermDamagePreventionAmount"))
-      return $this->baseCard->PermDamagePreventionAmount($index, $type, $damage, $active, $cancelRemove, $check);
+      return $this->baseCard->PermDamagePreventionAmount($index, $type, $damage, $active, $cancelRemove, $check, $preventable);
     return 0;
+  }
+
+  // Queue any player choices needed to pay for a prevention effect chosen in the damage
+  // prevention selection. $damage is the damage left before this prevention applied.
+  function PayDamagePreventionCost($damage) {
+    if (isset($this->baseCard) && method_exists($this->baseCard, "PayDamagePreventionCost"))
+      return $this->baseCard->PayDamagePreventionCost($damage);
+    return;
   }
 
   function PermCostModifier($cardID, $from) {
