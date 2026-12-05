@@ -1,7 +1,7 @@
 <?php
 
 // Anonymous daily counts of which settings players use (Adoption).
-// Table: settings_adoption_stats, created by Database/migrations/032_settings_adoption_stats.sql.
+// Table: settings_adoption_stats, created by Database/migrations/034_settings_adoption_stats.sql.
 // Each browser posts one snapshot of its settings per day, for example:
 //   {"d": "phone", "o": "landscape", "s": [["classicHand", "off"], ["forcedMobileLayout", "1"]]}
 // Every valid setting in a snapshot adds exactly 1 to `browsers`; the browser never sends counts.

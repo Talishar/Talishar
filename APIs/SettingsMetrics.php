@@ -40,7 +40,7 @@ try {
   mysqli_query($conn, "SET SESSION innodb_lock_wait_timeout = 3");
   RecordSettingsSnapshot($conn, $parsed);
 } catch (Throwable $e) {
-  // For example, the table doesn't exist yet because migration 032 hasn't been run. The player notices nothing.
+  // For example, the table doesn't exist yet because migration 034 hasn't been run. The player notices nothing.
   error_log("SettingsMetrics failed: " . $e->getMessage());
 }
 

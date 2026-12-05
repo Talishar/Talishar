@@ -47,7 +47,7 @@ try {
   }
   mysqli_stmt_close($stmt);
 } catch (mysqli_sql_exception $e) {
-  // 1146 = the table doesn't exist yet (migration 032 not run): answer with no rows, not an error.
+  // 1146 = the table doesn't exist yet (migration 034 not run): answer with no rows, not an error.
   if ($e->getCode() != 1146) {
     error_log("GetSettingsAdoptionReport failed: " . $e->getMessage());
     http_response_code(500);
