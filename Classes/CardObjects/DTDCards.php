@@ -1873,6 +1873,7 @@ class prism2 extends BaseCard {
 
 	function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
 		$Hero = new CharacterCard($index, $this->controller);
+		if ($Hero->NumUses() <= 0) return true;
 		return count(GetSoul($this->controller)) == 0 || $Hero->NumUses() == 0 || SearchPermanents($this->controller, subtype: "Figment") == "";
 	}
 
@@ -1884,7 +1885,7 @@ class prism2 extends BaseCard {
 	function PayAdditionalCosts($from, $index = '-') {
 		$Hero = new CharacterCard($index, $this->controller);
 		MZMoveCard($this->controller, "MYSOUL", "MYBANISH,SOUL,-");
-		$Hero->AddUse(-1);
+		$Hero->SetUsed(2);
 		AddDecisionQueue("MULTIZONEINDICES", $this->controller, "MYPERM:subtype=Figment");
 		AddDecisionQueue("SETDQCONTEXT", $this->controller, "Choose a figment to awaken");
 		AddDecisionQueue("CHOOSEMULTIZONE", $this->controller, "<-", 1);

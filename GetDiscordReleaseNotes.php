@@ -157,13 +157,19 @@ try {
     
     $data = [];
     foreach ($messages as $msg) {
-        // Include messages with content OR messages with embeds
         $hasContent = !empty($msg['content']);
         $hasEmbeds  = isset($msg['embeds']) && !empty($msg['embeds']);
+        $attachments = $msg['attachments'] ?? [];
+        $hasMedia = false;
+        foreach ($attachments as $attachment) {
+            if (preg_match('#^(image|video)/#', $attachment['content_type'] ?? '')) {
+                $hasMedia = true;
+                break;
+            }
+        }
 
-        if ($hasContent || $hasEmbeds) {
+        if ($hasContent || $hasEmbeds || $hasMedia) {
             $authorName  = $msg['author']['global_name'] ?? $msg['author']['username'];
-            $attachments = $msg['attachments'] ?? [];
             $reactions   = $msg['reactions']   ?? [];
 
             $content = $msg['content'] ?? '';
