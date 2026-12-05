@@ -4772,8 +4772,8 @@ class channel_stormgarden_yellow extends Card {
 
   function PermanentDestroyedTrigger($cardID) {
     // could an AI agent working on this make sure this doesn't trigger with zyggy's hero ability?
-    global $CS_NumLightningFlowDestroyed;
-    if ($cardID == "lightning_flow" && GetClassState($this->controller, $CS_NumLightningFlowDestroyed) == 0)
+    global $CS_NumLightningFlowsIDestroyed;
+    if ($cardID == "lightning_flow" && GetClassState($this->controller, $CS_NumLightningFlowsIDestroyed) == 0)
       AddLayer("TRIGGER", $this->controller, $this->cardID);
   }
 
