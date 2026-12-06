@@ -1243,7 +1243,6 @@ function BotArcanePolarityNode($player)
   global $mainPlayer, $turn, $CS_ArcaneDamageTaken;
   static $tried = [];
   if (intval($mainPlayer) == intval($player) || intval(GetClassState($player, $CS_ArcaneDamageTaken)) <= 0) return null;
-  if (!BotExperiment("ap1", $player)) return null;
   $nodes = [];
   $arsenal = &GetArsenal($player);
   for ($i = 0, $count = count($arsenal), $pieces = ArsenalPieces(); $i < $count; $i += $pieces) $nodes[] = [$arsenal[$i], "Arsenal", $i, "ARS"];
