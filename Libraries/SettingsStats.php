@@ -1,19 +1,13 @@
 <?php
 
-// Anonymous settings analytics (Adoption): which settings players use.
-// Table: settings_events, created by Database/migrations/034_settings_events.sql.
-// Each browser posts one snapshot of its settings per day, for example:
-//   {"d": "phone", "o": "landscape", "s": [["classicHand", "off"], ["forcedMobileLayout", "1"]]}
-// Every valid setting in a snapshot becomes one event row; the report counts the rows.
-// Nothing about the player is stored, only the day, the device type and the settings.
+// Anonymous settings analytics: daily counters in settings_events (migrations 034 and 035), no player data.
 
 // Event types in settings_events.event. New metrics add a number here instead of a new table.
 const SETTINGS_EVENT_SNAPSHOT = 1;
 
-// Each setting in a snapshot is stored as a row, so a snapshot carries at most 16 (the Settings tab's list is
-// far shorter). The report accepts the same number of settings. 16 pairs fit well within 2 KB of JSON.
-const SETTINGS_STATS_MAX_SETTINGS = 16;
-const SETTINGS_STATS_MAX_BODY = 2048;
+// A forged snapshot can raise counters but add at most 64 rows.
+const SETTINGS_STATS_MAX_SETTINGS = 64;
+const SETTINGS_STATS_MAX_BODY = 4096;
 const SETTINGS_STATS_DEVICES = ["phone", "tablet", "desktop"];
 const SETTINGS_STATS_ORIENTATIONS = ["portrait", "landscape"];
 
@@ -64,14 +58,16 @@ function ParseSettingsSnapshot($payload)
   return ["device" => $device, "orientation" => $orientation, "settings" => $settings];
 }
 
-// One query for the whole snapshot: one new snapshot event row per setting. Nothing is updated.
+// Sorted so concurrent snapshots lock the rows in the same order.
 function RecordSettingsSnapshot($conn, $parsed)
 {
   $settings = $parsed["settings"];
   if (count($settings) == 0) return;
+  sort($settings);
 
   $sql = "INSERT INTO settings_events (event, day, device, orientation, setting, value) VALUES "
-    . implode(",", array_fill(0, count($settings), "(?,?,?,?,?,?)"));
+    . implode(",", array_fill(0, count($settings), "(?,?,?,?,?,?)"))
+    . " ON DUPLICATE KEY UPDATE count = count + 1";
   $day = gmdate("Y-m-d");
   $params = [];
   foreach ($settings as [$key, $value]) {
