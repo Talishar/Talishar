@@ -1054,19 +1054,18 @@ function isBannedInFormat($cardID, $format) {
     $bannedSets = [
       "blitz" => [], // no cards banned in singleton blitz
       "cc" => array_flip(array_merge([
-          "tome_of_fyendal_yellow", "drone_of_brutality_red", "drone_of_brutality_yellow", "drone_of_brutality_blue", "tome_of_aetherwind_red", "art_of_war_yellow", "plunder_run_red", "plunder_run_yellow", "plunder_run_blue",
+          "tome_of_fyendal_yellow", "drone_of_brutality_red", "drone_of_brutality_yellow", "drone_of_brutality_blue", "tome_of_aetherwind_red", "art_of_war_yellow",
           "bloodsheath_skeleta", "cash_in_yellow", "luminaris", "tome_of_divinity_yellow", "galaxxi_black", "stubby_hammerers", "belittle_red",
           "belittle_yellow", "belittle_blue", "awakening_blue", "ball_lightning_red", "ball_lightning_yellow", "ball_lightning_blue", "duskblade", "crown_of_seeds",
           "voltaire_strike_twice", "rosetta_thorn", "winters_wail", "storm_of_sandikai", "tome_of_firebrand_red",
-          "krakens_aethervein", "berserk_yellow", "bonds_of_ancestry_yellow", "bonds_of_ancestry_blue", "orihon_of_mystic_tenets_blue", "high_octane_red", "count_your_blessings_blue",
+          "krakens_aethervein", "berserk_yellow", "orihon_of_mystic_tenets_blue", "high_octane_red", "count_your_blessings_blue",
           "nebula_blade", "cosmo_scroll_of_ancestral_tapestry", "tiger_taming_khakkara", "star_fall",
           "count_your_blessings_red", "count_your_blessings_yellow", "beckoning_mistblade", "teklo_plasma_pistol",
           "death_dealer", "bonds_of_agony_blue", "golden_tipple_red", "golden_tipple_yellow",
-          "plume_of_evergrowth", "traverse_the_universe",
-          "chart_the_high_seas_blue", "wrath_of_retribution_red",
+          "traverse_the_universe", "decimator_great_axe", "ripple_away_blue",
           "crucible_of_aetherweave", "rotwood_reaper", "mandible_claw", "staff_of_verdant_shoots",
           "electromagnetic_somersault_red", "electromagnetic_somersault_yellow",
-          "channel_lightning_valley_yellow", "phantom_tidemaw_blue", "reaping_blade",
+          "channel_lightning_valley_yellow", "phantom_tidemaw_blue",
           "volzar_the_lightning_rod", "luminaris_celestial_fury", "luminaris_angels_glow", "remembrance_yellow", "millers_grindstone", "zephyr_needle",
           "symbiosis_shot", "cintari_saber", "cintari_saber_r", "hunters_klaive", "hunters_klaive_r", "searing_emberblade", "kunai_of_retribution", "kunai_of_retribution_r"
       ], $livingLegends)), // $livingLegends contains the heroes that have LL
@@ -1079,20 +1078,20 @@ function isBannedInFormat($cardID, $format) {
       ]),
       "sage" => array_flip(array_merge([
         "fiddlers_green_red", "fiddlers_green_yellow", "fiddlers_green_blue",
-        "honing_hood", "nimby_red", "nimby_yellow", "nimby_blue",
+        "nimby_red", "nimby_yellow",
         "old_knocker", "reality_refractor",
         "aether_flare_red", "aether_flare_yellow", "aether_flare_blue", "aether_ironweave",
         "ball_lightning_red", "ball_lightning_yellow", "ball_lightning_blue",
         "belittle_red", "belittle_yellow", "belittle_blue",
-        "bonds_of_ancestry_red", "bonds_of_ancestry_yellow", "bonds_of_ancestry_blue",
+        "bonds_of_ancestry_blue",
         "count_your_blessings_red", "count_your_blessings_yellow", "count_your_blessings_blue",
         "deadwood_dirge_red", "deadwood_dirge_yellow", "deadwood_dirge_blue",
         "drone_of_brutality_red", "drone_of_brutality_blue", "drone_of_brutality_yellow",
-        "electromagnetic_somersault_red", "electromagnetic_somersault_yellow", "electromagnetic_somersault_blue",
+        "electromagnetic_somersault_red", "electromagnetic_somersault_yellow",
         "fate_foreseen_red", "fate_foreseen_yellow", "fate_foreseen_blue",
         "flic_flak_red", "flic_flak_yellow", "flic_flak_blue",
         "goliath_gauntlet", "heartened_cross_strap", "mask_of_three_tails",
-        "plunder_run_red", "plunder_run_yellow", "plunder_run_blue",
+        "plunder_run_red", "plunder_run_blue",
         "ragamuffins_hat",
         "rosetta_thorn",
         "sigil_of_solace_red", "sigil_of_solace_yellow", "sigil_of_solace_blue",
@@ -1100,12 +1099,15 @@ function isBannedInFormat($cardID, $format) {
         "snapdragon_scalers", "stubby_hammerers", "vest_of_the_first_fist", "waning_moon", "zephyr_needle",
         "bracers_of_belief", "ebon_fold", "reaping_blade", "volzar_the_lightning_rod",
         "beaten_trackers",
-        "emeritus_scolding_red", "emeritus_scolding_yellow", "emeritus_scolding_blue",
+        "emeritus_scolding_red", "emeritus_scolding_blue",
         "harmonized_kodachi",
         "lightning_press_red", "lightning_press_yellow", "lightning_press_blue",
-        "pulping_red", "pulping_yellow", "pulping_blue",
         "sigil_of_suffering_red", "sigil_of_suffering_yellow", "sigil_of_suffering_blue",
-        "snapback_red", "snapback_yellow", "snapback_blue"
+        "snapback_red", "snapback_yellow", "snapback_blue",
+        "bittering_thorns_red", "bittering_thorns_yellow", "bittering_thorns_blue",
+        "decimator_great_axe", "flying_kick_red", "flying_kick_yellow", "flying_kick_blue",
+        "mask_of_many_faces", "run_through_yellow", "run_through_blue",
+        "sirens_of_safe_harbor_yellow", "sirens_of_safe_harbor_blue"
       ], $benched)),
       "gage" => array_flip(["bravo_star_of_the_show", "bloodsheath_skeleta", "heavy_industry_power_plant", "krakens_aethervein", "stubby_hammerers",
         "count_your_blessings_red", "count_your_blessings_yellow", "count_your_blessings_blue", "chane_bound_by_shadow",
@@ -1119,21 +1121,13 @@ function isBannedInFormat($cardID, $format) {
     ];
   }
   if ($format == "futurecc") {
-    $futureBans = ["decimator_great_axe", "ripple_away_blue"];
-    $futureUnbans = ["bonds_of_ancestry_blue", "bonds_of_ancestry_yellow",
-                     "chart_the_high_seas_blue", "plume_of_evergrowth",
-                     "plunder_run_red", "plunder_run_yellow", "plunder_run_blue",
-                     "reaping_blade", "wrath_of_retribution_red"];
+    $futureBans = [];
+    $futureUnbans = [];
     return (in_array($cardID, $futureBans) || (isset($bannedSets["cc"][$cardID]) && !in_array($cardID, $futureUnbans)));
   }
   if ($format == "futuresage") {
-    $futureBans = ["bittering_thorns_red", "bittering_thorns_yellow", "bittering_thorns_blue",
-                   "decimator_great_axe", "flying_kick_red", "flying_kick_yellow", "flying_kick_blue",
-                   "mask_of_many_faces", "run_through_yellow", "run_through_blue",
-                   "sirens_of_safe_harbor_yellow", "sirens_of_safe_harbor_blue"];
-    $futureUnbans = ["bonds_of_ancestry_blue", "electromagnetic_somersault_blue",
-                     "emeritus_scolding_yellow", "honing_hood", "nimby_blue", "plunder_run_yellow",
-                     "pulping_red", "pulping_yellow", "pulping_blue"];
+    $futureBans = [];
+    $futureUnbans = [];
     return (in_array($cardID, $futureBans) || (isset($bannedSets["sage"][$cardID]) && !in_array($cardID, $futureUnbans)));
   }
   return isset($bannedSets[$format]) && isset($bannedSets[$format][$cardID]);
