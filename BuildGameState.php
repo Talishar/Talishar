@@ -724,6 +724,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
         $border = 5;
       }
     }
+    if (HasConditionHighlight($theirCharacter, $i, $otherPlayer)) $border = 5;
     $numCounters = intval($theirCharacter[$i + 2] ?? 0);
     if ($numCounters > 0) $counters = $numCounters;
     $counters = ($theirCharacter[$i + 1] ?? 0) != 0 ? $counters : 0;
@@ -1012,6 +1013,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
         $border = 5;
       }
     }
+    if (!$playable && HasConditionHighlight($myCharacter, $i, $viewerSlotPlayerID)) $border = 5;
     if (($myCharacter[$i + 9] ?? 0) != 2 && ($myCharacter[$i + 1] ?? 0) != 0 && $playerID != 3) {
       $gem = ($myCharacter[$i + 9] ?? 0) == 1 ? 1 : 2;
     }

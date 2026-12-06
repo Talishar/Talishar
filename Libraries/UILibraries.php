@@ -571,6 +571,29 @@ function CardBorderColor($cardID, $from, $isPlayable, $playerID, $mod = "-", $in
   return 6;
 }
 
+function HasConditionHighlight($character, $index, $player)
+{
+  global $mainPlayer;
+  $cardID = $character[$index] ?? "-";
+  if ($cardID == "dead_threads") {
+    return ($character[$index + 1] ?? 0) == 2 && ($character[$index + 14] ?? 0) != 1
+      && GetClassState($player, "NumAllyPutInGraveyard") > 0;
+  }
+  if ($index == 0 && $player == $mainPlayer) {
+    $heroID = ShiyanaCharacter($cardID, $player);
+    if ($heroID != "levia_shadowborn_abomination" && $heroID != "levia") return false;
+    if (IsImmuneToBloodDebt($player)) return true;
+    return ($character[$index + 1] ?? 0) == 3 && HeroWakesAtEndPhase($player)
+      && GetClassState($player, "Num6PowPutIntoBanish") > 0;
+  }
+  return false;
+}
+
+function HeroWakesAtEndPhase($player)
+{
+  return SearchCurrentTurnEffects("lobotomy_red", $player) || SearchCurrentTurnEffects("wind_slicer_blue-NOHERO", $player);
+}
+
 function CardLink($caption, $cardNumber="-", $recordMenu = false)
 {
   global $darkMode, $playerID, $isReactFE;
