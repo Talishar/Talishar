@@ -34,6 +34,7 @@ $response->openGames = [];
 $canSeeQueue = IsUserLoggedIn();
 $response->canSeeQueue = $canSeeQueue;
 
+RefreshSessionBanFlag();
 $isShadowBanned = false;
 if(isset($_SESSION["isBanned"])) $isShadowBanned = (intval($_SESSION["isBanned"]) == 1 ? true : false);
 else if(IsUserLoggedIn()) $isShadowBanned = IsBannedPlayer(LoggedInUserName());

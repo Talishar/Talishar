@@ -79,9 +79,10 @@ const DBL_GAME_INVITE_API              = 87;
 const DBL_RECORD_SPECTATE              = 88;
 const DBL_GET_TOP_SPECTATORS           = 89;
 const DBL_DISMISS_SPECTATOR            = 90;
+const DBL_REFRESH_SESSION_BAN          = 91;
 
 // Total number of tracked call sites — used by the report page to iterate all keys.
-const DBL_MAX_KEY = 90;
+const DBL_MAX_KEY = 91;
 
 // Human-readable labels for the report page, indexed by constant value.
 const DBL_LABELS = [
@@ -161,4 +162,5 @@ const DBL_LABELS = [
     88 => 'includes/functions.inc.php::RecordSpectate',
     89 => 'APIs/GetTopSpectators.php',
     90 => 'APIs/DismissSpectator.php',
+    91 => 'includes/functions.inc.php::RefreshSessionBanFlag',
 ];

@@ -1496,6 +1496,73 @@ function BanPlayer($uid, $bannedBy = "")
 	return $uid;
 }
 
+function UnbanPlayer($name)
+{
+	$conn = GetDBConnection(DBL_BAN_PLAYER);
+	if (!$conn) return false;
+	$removed = 0;
+	$sql = "UPDATE users SET isBanned = 0 WHERE usersUid = ? AND isBanned = 1";
+	$stmt = mysqli_stmt_init($conn);
+	if (mysqli_stmt_prepare($stmt, $sql)) {
+		mysqli_stmt_bind_param($stmt, "s", $name);
+		mysqli_stmt_execute($stmt);
+		$removed += mysqli_stmt_affected_rows($stmt);
+		mysqli_stmt_close($stmt);
+	}
+	EnsureBannedPlayersTable($conn);
+	$sql = "DELETE FROM banned_players WHERE name = ?";
+	$stmt = mysqli_stmt_init($conn);
+	if (mysqli_stmt_prepare($stmt, $sql)) {
+		mysqli_stmt_bind_param($stmt, "s", $name);
+		mysqli_stmt_execute($stmt);
+		$removed += mysqli_stmt_affected_rows($stmt);
+		mysqli_stmt_close($stmt);
+	}
+	mysqli_close($conn);
+	$bannedPlayersFile = dirname(__DIR__) . "/HostFiles/bannedPlayers.txt";
+	$handle = @fopen($bannedPlayersFile, "c+");
+	if ($handle) {
+		if (flock($handle, LOCK_EX)) {
+			$lines = preg_split('/\r\n|\r|\n/', stream_get_contents($handle));
+			$kept = array_filter($lines, fn($line) => trim($line) !== "" && strcasecmp(trim($line), $name) !== 0);
+			$removed += count(array_filter($lines, fn($line) => trim($line) !== "")) - count($kept);
+			ftruncate($handle, 0);
+			rewind($handle);
+			fwrite($handle, count($kept) > 0 ? implode("\r\n", $kept) . "\r\n" : "");
+			fflush($handle);
+			flock($handle, LOCK_UN);
+		}
+		fclose($handle);
+	}
+	if (function_exists('apcu_delete')) @apcu_delete('talishar_banned_players');
+	return $removed > 0;
+}
+
+function RefreshSessionBanFlag()
+{
+	if (intval($_SESSION["isBanned"] ?? 0) != 1 || empty($_SESSION["userid"])) return;
+	$now = time();
+	if ($now - intval($_SESSION["banCheckedAt"] ?? 0) < 60) return;
+	$_SESSION["banCheckedAt"] = $now;
+	try {
+		$conn = GetDBConnection(DBL_REFRESH_SESSION_BAN);
+		if (!$conn) return;
+		$userId = intval($_SESSION["userid"]);
+		$stmt = mysqli_stmt_init($conn);
+		if (mysqli_stmt_prepare($stmt, "SELECT isBanned FROM users WHERE usersId = ?")) {
+			mysqli_stmt_bind_param($stmt, "i", $userId);
+			mysqli_stmt_execute($stmt);
+			$isBanned = null;
+			mysqli_stmt_bind_result($stmt, $isBanned);
+			if (mysqli_stmt_fetch($stmt)) $_SESSION["isBanned"] = intval($isBanned);
+			mysqli_stmt_close($stmt);
+		}
+		mysqli_close($conn);
+	} catch (\Throwable $e) {
+		error_log("RefreshSessionBanFlag: " . $e->getMessage());
+	}
+}
+
 function EnsureBannedPlayersTable($conn)
 {
 	$sql = "CREATE TABLE IF NOT EXISTS banned_players (

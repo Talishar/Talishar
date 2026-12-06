@@ -56,6 +56,7 @@ $playerNumberToBan = trim(TryPOSTData("playerNumberToBan", "", $postData));
 $directIPToBan = trim(TryPOSTData("directIPToBan", "", $postData));
 $usernameToDelete = trim(TryPOSTData("usernameToDelete", "", $postData));
 $ipToUnban = trim(TryPOSTData("ipToUnban", "", $postData));
+$playerToUnban = trim(TryPOSTData("playerToUnban", "", $postData));
 
 $result = ["status" => "success"];
 
@@ -102,6 +103,15 @@ if ($ipToUnban != "") {
   } else {
     $result["status"] = "error";
     $result["message"] = "Failed to remove banned IP from database";
+  }
+}
+
+if ($playerToUnban != "") {
+  if (UnbanPlayer($playerToUnban)) {
+    $result["message"] = "Player $playerToUnban has been unbanned.";
+  } else {
+    $result["status"] = "error";
+    $result["message"] = "$playerToUnban is not on the ban list.";
   }
 }
 
