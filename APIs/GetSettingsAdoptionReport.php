@@ -1,9 +1,6 @@
 <?php
 
-// Settings usage report (Adoption) for the moderator Settings tab.
-// Counts the snapshot events in settings_events per day for the settings the page asks for
-// (?settings=classicHand,autoLandscapeMobile) over the chosen period. The page sums the days and
-// computes the shares itself. Modeled on APIs/GetMonetizationReport.php.
+// Settings usage report for the moderator Settings tab: browsers per day, or period totals with ?by=period.
 
 include_once __DIR__ . '/../includes/ApiBootstrap.php';
 
@@ -29,11 +26,13 @@ foreach (explode(",", (string)($_GET["settings"] ?? "")) as $name) {
   if ($key !== null && !in_array($key, $settings, true)) $settings[] = $key;
 }
 $settings = array_slice($settings, 0, SETTINGS_STATS_MAX_SETTINGS);
+$by = ($_GET["by"] ?? "") === "period" ? "period" : "day";
 
 $response = [
   "days" => $days,
   "since" => $since,
   "settings" => $settings,
+  "by" => $by,
   "rows" => []
 ];
 
@@ -50,15 +49,21 @@ if (!$conn) {
 }
 
 try {
-  // Each snapshot event row is one browser, so COUNT(*) per day + setting + value + device + orientation
-  // gives the same rows the page has always received.
   $placeholders = implode(",", array_fill(0, count($settings), "?"));
-  $stmt = mysqli_prepare($conn, "SELECT day, setting, value, device, orientation, COUNT(*) AS browsers
-    FROM settings_events WHERE event = ? AND day >= ? AND setting IN ($placeholders)
-    GROUP BY day, setting, value, device, orientation
-    ORDER BY day, setting, value, device, orientation");
   $event = SETTINGS_EVENT_SNAPSHOT;
-  mysqli_stmt_bind_param($stmt, "is" . str_repeat("s", count($settings)), $event, $since, ...$settings);
+  if ($by === "period") {
+    $stmt = mysqli_prepare($conn, "SELECT ? AS day, setting, value, device, orientation, SUM(count) AS browsers
+      FROM settings_events WHERE event = ? AND day >= ? AND setting IN ($placeholders)
+      GROUP BY setting, value, device, orientation
+      ORDER BY setting, value, device, orientation");
+    mysqli_stmt_bind_param($stmt, "sis" . str_repeat("s", count($settings)), $since, $event, $since, ...$settings);
+  } else {
+    $stmt = mysqli_prepare($conn, "SELECT day, setting, value, device, orientation, SUM(count) AS browsers
+      FROM settings_events WHERE event = ? AND day >= ? AND setting IN ($placeholders)
+      GROUP BY day, setting, value, device, orientation
+      ORDER BY day, setting, value, device, orientation");
+    mysqli_stmt_bind_param($stmt, "is" . str_repeat("s", count($settings)), $event, $since, ...$settings);
+  }
   mysqli_stmt_execute($stmt);
   $result = mysqli_stmt_get_result($stmt);
   while ($row = mysqli_fetch_assoc($result)) {
