@@ -789,7 +789,6 @@ function DealDamageAsync($player, $damage, $type, $source, $playerSource)
   if ($source == "deny_redemption_red") {
     SearchCurrentTurnEffects("deny_redemption_red-PREVENTION", $otherPlayer, true);
   }
-  ResetAuraStatus($player);
   if($damage < $origDamage) LogDamagePreventedStats($player, $origDamage - $damage);
 
   
@@ -3458,7 +3457,6 @@ function GetDamagePreventionIndices($player, $type, $damage, $preventable=true, 
   $auraCount = count($auras);
   $auraPieces = AuraPieces();
 
-  //TODO: Move Runeblood Barrier in AuraDamagePreventionAmount
   for ($i = 0; $i < $auraCount; $i += $auraPieces) {
     if (AuraDamagePreventionAmount($player, $i, $type, check: true, preventable: $preventable) > 0 || HasWard($auras[$i], $player)) {
       $indicesArr[] = $i;

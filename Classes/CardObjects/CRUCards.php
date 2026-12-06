@@ -1925,22 +1925,39 @@ class runeblood_barrier_yellow extends Card {
     AddLayer("TRIGGER", $this->controller, $this->cardID, "-", "DESTROY", $AuraCard->UniqueID());
   }
 
-  function PermanentDamagePrevention($damage, $type, $source, $index) {
+  private function NumToDestroy($damage) {
+    $numRunechants = SearchCount(SearchAurasForCard("runechant", $this->controller, false));
+    // callers listing prevention options don't always pass the damage amount
+    return $damage > 0 ? min($numRunechants, $damage) : $numRunechants;
+  }
+
+  // Offered in the damage prevention selection (not applied automatically) so the player
+  // chooses the order it applies in relative to other prevention effects.
+  // The number of runechants destroyed is not a choice: it's as many as the damage left.
+  // Unpreventable damage: still offered and still destroys runechants (CR 6.4.10f), but prevents nothing.
+  function PermDamagePreventionAmount($index, $type, $damage, $active, &$cancelRemove, $check, $preventable = true) {
+    $cancelRemove = true; // the barrier stays in play
     $AuraCard = new AuraCard($index, $this->controller);
-    if ($AuraCard->Status() == 2) { // makes sure it doesn't try to apply multiple times to a single event
-      $AuraCard->SetStatus(1); // this gets reset after the damage event finishes processing
-      $preventable = CanDamageBePrevented($this->controller, $damage, $type, $source);
-      $numRunchants = NumRunechants($this->controller);
-      $numToDestroy = min($numRunchants, $damage);
-      for ($j = 0; $j < $numToDestroy; $j++) {
-        Await($this->controller, "MZDestroy", final:$j==$numToDestroy-1, prepend:true);
-        Await($this->controller, "ChooseMultiZone", context:"Destroy a runechant you control", prepend:true);
-        Await($this->controller, "RunechantIndices", "indices", subsequent:$j>0, prepend:true);
-      }
-      $verb = $numToDestroy > 1 ? "s are" : " is";
-      WriteLog("$numToDestroy runechant$verb being destroyed to prevent damage");
-      return $preventable ? $numToDestroy : 0;
+    if ($AuraCard->Status() != 2) return 0; // once per damage event; status is reset in FINALIZEDAMAGE
+    $numToDestroy = $this->NumToDestroy($damage);
+    if (!$active) return $numToDestroy; // nonzero so it is listed as a prevention option even when unpreventable
+    if ($numToDestroy > 0) $AuraCard->SetStatus(1); // PayDamagePreventionCost destroys the runechants
+    return $preventable ? $numToDestroy : 0;
+  }
+
+  // Called by PROCESSDAMAGEPREVENTION after the next prevention selection is queued, so these
+  // prompts run first. The player picks which runechants to destroy, since some cards
+  // count as runechants and the player may want to destroy them first or last.
+  // Not final: CLEARDQVARS would wipe $dqVars[0], which FINALIZEDAMAGE reads.
+  function PayDamagePreventionCost($damage) {
+    $numToDestroy = $this->NumToDestroy($damage);
+    for ($j = 0; $j < $numToDestroy; ++$j) {
+      Await($this->controller, "MZDestroy", prepend:true);
+      Await($this->controller, "ChooseMultiZone", context:"Destroy a runechant you control", prepend:true);
+      Await($this->controller, "RunechantIndices", "indices", subsequent:false, prepend:true);
     }
+    $verb = $numToDestroy > 1 ? "s are" : " is";
+    WriteLog("$numToDestroy runechant$verb being destroyed to prevent damage");
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {

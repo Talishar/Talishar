@@ -2475,6 +2475,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
         $dqVars[0] = $damage;
         $dqState[6] = $damage;
       }
+      ResetAuraStatus($player); // once-per-damage-event prevention (Runeblood Barrier) is usable again
       return FinalizeDamage($player, $damage, $damageThreatened, $type, $source, $playerSource);
     case "SETSCOURDQVAR":
       $targetType = 0;
@@ -3192,6 +3193,9 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       $dqVars[0] = $damage;
       $dqState[6] = $damage;
       if ($damage > 0) AddDamagePreventionSelection($player, $damage, $params[2], $params[1], $params[3]);
+      // prepended after the next selection so the player pays the prevention's cost before choosing again
+      $preventerCard = $preventerID != "" ? GetClass($preventerID, $player) : "-";
+      if ($preventerCard != "-") $preventerCard->PayDamagePreventionCost($originDamage);
       if ($damage < $originDamage) {
         LogDamagePreventedStats($player, $originDamage - $damage);
         LogTokenPreventedStats($player, $preventerID, $originDamage - $damage);

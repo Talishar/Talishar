@@ -4030,7 +4030,7 @@ class to_be_continued_blue extends Card {
     return 1;
   }
 
-  function PermDamagePreventionAmount($index, $type, $damage, $active, &$cancelRemove, $check) {
+  function PermDamagePreventionAmount($index, $type, $damage, $active, &$cancelRemove, $check, $preventable = true) {
     // may want to refactor this to use PermanentDamagePrevention?
     global $CS_DamageTaken;
     $cancelRemove = true;
