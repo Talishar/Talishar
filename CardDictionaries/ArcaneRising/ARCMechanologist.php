@@ -107,7 +107,7 @@ function HasBoost($cardID, $player)
 {
   global $Stack, $CurrentTurnEffects;
   $Layer = $Stack->TopLayer($cardID);
-  if($CurrentTurnEffects->FindSpecificEffect("evo_speedslip_blue", $Layer->UniqueID())->Index() != -1 && TypeContains($cardID, "AA", $player)) return true;
+  if($CurrentTurnEffects->FindSpecificEffect("evo_speedslip_blue", $Layer->LayerUniqueID())->Index() != -1 && TypeContains($cardID, "AA", $player)) return true;
   $card = GetClass($cardID, $player);
   if ($card != "-") return $card->HasBoost();
   return GeneratedHasBoost($cardID);

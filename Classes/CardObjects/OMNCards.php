@@ -2,7 +2,7 @@
 include_once  __DIR__ . "/HVYCards.php";
 include_once  __DIR__ . "/SUPCards.php";
 class twoscilio extends BaseCard {
-  function PlayAbility() {
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     PummelHit($this->controller, track:true);
     Await($this->controller, $this->cardID, lastResultName:"discarded", final:true);
     PlayAura("ponder", $this->controller);
@@ -17,18 +17,18 @@ class twoscilio extends BaseCard {
     if (TypeContains($Card->ID(), "I", $this->controller)) AddCurrentTurnEffect($this->cardID, $this->controller, uniqueID:$discardedUID);
   }
 
-  function IsPlayRestricted($index) {
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
     $CharacterCard = new CharacterCard($index, $this->controller);
     if ($CharacterCard->Tapped()) return true;
     $Auras = new Auras($this->controller);
-    if ($Auras->FindCardID("lightning_flow")->Index() == -1) return true;
+    if ($Auras->FindCardName("Lightning Flow")->Index() == -1) return true;
     $hand = &GetHand($this->controller);
     $resources = &GetResources($this->controller);
     if (Count($hand) == 0 && $resources[0] == 0) return true;
     return false;
   }
 
-  function PayAdditionalCosts($index = '-') {
+  function PayAdditionalCosts($from, $index = '-') {
     $CharacterCard = new CharacterCard($index, $this->controller);
     $CharacterCard->Tap();
     $CharacterCard->AddUse(1); //unlimited uses
@@ -37,26 +37,34 @@ class twoscilio extends BaseCard {
     $Flow = $Auras->FindCardID("lightning_flow");
     $Flow->Destroy(destroyedBy: $this->controller);
   }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
 }
 
 class bauroralegacy extends BaseCard {
-  function PlayAbility() {
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     PlayAura("embodiment_of_lightning", $this->controller);
     return "";
   }
 
-  function IsPlayRestricted($index) {
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
     $CharacterCard = new CharacterCard($index, $this->controller);
     if ($CharacterCard->Tapped()) return true;
     $Auras = new Auras($this->controller);
-    if ($Auras->FindCardID("lightning_flow")->Index() == -1) return true;
+    if ($Auras->FindCardName("Lightning Flow")->Index() == -1) return true;
     $hand = &GetHand($this->controller);
     $resources = &GetResources($this->controller);
     if (Count($hand) == 0 && $resources[0] <= 1) return true;
     return false;
   }
 
-  function PayAdditionalCosts($index = '-') {
+  function PayAdditionalCosts($from, $index = '-') {
     $CharacterCard = new CharacterCard($index, $this->controller);
     $CharacterCard->Tap();
     $CharacterCard->AddUse(1); //unlimited uses
@@ -64,6 +72,14 @@ class bauroralegacy extends BaseCard {
     $Auras = new Auras($this->controller);
     $Flow = $Auras->FindCardID("lightning_flow");
     $Flow->Destroy(destroyedBy: $this->controller);
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
+  }
+
+  function AbilityCost() {
+    return 2;
   }
 }
 
@@ -73,26 +89,6 @@ class aurora_legacy_of_tempest extends Card {
     $this->controller = $controller;
     $this->baseCard = new bauroralegacy($this->cardID, $this->controller);
   }
-
-  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-    return $this->baseCard->PlayAbility();
-  }
-
-  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-    return $this->baseCard->IsPlayRestricted($index);
-  }
-
-  function PayAdditionalCosts($from, $index = '-') {
-    return $this->baseCard->PayAdditionalCosts($index);
-  }
-
-  function AbilityType($index = -1, $from = '-') {
-    return "I";
-  }
-
-  function AbilityCost() {
-    return 2;
-  }
 }
 
 class aurora_emissary_of_lightning extends Card {
@@ -100,26 +96,6 @@ class aurora_emissary_of_lightning extends Card {
     $this->cardID = "aurora_emissary_of_lightning";
     $this->controller = $controller;
     $this->baseCard = new bauroralegacy($this->cardID, $this->controller);
-  }
-
-  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-    return $this->baseCard->PlayAbility();
-  }
-
-  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-    return $this->baseCard->IsPlayRestricted($index);
-  }
-
-  function PayAdditionalCosts($from, $index = '-') {
-    return $this->baseCard->PayAdditionalCosts($index);
-  }
-
-  function AbilityType($index = -1, $from = '-') {
-    return "I";
-  }
-
-  function AbilityCost() {
-    return 2;
   }
 }
 
@@ -129,30 +105,6 @@ class oscilio_forked_continuum extends Card {
     $this->controller = $controller;
     $this->baseCard = new twoscilio($this->cardID, $this->controller);
   }
-  
-  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-    return $this->baseCard->PlayAbility();
-  }
-
-  function SpecificLogic() {
-    return $this->baseCard->SpecificLogic();
-  }
-
-  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-    return $this->baseCard->IsPlayRestricted($index);
-  }
-
-  function PayAdditionalCosts($from, $index = '-') {
-    return $this->baseCard->PayAdditionalCosts($index);
-  }
-
-  function AbilityType($index = -1, $from = '-') {
-    return "I";
-  }
-
-  function AbilityCost() {
-    return 1;
-  }
 }
 
 class oscilio_scion_of_the_third_age extends Card {
@@ -160,30 +112,6 @@ class oscilio_scion_of_the_third_age extends Card {
     $this->cardID = "oscilio_scion_of_the_third_age";
     $this->controller = $controller;
     $this->baseCard = new twoscilio($this->cardID, $this->controller);
-  }
-  
-  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-    return $this->baseCard->PlayAbility();
-  }
-
-  function SpecificLogic() {
-    return $this->baseCard->SpecificLogic();
-  }
-
-  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-    return $this->baseCard->IsPlayRestricted($index);
-  }
-
-  function PayAdditionalCosts($from, $index = '-') {
-    return $this->baseCard->PayAdditionalCosts($index);
-  }
-
-  function AbilityType($index = -1, $from = '-') {
-    return "I";
-  }
-
-  function AbilityCost() {
-    return 1;
   }
 }
 
@@ -378,11 +306,11 @@ class nebula_duality_blue extends Card {
 }
 
 class zyggy_base extends BaseCard {
-  function IsPlayRestricted($index) {
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
     $CharacterCard = new CharacterCard($index, $this->controller);
     if ($CharacterCard->Tapped()) return true;
     $Auras = new Auras($this->controller);
-    if ($Auras->FindCardID("lightning_flow")->Index() == -1) return true;
+    if ($Auras->FindCardName("Lightning Flow")->Index() == -1) return true;
     if (FindHoloAuras($this->controller) == "") return true;
     $hand = &GetHand($this->controller);
     $resources = &GetResources($this->controller);
@@ -390,7 +318,7 @@ class zyggy_base extends BaseCard {
     return false;
   }
 
-  function PayAdditionalCosts($index = '-') {
+  function PayAdditionalCosts($from, $index = '-') {
     $CharacterCard = new CharacterCard($index, $this->controller);
     $CharacterCard->Tap();
     $CharacterCard->AddUse(1); //unlimited uses
@@ -415,7 +343,7 @@ class zyggy_base extends BaseCard {
     $Layer->AddTarget($BanishedCard->UniqueID());
   }
 
-  function PlayAbility($target) {
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     $Banish = new Banish($this->controller);
     $BanishCard = $Banish->FindCardUID($target);
     if ($BanishCard != "" && $BanishCard->Index() != -1 && $BanishCard->Modifier() != "DOWN") {
@@ -423,6 +351,14 @@ class zyggy_base extends BaseCard {
       $BanishCard->Remove();
       PlayAura($cardID, $this->controller, holoCounters:1);
     }
+  }
+
+  function AbilityCost() {
+    return 2;
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "I";
   }
 }
 
@@ -432,30 +368,6 @@ class zyggy_starlight extends Card {
     $this->controller = $controller;
     $this->baseCard = new zyggy_base($this->cardID, $this->controller);
   }
-  
-  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-    return $this->baseCard->PlayAbility($target);
-  }
-
-  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-    return $this->baseCard->IsPlayRestricted($index);
-  }
-
-  function AbilityCost() {
-    return 2;
-  }
-
-  function AbilityType($index = -1, $from = '-') {
-    return "I";
-  }
-
-  function PayAdditionalCosts($from, $index = '-') {
-    return $this->baseCard->PayAdditionalCosts($index);
-  }
-
-  function SpecificLogic() {
-    return $this->baseCard->SpecificLogic();
-  }
 }
 
 class zyggy extends Card {
@@ -463,30 +375,6 @@ class zyggy extends Card {
     $this->cardID = "zyggy";
     $this->controller = $controller;
     $this->baseCard = new zyggy_base($this->cardID, $this->controller);
-  }
-  
-  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-    return $this->baseCard->PlayAbility($target);
-  }
-
-  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-    return $this->baseCard->IsPlayRestricted($index);
-  }
-
-  function AbilityCost() {
-    return 2;
-  }
-
-  function AbilityType($index = -1, $from = '-') {
-    return "I";
-  }
-
-  function PayAdditionalCosts($from, $index = '-') {
-    return $this->baseCard->PayAdditionalCosts($index);
-  }
-
-  function SpecificLogic() {
-    return $this->baseCard->SpecificLogic();
   }
 }
 
