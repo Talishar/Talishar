@@ -463,7 +463,7 @@ function ProcessSpecificCardMacros()
     if ($EffectContext == "danse_macabre") {
       $available = intval($resources[0]);
       for ($i = 0; $i < $handCount && $available < 2; $i += $handPieces) {
-        $available += PitchValue($hand[$i]);
+        $available += BotHandPitch($currentPlayer, $i, $hand[$i]);
       }
       if ($available < 2) {
         ContinueDecisionQueue("NO");

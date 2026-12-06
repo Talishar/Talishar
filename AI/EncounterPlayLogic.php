@@ -28,7 +28,7 @@ function CardIsBlockable($storedPriorityNode)
 
 function CardIsPlayable($storedPriorityNode, $hand, $resources)
 {
-  global $turn;
+  global $turn, $currentPlayer;
   if(CardIsPrevented($storedPriorityNode[0])) return false;
   switch($storedPriorityNode[1])
   {
@@ -81,7 +81,7 @@ function CardIsPlayable($storedPriorityNode, $hand, $resources)
   $handCount = count($hand);
   for($i = 0; $i < $handCount; ++$i)
   {
-    if($i != $index) $totalPitch += PitchValue($hand[$i]);
+    if($i != $index) $totalPitch += BotHandPitch($currentPlayer, $i, $hand[$i]);
   }
   if($finalCost > $totalPitch) return false;
   return BotKeepsCardForExtraCost($storedPriorityNode[0], $hand, $index, $finalCost, intval($resources[0]));
@@ -89,6 +89,7 @@ function CardIsPlayable($storedPriorityNode, $hand, $resources)
 
 function BotKeepsCardForExtraCost($cardID, $hand, $index, $cost, $floating)
 {
+  global $currentPlayer;
   if($cardID == "art_of_the_phoenix_war_red")
   {
     $fuel = false;
@@ -97,7 +98,7 @@ function BotKeepsCardForExtraCost($cardID, $hand, $index, $cost, $floating)
     {
       if($i === $index || $handCard === "") continue;
       if(!$fuel && $handCard == "phoenix_flame_red") $fuel = true;
-      else $pitch += intval(PitchValue($handCard));
+      else $pitch += BotHandPitch($currentPlayer, $i, $handCard);
     }
     return $fuel && $pitch >= max(0, $cost - $floating);
   }
@@ -105,7 +106,7 @@ function BotKeepsCardForExtraCost($cardID, $hand, $index, $cost, $floating)
   $pitches = [];
   foreach($hand as $i => $handCard)
   {
-    if($i !== $index && $handCard !== "") $pitches[] = intval(PitchValue($handCard));
+    if($i !== $index && $handCard !== "") $pitches[] = BotHandPitch($currentPlayer, $i, $handCard);
   }
   if(count($pitches) == 0) return false;
   $need = max(0, $cost - $floating);

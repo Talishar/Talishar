@@ -9,6 +9,8 @@ const BOT_MAX_BLOCK_SET = 4;
 const BOT_CRUSH_VALUE = 3.0;
 const BOT_LETHAL_THREAT_VALUE = 4.0;
 
+const BOT_ON_HIT_DIRECT_DAMAGE = ["scorpio_comet_tail" => 1];
+
 function BotLethalThreat($player)
 {
   global $mainPlayer;
@@ -144,6 +146,15 @@ function BotBurnUpThreat($defender)
   if (BotIsFai($defender) || !IsHeroAttackTarget() || !SearchCurrentTurnEffects("burn_up__shock_red", $mainPlayer)) return 0.0;
   $lastAttack = !DoesAttackHaveGoAgain() && intval($actionPoints) <= 0;
   return $lastAttack || count(GetHand($mainPlayer)) + count(GetArsenal($mainPlayer)) == 0 ? 4.0 : 0.0;
+}
+
+function BotOnHitDirectDamage()
+{
+  global $mainPlayer, $CS_NumLightningPlayed;
+  $attack = BotAttackInfo();
+  if ($attack === null || !IsHeroAttackTarget() || !ActiveOnHits()) return 0;
+  if ($attack["id"] == "static_shock_red" || $attack["id"] == "static_shock_yellow") return GetClassState($mainPlayer, $CS_NumLightningPlayed) > 0 ? 1 : 0;
+  return BOT_ON_HIT_DIRECT_DAMAGE[$attack["id"]] ?? 0;
 }
 
 function BotAttackInfo()
@@ -330,6 +341,7 @@ function BotDefenseContext($player)
     "onHit" => BotOnHitEvaluation($player),
     "crush" => BotCrushThreat(),
     "burnUp" => BotBurnUpThreat($player),
+    "onHitDirect" => BotOnHitDirectDamage(),
     "hiddenPump" => BotHiddenPumpSamples(),
     "lethalThreat" => BotLethalThreat($player),
     "stopProbability" => $stopProbability,
@@ -684,7 +696,9 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
   $prevented = $destroys ? max(0, $incoming - $prevention) : min(max(0, $incoming - $prevention), $defense);
   $overblock = $destroys ? $defense - $phantasmDefense : max(0, $defense - max(0, $incoming - $prevention));
   $stopsHit = $incoming > 0 && ($destroys || $defense + $prevention >= $incoming);
-  if (($ctx["burnUp"] ?? 0) > 0 && !$stopsHit && $threatened + $ctx["burnUp"] >= $survivableLife) $lethal = true;
+  $hitExtra = ($ctx["burnUp"] ?? 0) + ($ctx["onHitDirect"] ?? 0);
+  $burnLethal = $hitExtra > 0 && $incoming > 0 && $threatened + $hitExtra >= $survivableLife;
+  if ($burnLethal) $lethal = true;
   $onHit = $ctx["onHit"];
   $meaningfulOnHit = $onHit["value"] >= BOT_SIGNIFICANT_ON_HIT;
   $devastatingOnHit = $onHit["handLost"] > 0 || $onHit["arsenal"];
@@ -785,7 +799,7 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
   $equipmentShort = $ctx["requiredEquipment"] > count($equipment) ? 1000000.0 : 0.0;
   if ($lethal) {
     $needed = max(0, $threatened - $prevention - $survivableLife + 1);
-    $survives = $survivableLife > 0 && ($destroys || $defense >= $needed);
+    $survives = $survivableLife > 0 && ($destroys || $defense >= $needed) && (!$burnLethal || $stopsHit);
     if (!$survives) {
       $preservation = $plannedOpportunity;
       foreach ($handBlockers as $card) $preservation += BotCardOpportunityValue($card["id"], $player);

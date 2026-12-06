@@ -265,12 +265,36 @@ function BotOffensiveHandCards($playerID)
   return $cards;
 }
 
+function BotIsLimitedDiscount($effectID)
+{
+  return $effectID === "ignite_red" || $effectID === "blood_of_the_dracai_red" || $effectID === "art_of_the_dragon_blood_red" || str_starts_with($effectID, "art_of_the_dragon_blood_red-");
+}
+
+function BotLimitedDiscountUses($playerID)
+{
+  global $currentTurnEffects;
+  $uses = 0;
+  $pieces = CurrentTurnEffectsPieces();
+  for ($i = 0, $count = count($currentTurnEffects ?? []); $i + 1 < $count; $i += $pieces) {
+    if (intval($currentTurnEffects[$i + 1]) != intval($playerID) || !BotIsLimitedDiscount(strval($currentTurnEffects[$i]))) continue;
+    $uses += $currentTurnEffects[$i] === "ignite_red" ? 1 : max(0, intval($currentTurnEffects[$i + 3] ?? 0));
+  }
+  if ($uses == 0) return 0;
+  $draconic = 0;
+  foreach (BotOffensiveHandCards($playerID) as $card) if (TalentContains($card["id"], "DRACONIC", $playerID)) ++$draconic;
+  return min($uses, $draconic, 7);
+}
+
 function BotCurrentEffectDiscount($cardID, $zone, $index)
 {
-  global $currentTurnEffects, $layers;
+  global $currentTurnEffects, $layers, $currentPlayer;
   if (empty($currentTurnEffects)) return 0;
   $effectsSnapshot = $currentTurnEffects;
   $layersSnapshot = $layers;
+  $pieces = CurrentTurnEffectsPieces();
+  for ($i = count($currentTurnEffects) - $pieces; $i >= 0; $i -= $pieces) {
+    if (intval($currentTurnEffects[$i + 1]) == intval($currentPlayer) && BotIsLimitedDiscount(strval($currentTurnEffects[$i]))) array_splice($currentTurnEffects, $i, $pieces);
+  }
   $modifier = intval(CurrentEffectCostModifiers($cardID, $zone, $index));
   $currentTurnEffects = $effectsSnapshot;
   $layers = $layersSnapshot;
@@ -369,6 +393,26 @@ function BotFrostbiteTax($playerID)
   return $tax;
 }
 
+function BotPlayableBanishCards($playerID)
+{
+  $cards = [];
+  $banish = &GetBanish($playerID);
+  for ($index = 0, $count = count($banish); $index < $count; $index += BanishPieces()) {
+    $cardID = strval($banish[$index] ?? "");
+    if ($cardID === "") continue;
+    $type = CardType($cardID);
+    if ($type != "AA" && $type != "A") continue;
+    if (!PlayableFromBanish($cardID, strval($banish[$index + 1] ?? ""), false, $playerID, $index)) continue;
+    $cards[] = ["id" => $cardID, "zone" => "GATED", "index" => $index, "power" => 0];
+  }
+  return $cards;
+}
+
+function BotOpponentCardTax($playerID)
+{
+  return SearchCount(SearchAurasForCard("channel_lake_frigid_blue", 3 - $playerID));
+}
+
 function BotSolverContext($playerID, $ap, $resources, $currentTurn)
 {
   $weapons = BotSolverWeapons($playerID, $currentTurn);
@@ -381,11 +425,18 @@ function BotSolverContext($playerID, $ap, $resources, $currentTurn)
     $flags |= BotFangStartFlags($playerID, $currentTurn);
     $weapons = [...$weapons, ...BotFangExtraSwings($playerID, $currentTurn, $weapons)];
   }
+  if ($currentTurn) {
+    $limited = BotLimitedDiscountUses($playerID);
+    if ($limited > 0) $flags = BotWithCredit($flags, BotCredit($flags) + $limited);
+  }
   $flagValues = BotHeroFlagValues($playerID);
   $gates = BotHeroGateCards($playerID);
+  $gated = array_flip(array_column($gates, "index"));
+  foreach (BotPlayableBanishCards($playerID) as $card) if (!isset($gated[$card["index"]])) $gates[] = $card;
   $briar = BotIsBriar($playerID);
   global $mainPlayer;
   $tax = $currentTurn || intval($mainPlayer) != intval($playerID) ? BotFrostbiteTax($playerID) : 0;
+  $cardTax = BotOpponentCardTax($playerID);
   $opening = $currentTurn && BotIsOpeningTurnFor($playerID);
   $chargeBonus = BotIsBoltyn($playerID) ? BOT_CHARGE_SETUP_VALUE : 0.0;
   $hala = BotIsHala($playerID);
@@ -405,6 +456,7 @@ function BotSolverContext($playerID, $ap, $resources, $currentTurn)
     "opening" => $opening,
     "chargeBonus" => $chargeBonus,
     "tax" => $tax,
+    "cardTax" => $cardTax,
     "briar" => $briar,
     "gates" => $gates,
     "ap" => $ap,
@@ -418,7 +470,7 @@ function BotSolverContext($playerID, $ap, $resources, $currentTurn)
     "fang" => $fang,
     "key" => ($currentTurn ? "now" : "next") . ":$ap:$resources:" . implode(",", array_map(fn($weapon) => $weapon["id"] . $weapon["needFlags"] . ($weapon["needWeapon"] ?? "") . "c" . $weapon["cost"], $weapons))
       . ":" . $profile["key"] . ":" . implode(",", array_column($abilities, "id")) . ":" . count($pending) . implode("", array_map(fn($pump) => empty($pump["chain"]) ? "" : $pump["key"], $pending)) . ":$flags:" . json_encode($flagValues)
-      . ":" . implode(",", array_column($gates, "id")) . ($briar ? ":briar" : "") . ($tax ? ":tax$tax" : "") . ($opening ? ":open" : "") . ($chargeBonus ? ":chg" : "") . ($fang ? ":fang" : "") . ($hala ? ":hala$rere.$zenithBase" : "") . ($dynamo ? ":dyn" : "") . ":fai" . implode(".", $faiFlames) . ":g$grave",
+      . ":" . implode(",", array_column($gates, "id")) . ($briar ? ":briar" : "") . ($tax ? ":tax$tax" : "") . ($cardTax ? ":ct$cardTax" : "") . ($opening ? ":open" : "") . ($chargeBonus ? ":chg" : "") . ($fang ? ":fang" : "") . ($hala ? ":hala$rere.$zenithBase" : "") . ($dynamo ? ":dyn" : "") . ":fai" . implode(".", $faiFlames) . ":g$grave",
   ];
 }
 
@@ -538,6 +590,7 @@ function BotSolveHand($cards, $playerID, $context = null)
     }
     $item["pitchPenalty"] = BotHeroPitchPenalty($card["id"], $playerID, $opening);
     if ($nowSolve && $item["kind"] != "other") $item["cost"] = max(0, intval($item["cost"]) - BotCurrentEffectDiscount($card["id"], $card["zone"], $card["index"] ?? -1));
+    if ($nowSolve && $item["inHand"]) $item["pitch"] = BotHandPitch($playerID, $card["index"] ?? -1, $card["id"]);
     $items[] = $item;
   }
   $faiIndex = -1;
@@ -590,6 +643,10 @@ function BotSolveHand($cards, $playerID, $context = null)
     if ($gate["zone"] == "GATE") $items[count($items) - 1]["cost"] += 1;
     $items[count($items) - 1]["cost"] += max(0, BotNumericCost(CardCost($gate["id"], "BANISH")) - BotNumericCost(CardCost($gate["id"], "HAND")));
     $cards[] = $gate;
+  }
+  $cardTax = $context["cardTax"] ?? 0;
+  if ($cardTax > 0) {
+    foreach ($items as $index => $item) if (in_array($item["zone"] ?? "", ["HAND", "ARS", "GRAVE", "GATE", "GATED"], true)) $items[$index]["cost"] += $cardTax;
   }
   $actionMask = 0;
   foreach ($items as $index => $item) if ($item["kind"] == "attack" || $item["kind"] == "action") $actionMask |= 1 << $index;
@@ -847,7 +904,7 @@ function BotSolveHand($cards, $playerID, $context = null)
       if (isset($item["twin"]) && ($mask & (1 << $item["twin"]))) continue;
       if ($open && $item["kind"] != "attack-reaction" && $item["kind"] != "instant" && $item["kind"] != "fealtyToken") continue;
       if ($item["needFlags"] > 0 && !$flagsMet($flags, $item["needFlags"])) continue;
-      if (!empty($item["firstAction"]) && ($mask & $actionMask)) continue;
+      if (!empty($item["firstAction"]) && (($mask & $actionMask) || ($flags & BOT_FLAG_WEAPON_SWUNG))) continue;
       if (($flags & BOT_FLAG_OATH_LOCK) && !($flags & (BOT_FLAG_FEALTY_USED | BOT_FLAG_BRANDED)) && $item["kind"] == "attack" && empty($item["dracAttack"]) && $item["inHand"]) continue;
       if (isset($item["graveFlame"]) && BotCounter($flags, BOT_FAI_RET_SHIFT) <= $item["graveFlame"]) continue;
       if (isset($item["deckFlame"]) && BotCounter($flags, BOT_FAI_TUT_SHIFT) <= $item["deckFlame"]) continue;

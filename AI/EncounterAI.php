@@ -103,6 +103,13 @@ function EncounterAI()
           else ContinueDecisionQueue($choice);
         }
       }
+      else if(($turn[0] == "INSTANT" || $turn[0] == "D") && ($polarityNode = BotArcanePolarityNode($currentPlayer)) !== null)
+      {
+        PlayCardAttempt($polarityNode);
+        ProcessMacros();
+        $currentPlayerIsAI = IsPlayerAI($currentPlayer);
+        continue;
+      }
       else if($turn[0] == "B")//The player is attacking the AI
       {
         if($AIDebug) WriteLog("AI Branch - Block");

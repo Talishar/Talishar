@@ -282,15 +282,19 @@ function BotFaiHeroAdjustment($cardID, $playerID)
   return -100.0;
 }
 
+function BotHandPitch($playerID, $index, $cardID)
+{
+  if ($cardID === "") return 0;
+  $restrictedBy = "";
+  return IsPitchRestricted($cardID, $restrictedBy, "HAND", $index, player: $playerID) ? 0 : max(0, intval(PitchValue($cardID)));
+}
+
 function BotAvailablePitch($playerID)
 {
   $resources = &GetResources($playerID);
   $total = max(0, intval($resources[0] ?? 0));
   $hand = &GetHand($playerID);
-  foreach ($hand as $index => $cardID) {
-    $restrictedBy = "";
-    if ($cardID !== "" && !IsPitchRestricted($cardID, $restrictedBy, "HAND", $index, player: $playerID)) $total += max(0, intval(PitchValue($cardID)));
-  }
+  foreach ($hand as $index => $cardID) $total += BotHandPitch($playerID, $index, $cardID);
   return $total;
 }
 
@@ -354,8 +358,7 @@ function BotSpareAfterFunding($playerID, $cost)
   $pitches = [];
   $hand = &GetHand($playerID);
   foreach ($hand as $index => $cardID) {
-    $restrictedBy = "";
-    if ($cardID !== "" && !IsPitchRestricted($cardID, $restrictedBy, "HAND", $index, player: $playerID)) $pitches[] = max(0, intval(PitchValue($cardID)));
+    if (($pitch = BotHandPitch($playerID, $index, $cardID)) > 0) $pitches[] = $pitch;
   }
   rsort($pitches);
   foreach ($pitches as $pitch) {
@@ -390,7 +393,10 @@ function BotActionPriority($cardID, $heroID, $playerID, $zone = "Hand")
     if ($enablerPriority !== null) return $enablerPriority;
   }
   $solverPriority = BotSolverActionPriority($cardID, $playerID, $zone);
-  if ($solverPriority !== null) return max(0.0, $solverPriority + BotHeroAdjustment($cardID, $heroID, "Action", $playerID));
+  if ($solverPriority !== null) {
+    $isIra = $heroID == "ira_crimson_haze" || $heroID == "ira_scarlet_revenger" || $heroID == "ira";
+    return max(0.0, $solverPriority + ($isIra ? 0.0 : BotHeroAdjustment($cardID, $heroID, "Action", $playerID)));
+  }
   $type = CardType($cardID);
   $roles = BotCardRoles($cardID, $playerID);
   $isActivatedPermanent = in_array($zone, ["Character", "Item", "Ally"], true);
@@ -778,10 +784,11 @@ function BotArsenalPriority($cardID, $playerID)
 
 function BotGatedSolverPriority($cardID, $playerID)
 {
-  if (!BotIsLeviaFamily($playerID) || !SearchCurrentTurnEffects("gate_to_iarathael", $playerID)) return null;
+  $banishPlay = in_array($cardID, array_column(BotPlayableBanishCards($playerID), "id"), true);
+  if (!$banishPlay && (!BotIsLeviaFamily($playerID) || !SearchCurrentTurnEffects("gate_to_iarathael", $playerID))) return null;
   $plan = BotSolveHand(BotOffensiveHandCards($playerID), $playerID, BotCurrentTurnContext($playerID));
   $value = $plan["first"]["GATED:" . $cardID] ?? null;
-  if ($value === null) return null;
+  if ($value === null) return $banishPlay ? 0.0 : null;
   $score = ($value - ($plan["first"]["stop"] ?? 0.0)) * 10;
   if ($value >= $plan["value"] - 1e-9 && $plan["damage"] >= intval(GetHealth(3 - $playerID))) $score += 100000;
   return max(0.0, $score);
@@ -940,6 +947,7 @@ function BotFangDaggerTarget($options, $playerID, $mark)
 
 function BotModeOptionScore($option, $playerID)
 {
+  if ($option == "Buff_Power" && BotBuffMakesLinkLethal($playerID, 2)) return 10.0;
   if (BotIsFang($playerID)) {
     $online = BotFealtyCount($playerID) >= 3;
     if ($option == "Mark") return $online ? (BotFangPayoffShare($playerID) > 0 ? 2.5 : 1.0) : 4.0;
@@ -960,6 +968,15 @@ function BotModeOptionScore($option, $playerID)
     "Both" => 4.0,
     default => null,
   };
+}
+
+function BotBuffMakesLinkLethal($playerID, $buff)
+{
+  global $CombatChain, $mainPlayer;
+  if (intval($mainPlayer) != intval($playerID) || !$CombatChain->HasCurrentLink()) return false;
+  $life = intval(GetHealth(3 - intval($playerID)));
+  $damage = max(0, intval(CachedTotalPower()) - intval(CachedTotalBlock()));
+  return $damage < $life && $damage + $buff >= $life;
 }
 
 function BotStarvoRevealChoice($options, $playerID)
@@ -1082,8 +1099,7 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
   if ($phase == "DYNPITCH" && ($visage || ($options[0] ?? "") === "3" && end($options) === "15")) {
     $total = 3 + BotNumericCost(CardCost(BOT_VISAGE_TARGET, "DECK"));
     $resources = &GetResources($playerID);
-    $budget = intval($resources[0] ?? 0);
-    foreach (GetHand($playerID) as $cardID) $budget += intval(PitchValue($cardID));
+    $budget = BotAvailablePitch($playerID);
     return BotVisageTargetInDeck($playerID) && $budget >= $total && in_array(strval($total), $options, true) ? strval($total) : $options[0];
   }
   if ($visage && str_ends_with($phase, "CHOOSEDECK")) {
@@ -1111,6 +1127,8 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
   $noIndex = array_search("no", $normalized, true);
   if ($yesIndex !== false && $noIndex !== false) {
     $resources = &GetResources($playerID);
+    if (trim($context) === "" || trim($context) === "-") $context = $helpText;
+    if (str_contains($context, "magmatic carapace")) return $options[intval($resources[0] ?? 0) >= 1 && BotVigorPayKeepsLine($playerID) ? $yesIndex : $noIndex];
     if (str_contains($context, "sharpen an additional time") && BotIsHala($playerID)) return $options[BotHalaRerebraceChoice($playerID) ? $yesIndex : $noIndex];
     if (str_contains($context, "refraction bolters")) return $options[BotRefractionBoltersPays($playerID) ? $yesIndex : $noIndex];
     if (str_contains($context, "sink the revealed card")) {
@@ -1243,7 +1261,8 @@ function BotIrisCanFollow($playerID, $abilityCost)
   if ($mainPlayer != $playerID || intval($actionPoints) < 1) return false;
   $hand = GetHand($playerID);
   if (count($hand) < 2) return false;
-  $pitches = array_map(fn($cardID) => max(0, intval(PitchValue($cardID))), $hand);
+  $pitches = [];
+  foreach ($hand as $index => $cardID) $pitches[] = BotHandPitch($playerID, $index, $cardID);
   $budget = BotAvailablePitch($playerID) - min($pitches) - $abilityCost;
   return $budget >= BotNumericCost(CardCost("whirling_mist_blossom_yellow", "BANISH"));
 }
@@ -1259,7 +1278,7 @@ function BotGainEnablesPlay($playerID, $gain, $attackOnly = false)
     $type = CardType($card["id"]);
     if ($type != "AA" && ($attackOnly || $type != "A")) continue;
     $cost = BotEffectiveCost($card["id"], $card["zone"], $card["index"], CardCost($card["id"], $card["zone"]));
-    $own = $card["zone"] == "HAND" ? max(0, intval(PitchValue($card["id"]))) : 0;
+    $own = $card["zone"] == "HAND" ? BotHandPitch($playerID, $card["index"], $card["id"]) : 0;
     $budget = $floating + $pitch - $own;
     if ($cost <= $budget + $gain && ($gain <= 0 || $cost > $budget) && IsPlayable($card["id"], $turn[0], $card["zone"] == "HAND" ? "HAND" : "ARS", $card["index"])) return true;
   }
