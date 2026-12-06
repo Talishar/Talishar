@@ -47,6 +47,7 @@ if (!isset($_SESSION["userid"])) {
   }
 }
 
+RefreshSessionBanFlag();
 $isShadowBanned = false;
 if(isset($_SESSION["isBanned"])) $isShadowBanned = (intval($_SESSION["isBanned"]) == 1 ? true : false);
 else if(isset($_SESSION["userid"])) $isShadowBanned = IsBanned($_SESSION["userid"]);
