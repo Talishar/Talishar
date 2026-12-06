@@ -581,9 +581,17 @@ function HasConditionHighlight($character, $index, $player)
   }
   if ($index == 0 && $player == $mainPlayer) {
     $heroID = ShiyanaCharacter($cardID, $player);
-    return ($heroID == "levia_shadowborn_abomination" || $heroID == "levia") && IsImmuneToBloodDebt($player);
+    if ($heroID != "levia_shadowborn_abomination" && $heroID != "levia") return false;
+    if (IsImmuneToBloodDebt($player)) return true;
+    return ($character[$index + 1] ?? 0) == 3 && HeroWakesAtEndPhase($player)
+      && GetClassState($player, "Num6PowPutIntoBanish") > 0;
   }
   return false;
+}
+
+function HeroWakesAtEndPhase($player)
+{
+  return SearchCurrentTurnEffects("lobotomy_red", $player) || SearchCurrentTurnEffects("wind_slicer_blue-NOHERO", $player);
 }
 
 function CardLink($caption, $cardNumber="-", $recordMenu = false)
