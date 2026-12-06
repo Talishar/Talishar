@@ -1083,7 +1083,7 @@ function isBannedInFormat($cardID, $format) {
         "aether_flare_red", "aether_flare_yellow", "aether_flare_blue", "aether_ironweave",
         "ball_lightning_red", "ball_lightning_yellow", "ball_lightning_blue",
         "belittle_red", "belittle_yellow", "belittle_blue",
-        "bonds_of_ancestry_blue",
+        "bonds_of_ancestry_red", "bonds_of_ancestry_yellow",
         "count_your_blessings_red", "count_your_blessings_yellow", "count_your_blessings_blue",
         "deadwood_dirge_red", "deadwood_dirge_yellow", "deadwood_dirge_blue",
         "drone_of_brutality_red", "drone_of_brutality_blue", "drone_of_brutality_yellow",
