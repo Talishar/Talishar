@@ -203,7 +203,7 @@ jobs:
 ## 📚 Resources
 
 - [PHPUnit Documentation](https://phpunit.readthedocs.io/)
-- [PHP Testing Best Practices](https://phpunit.readthedocs.io/en/9.5/writing-tests-for-phpunit.html)
+- [PHP Testing Best Practices](https://docs.phpunit.de/en/9.6/writing-tests-for-phpunit.html)
 - [Security Testing Guidelines](https://owasp.org/www-project-web-security-testing-guide/)
 
 ---
