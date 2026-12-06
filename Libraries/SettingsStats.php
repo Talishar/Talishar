@@ -1,11 +1,14 @@
 <?php
 
-// Anonymous daily counts of which settings players use (Adoption).
-// Table: settings_adoption_stats, created by Database/migrations/034_settings_adoption_stats.sql.
+// Anonymous settings analytics (Adoption): which settings players use.
+// Table: settings_events, created by Database/migrations/034_settings_events.sql.
 // Each browser posts one snapshot of its settings per day, for example:
 //   {"d": "phone", "o": "landscape", "s": [["classicHand", "off"], ["forcedMobileLayout", "1"]]}
-// Every valid setting in a snapshot adds exactly 1 to `browsers`; the browser never sends counts.
-// Nothing about the player is stored, only the day and the counters.
+// Every valid setting in a snapshot becomes one event row; the report counts the rows.
+// Nothing about the player is stored, only the day, the device type and the settings.
+
+// Event types in settings_events.event. New metrics add a number here instead of a new table.
+const SETTINGS_EVENT_SNAPSHOT = 1;
 
 const SETTINGS_STATS_MAX_BODY = 8192;
 const SETTINGS_STATS_MAX_ROWS = 128;
@@ -59,25 +62,22 @@ function ParseSettingsSnapshot($payload)
   return ["device" => $device, "orientation" => $orientation, "settings" => $settings];
 }
 
-// One query for the whole snapshot: add 1 to today's row for each setting, or create the row with 1.
+// One query for the whole snapshot: one new snapshot event row per setting. Nothing is updated.
 function RecordSettingsSnapshot($conn, $parsed)
 {
   $settings = $parsed["settings"];
   if (count($settings) == 0) return;
-  // Same row order for every request, as in AdStats, so parallel requests are less likely to deadlock.
-  sort($settings);
 
-  $sql = "INSERT INTO settings_adoption_stats (day, setting, value, device, orientation, browsers) VALUES "
-    . implode(",", array_fill(0, count($settings), "(?,?,?,?,?,1)"))
-    . " ON DUPLICATE KEY UPDATE browsers = browsers + 1";
+  $sql = "INSERT INTO settings_events (event, day, device, orientation, setting, value) VALUES "
+    . implode(",", array_fill(0, count($settings), "(?,?,?,?,?,?)"));
   $day = gmdate("Y-m-d");
   $params = [];
   foreach ($settings as [$key, $value]) {
-    array_push($params, $day, $key, $value, $parsed["device"], $parsed["orientation"]);
+    array_push($params, SETTINGS_EVENT_SNAPSHOT, $day, $parsed["device"], $parsed["orientation"], $key, $value);
   }
 
   $stmt = mysqli_prepare($conn, $sql);
-  mysqli_stmt_bind_param($stmt, str_repeat("sssss", count($settings)), ...$params);
+  mysqli_stmt_bind_param($stmt, str_repeat("isssss", count($settings)), ...$params);
   mysqli_stmt_execute($stmt);
   mysqli_stmt_close($stmt);
 }

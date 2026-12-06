@@ -1,7 +1,7 @@
 <?php
 
 // Settings usage report (Adoption) for the moderator Settings tab.
-// Returns the daily counts from settings_adoption_stats for the settings the page asks for
+// Counts the snapshot events in settings_events per day for the settings the page asks for
 // (?settings=classicHand,autoLandscapeMobile) over the chosen period. The page sums the days and
 // computes the shares itself. Modeled on APIs/GetMonetizationReport.php.
 
@@ -52,12 +52,15 @@ if (!$conn) {
 }
 
 try {
-  // One row per day + setting + value + device + orientation already, so no SUM is needed.
+  // Each snapshot event row is one browser, so COUNT(*) per day + setting + value + device + orientation
+  // gives the same rows the page has always received.
   $placeholders = implode(",", array_fill(0, count($settings), "?"));
-  $stmt = mysqli_prepare($conn, "SELECT day, setting, value, device, orientation, browsers
-    FROM settings_adoption_stats WHERE day >= ? AND setting IN ($placeholders)
+  $stmt = mysqli_prepare($conn, "SELECT day, setting, value, device, orientation, COUNT(*) AS browsers
+    FROM settings_events WHERE event = ? AND day >= ? AND setting IN ($placeholders)
+    GROUP BY day, setting, value, device, orientation
     ORDER BY day, setting, value, device, orientation");
-  mysqli_stmt_bind_param($stmt, str_repeat("s", count($settings) + 1), $since, ...$settings);
+  $event = SETTINGS_EVENT_SNAPSHOT;
+  mysqli_stmt_bind_param($stmt, "is" . str_repeat("s", count($settings)), $event, $since, ...$settings);
   mysqli_stmt_execute($stmt);
   $result = mysqli_stmt_get_result($stmt);
   while ($row = mysqli_fetch_assoc($result)) {

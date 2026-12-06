@@ -1,6 +1,6 @@
 <?php
 
-// Receives one anonymous settings snapshot per browser per day (Adoption) and adds it to the daily counts.
+// Receives one anonymous settings snapshot per browser per day (Adoption) and stores it as event rows.
 // Checking and storing live in Libraries/SettingsStats.php. Modeled on APIs/SiteMetrics.php.
 
 include_once __DIR__ . '/../includes/ApiBootstrap.php';
@@ -40,7 +40,7 @@ try {
   mysqli_query($conn, "SET SESSION innodb_lock_wait_timeout = 3");
   RecordSettingsSnapshot($conn, $parsed);
 } catch (Throwable $e) {
-  // For example, the table doesn't exist yet because migration 034 hasn't been run. The player notices nothing.
+  // For example, the table doesn't exist yet because migration 034 (settings_events) hasn't been run. The player notices nothing.
   error_log("SettingsMetrics failed: " . $e->getMessage());
 }
 
