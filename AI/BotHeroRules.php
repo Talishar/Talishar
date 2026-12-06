@@ -407,6 +407,7 @@ function BotWeaponSwingAllowed($weaponID, $playerID)
 {
   if ($weaponID != "hexagore_the_death_hydra") return true;
   $selfDamage = BotHexagoreSelfDamage($playerID);
+  if ($selfDamage >= intval(GetHealth($playerID))) return false;
   if ($selfDamage <= BOT_HEXAGORE_MAX_SELF_DAMAGE) return true;
   return $selfDamage < intval(GetHealth($playerID)) && 6 >= intval(GetHealth(3 - $playerID));
 }
@@ -481,13 +482,13 @@ function BotRefractionBoltersPays($playerID)
   $resources = &GetResources($playerID);
   $hand = GetHand($playerID);
   $funds = intval($resources[0] ?? 0);
-  foreach ($hand as $cardID) $funds += intval(PitchValue($cardID));
+  foreach ($hand as $handIndex => $cardID) $funds += BotHandPitch($playerID, $handIndex, $cardID);
   $weaponSwing = BotHeroID($playerID) == "dorinthea" && intval(GetClassState($playerID, $CS_AttacksWithWeapon)) <= 1;
   if (!$weaponSwing && SearchAurasForCard("flurry", $playerID) !== "") $weaponSwing = true;
   if ($weaponSwing && $funds >= 1) return true;
-  foreach ($hand as $cardID) {
+  foreach ($hand as $handIndex => $cardID) {
     if (!TypeContains($cardID, "A", $playerID) && !TypeContains($cardID, "AA", $playerID)) continue;
-    if ($funds - intval(PitchValue($cardID)) >= max(0, intval(CardCost($cardID, "HAND")))) return true;
+    if ($funds - BotHandPitch($playerID, $handIndex, $cardID) >= max(0, intval(CardCost($cardID, "HAND")))) return true;
   }
   return false;
 }
@@ -558,12 +559,12 @@ function BotDorintheaHitUnlockValue($player, $attack, $power, $block, $pump, $ca
   $resources = &GetResources($player);
   $funds = intval($resources[0] ?? 0) - max(0, intval(CardCost($cardID, "HAND")));
   $skipped = false;
-  foreach (GetHand($player) as $handCard) {
+  foreach (GetHand($player) as $handIndex => $handCard) {
     if (!$skipped && $handCard == $cardID) {
       $skipped = true;
       continue;
     }
-    $funds += intval(PitchValue($handCard));
+    $funds += BotHandPitch($player, $handIndex, $handCard);
   }
   if ($funds < BotNumericCost(AbilityCost($attack["id"]))) return $value;
   $base = max(0, intval(PowerValue($attack["id"], $player, "CHAR", $index, false, false)) + $counters);
@@ -1237,7 +1238,29 @@ function BotToeTheLineNode($player)
   return null;
 }
 
-const BOT_SOMERSAULT_MIN_COST = ["electromagnetic_somersault_red" => 0, "electromagnetic_somersault_yellow" => 1, "electromagnetic_somersault_blue" => 2];
+function BotArcanePolarityNode($player)
+{
+  global $mainPlayer, $turn, $CS_ArcaneDamageTaken;
+  static $tried = [];
+  if (intval($mainPlayer) == intval($player) || intval(GetClassState($player, $CS_ArcaneDamageTaken)) <= 0) return null;
+  if (!BotExperiment("ap1", $player)) return null;
+  $nodes = [];
+  $arsenal = &GetArsenal($player);
+  for ($i = 0, $count = count($arsenal), $pieces = ArsenalPieces(); $i < $count; $i += $pieces) $nodes[] = [$arsenal[$i], "Arsenal", $i, "ARS"];
+  foreach (GetHand($player) as $index => $cardID) $nodes[] = [$cardID, "Hand", $index, "HAND"];
+  $restriction = "";
+  foreach ($nodes as [$cardID, $zone, $index, $from]) {
+    if (!str_starts_with(strval($cardID), "arcane_polarity_")) continue;
+    $key = $from . ":" . $index . ":" . $cardID . ":" . count(GetHand($player)) . ":" . GetHealth($player);
+    if (isset($tried[$key])) continue;
+    if (!IsPlayable($cardID, $turn[0], $from, $index, $restriction, $player) || !BotCanAffordNode($player, $cardID, $from, $index)) continue;
+    $tried[$key] = true;
+    return [$cardID, $zone, $index, 1];
+  }
+  return null;
+}
+
+const BOT_SOMERSAULT_MIN_COST =["electromagnetic_somersault_red" => 0, "electromagnetic_somersault_yellow" => 1, "electromagnetic_somersault_blue" => 2];
 
 function BotSomersaultInHand($player, $excluded = [])
 {
@@ -1306,7 +1329,7 @@ function BotCanAffordNode($player, $cardID, $from, $index)
   $budget = intval($resources[0] ?? 0);
   foreach (GetHand($player) as $handIndex => $handCard) {
     if ($from == "HAND" && $handIndex == $index) continue;
-    $budget += intval(PitchValue($handCard));
+    $budget += BotHandPitch($player, $handIndex, $handCard);
   }
   return BotEffectiveCost($cardID, $from, $index, CardCost($cardID, $from)) <= $budget;
 }
@@ -1697,7 +1720,36 @@ function BotPitchSetBonus($playerID, $selected)
     $kept = array_values(array_diff_key($hand, array_flip($selected)));
     if ($count("EARTH", $kept) > 0 && $count("ICE", $kept) > 0) $bonus += BOT_OAKEN_FUSE_VALUE;
   }
+  $sixPayoff = BotRandomDiscardSixPayoff($paying);
+  if ($sixPayoff > 0) {
+    $kept = array_values(array_filter(array_diff_key($hand, array_flip($selected)), fn($cardID) => $cardID !== ""));
+    $bonus += $sixPayoff * BotKeptSixChance($kept, $playerID, $paying != "bloodrush_bellow_yellow");
+  }
   return $bonus;
+}
+
+function BotRandomDiscardSixPayoff($cardID)
+{
+  if ($cardID == "bloodrush_bellow_yellow") return 2 * BOT_DRAW_VALUE + BOT_TYPICAL_ATTACK_POWER;
+  if (str_starts_with($cardID, "wild_ride_")) return BOT_TYPICAL_ATTACK_POWER;
+  if (str_starts_with($cardID, "bare_fangs_")) return 2.0;
+  return 0.0;
+}
+
+function BotKeptSixChance($kept, $playerID, $drawsFirst)
+{
+  $six = 0;
+  foreach ($kept as $cardID) if (intval(PowerValue($cardID, $playerID, "HAND", -1, false, false)) >= 6) ++$six;
+  if (!$drawsFirst) return count($kept) > 0 ? $six / count($kept) : 0.0;
+  $deck = &GetDeck($playerID);
+  $deckCards = 0;
+  $deckSix = 0;
+  for ($i = 0, $n = count($deck), $pieces = DeckPieces(); $i < $n; $i += $pieces) {
+    if ($deck[$i] === "") continue;
+    ++$deckCards;
+    if (intval(PowerValue($deck[$i], $playerID, "HAND", -1, false, false)) >= 6) ++$deckSix;
+  }
+  return ($six + ($deckCards > 0 ? $deckSix / $deckCards : 0.0)) / (count($kept) + 1);
 }
 
 function BotDecomposeSource()
@@ -1944,7 +1996,7 @@ function BotLeviaBanisherNode($playerID)
     foreach ($hand as $index => $handCard) {
       if ($handCard != $cardID || !IsPlayable($cardID, $turn[0], "HAND", $index)) continue;
       $pitch = intval($resources[0] ?? 0);
-      foreach ($hand as $other => $otherCard) if ($other != $index) $pitch += intval(PitchValue($otherCard));
+      foreach ($hand as $other => $otherCard) if ($other != $index) $pitch += BotHandPitch($playerID, $other, $otherCard);
       if (BotEffectiveCost($cardID, "HAND", $index, 0) + max(0, -$gain) > $pitch) continue;
       return [$cardID, "Hand", $index, 1];
     }

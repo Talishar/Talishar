@@ -27,6 +27,7 @@ function DisplayNameError($message, $code = 400, $extra = [])
 if (!IsUserLoggedIn()) {
   DisplayNameError("Please log in to change your display name.", 401);
 }
+RefreshSessionBanFlag();
 if (intval($_SESSION["isBanned"] ?? 0) == 1) {
   DisplayNameError("Your account is not eligible to change its display name.", 403);
 }
