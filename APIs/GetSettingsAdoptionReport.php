@@ -11,8 +11,6 @@ include_once "../includes/dbh.inc.php";
 include_once '../includes/ModeratorList.inc.php';
 include_once '../Libraries/SettingsStats.php';
 
-const SETTINGS_REPORT_MAX_SETTINGS = 16;
-
 if (session_status() !== PHP_SESSION_ACTIVE) {
   session_start();
 }
@@ -30,7 +28,7 @@ foreach (explode(",", (string)($_GET["settings"] ?? "")) as $name) {
   $key = SettingsStatsKey(trim($name));
   if ($key !== null && !in_array($key, $settings, true)) $settings[] = $key;
 }
-$settings = array_slice($settings, 0, SETTINGS_REPORT_MAX_SETTINGS);
+$settings = array_slice($settings, 0, SETTINGS_STATS_MAX_SETTINGS);
 
 $response = [
   "days" => $days,

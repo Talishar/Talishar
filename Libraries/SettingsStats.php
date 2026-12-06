@@ -10,8 +10,10 @@
 // Event types in settings_events.event. New metrics add a number here instead of a new table.
 const SETTINGS_EVENT_SNAPSHOT = 1;
 
-const SETTINGS_STATS_MAX_BODY = 8192;
-const SETTINGS_STATS_MAX_ROWS = 128;
+// Each setting in a snapshot is stored as a row, so a snapshot carries at most 16 (the Settings tab's list is
+// far shorter). The report accepts the same number of settings. 16 pairs fit well within 2 KB of JSON.
+const SETTINGS_STATS_MAX_SETTINGS = 16;
+const SETTINGS_STATS_MAX_BODY = 2048;
 const SETTINGS_STATS_DEVICES = ["phone", "tablet", "desktop"];
 const SETTINGS_STATS_ORIENTATIONS = ["portrait", "landscape"];
 
@@ -50,7 +52,7 @@ function ParseSettingsSnapshot($payload)
   $settings = [];
   $seen = [];
   $rows = is_array($payload["s"] ?? null) ? $payload["s"] : [];
-  foreach (array_slice($rows, 0, SETTINGS_STATS_MAX_ROWS) as $row) {
+  foreach (array_slice($rows, 0, SETTINGS_STATS_MAX_SETTINGS) as $row) {
     if (!is_array($row) || !array_is_list($row) || count($row) != 2) continue;
     $key = SettingsStatsKey($row[0]);
     $value = SettingsStatsValue($row[1]);

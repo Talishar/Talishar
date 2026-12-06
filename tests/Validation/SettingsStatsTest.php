@@ -75,7 +75,7 @@ final class SettingsStatsTest extends TestCase
         $this->assertSame([['forcedMobileLayout', '2']], $parsed['settings']);
     }
 
-    public function testOnlyTheFirst128PairsAreRead(): void
+    public function testOnlyTheFirst16PairsAreRead(): void
     {
         $pairs = [];
         for ($i = 0; $i < 200; $i++) {
@@ -84,8 +84,9 @@ final class SettingsStatsTest extends TestCase
 
         $parsed = ParseSettingsSnapshot(['d' => 'phone', 'o' => 'portrait', 's' => $pairs]);
 
-        $this->assertCount(SETTINGS_STATS_MAX_ROWS, $parsed['settings']);
-        $this->assertSame('setting127', end($parsed['settings'])[0]);
+        $this->assertSame(16, SETTINGS_STATS_MAX_SETTINGS);
+        $this->assertCount(SETTINGS_STATS_MAX_SETTINGS, $parsed['settings']);
+        $this->assertSame('setting15', end($parsed['settings'])[0]);
     }
 
     public function testSettingKeysUpTo40Characters(): void
