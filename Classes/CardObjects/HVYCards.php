@@ -2970,17 +2970,26 @@ class take_the_upper_hand_blue extends Card {
 // }
 
 
-// class tenacity_yellow extends Card {
+class tenacity_yellow extends Card {
+  function __construct($controller) {
+    $this->cardID = "tenacity_yellow";
+    $this->controller = $controller;
+  }
 
-//   function __construct($controller) {
-//     $this->cardID = "tenacity_yellow";
-//     $this->controller = $controller;
-//     }
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    $buff = CountBlockingCards();
+    AddCurrentTurnEffect("$this->cardID-$buff", $this->controller);
+    return "";
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function EffectPowerModifier($param, $attached = false) {
+    return intval($param);
+  }
+
+  function CombatEffectActive($parameter = '-', $defendingCard = '', $flicked = false) {
+    return true;
+  }
+}
 
 
 // class test_of_agility_red extends Card {

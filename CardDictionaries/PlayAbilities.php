@@ -284,10 +284,6 @@ function HVYPlayAbility($cardID, $from, $resourcesPaid, $target = "-", $addition
       MZMoveCard($currentPlayer, "MYARS", "MYBOTDECK", may: true, silent: true, DQContext:"Choose a card to put on the bottom of your deck (or pass)");
       AddDecisionQueue("ADDCURRENTTURNEFFECT", $currentPlayer, $cardID, 1);
       return "";
-    case "tenacity_yellow":
-      $buff = CountBlockingCards();
-      AddCurrentTurnEffect($cardID . "," . $buff, $currentPlayer);
-      return "";
     case "seduce_secrets_yellow":
       LookAtTopCard($currentPlayer, $cardID, showHand: true);
       if ($from == "ARS") AddDecisionQueue("DRAW", $currentPlayer, "-");

@@ -53,7 +53,7 @@ function EvaluateCombatChain(&$totalPower, &$totalDefense, &$powerModifiers = []
     $effectID = $currentTurnEffects[$i];
     if (IsCombatEffectActive($effectID, effectIndex:$i) && !IsCombatEffectLimited($i)) {
       $power = EffectPowerModifier($effectID);
-      $fromCurrentAttack = $effectID == $attackID || IsGrantedBuff($effectID);
+      $fromCurrentAttack = ExtractCardID($effectID) == $attackID || IsGrantedBuff($effectID);
       if (($canGainAttack || $power < 0) && !($snagActive && ($fromCurrentAttack || CardType(EffectCardID($effectID)) == "AR"))) {
         $powerModifiers[] = $effectID;
         $powerModifiers[] = $power;
