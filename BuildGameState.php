@@ -517,7 +517,6 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
 
   //Display Layer
   $layerObject = new stdClass;
-  $showLayerGoAgain = ShowLayerGoAgain($playerID);
   $layerContents = [];
   $layerPieces = LayerPieces();
   static $specialLayersSet = ["LAYER" => true, "TRIGGER" => true, "MELD" => true, "PRETRIGGER" => true, "ABILITY" => true, "ATTACK" => true];
@@ -531,7 +530,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     }
     $isPlayedCardLayer = !isset($specialLayersSet[$layers[$i]]);
     $layerGoAgain = NULL;
-    if ($showLayerGoAgain && $isPlayedCardLayer && $layers[$i + 1] == $mainPlayer) {
+    if ($isPlayedCardLayer && $layers[$i + 1] == $mainPlayer) {
       $layerFrom = explode("|", $layers[$i + 2])[0];
       if (LayerCardHasGoAgain($layers[$i], $layerFrom)) $layerGoAgain = true;
     }
