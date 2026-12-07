@@ -1142,7 +1142,7 @@ function SearchAurasForCard($cardID, $player, $selfReferential = true)
   $pieces = AuraPieces();
   $indices = [];
   for ($i = 0; $i < $count; $i += $pieces) {
-    if ($cardID == "runechant" && IsRunechant($auras[$i]))
+    if ($cardID == "runechant" && IsRunechant($auras[$i], $player))
       $indices[] = $i;
     elseif (!$selfReferential && SearchCurrentTurnEffects("amnesia_red", $player))
       continue;
@@ -1163,7 +1163,7 @@ function SearchAurasForCardMulti($player, ...$cards)
   $pieces = AuraPieces();
   $indices = [];
   for ($i = 0; $i < $count; $i += $pieces) {
-    if (isset($cardSet[$auras[$i]]) || ($wantsRunechant && IsRunechant($auras[$i]))) {
+    if (isset($cardSet[$auras[$i]]) || ($wantsRunechant && IsRunechant($auras[$i], $player))) {
       $indices[] = $i;
     }
   }
@@ -1410,7 +1410,7 @@ function CountAura($cardID, $player)
   $total = 0;
   $targetName = CardName($cardID);
   for ($i = 0; $i < $count; $i += $pieces) {
-    if ((CardName($auras[$i]) == $targetName) || ($cardID == "runechant" && IsRunechant($auras[$i]))) ++$total;
+    if ((CardName($auras[$i]) == $targetName) || ($cardID == "runechant" && IsRunechant($auras[$i], $player))) ++$total;
   }
   return $total;
 }

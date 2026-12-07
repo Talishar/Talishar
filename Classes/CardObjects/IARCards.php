@@ -2564,7 +2564,7 @@ class embrace_sin extends BaseCard {
 
   function PlayCardEffectAbility($cardID, $index, &$remove, $from) {
     $Effect = new CurrentEffect($index);
-    if (IsRunechant($cardID) && str_contains($Effect->EffectID(), "SIN") && $from == "BANISH")
+    if (IsRunechant($cardID, $this->controller) && str_contains($Effect->EffectID(), "SIN") && $from == "BANISH")
       $remove = true;
   }
 }

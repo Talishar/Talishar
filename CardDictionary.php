@@ -4133,7 +4133,7 @@ function PlayableFromBanish($cardID, $mod = "", $nonLimitedOnly = false, $player
     if ($CurrentTurnEffects->HasAnySpecificEffect($huxleyEffects, $banishCard->UniqueID(), $player)) return true;
   }
   if (!$nonLimitedOnly && !isset($ignoredPlayModes["Blasmophet"]) && SearchCurrentTurnEffects("blasmophet_the_insatiable_hunger", $player) && HasBloodDebt($cardID) && (TypeContains($cardID, "A") || TypeContains($cardID, "AA"))) return true;
-  if (!$nonLimitedOnly && SearchCurrentTurnEffects("embrace_sin_yellow-SIN", $player) && IsRunechant($cardID)) return true;
+  if (!$nonLimitedOnly && SearchCurrentTurnEffects("embrace_sin_yellow-SIN", $player) && IsRunechant($cardID, $player)) return true;
   $card = GetClass($cardID, $player);
   if ($card != "-") return $card->PlayableFromBanish($mod, $nonLimitedOnly);
   switch ($cardID) {

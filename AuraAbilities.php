@@ -1757,7 +1757,7 @@ function DestroyAllThisAura($player, $cardID)
   $countAuras = count($auras);
   $aurasPieces = AuraPieces();
   for ($i = $countAuras - $aurasPieces; $i >= 0; $i -= $aurasPieces) {
-    if (($cardID == "runechant" && IsRunechant($auras[$i])) || $auras[$i] == $cardID) {
+    if (($cardID == "runechant" && IsRunechant($auras[$i], $player)) || $auras[$i] == $cardID) {
       DestroyAura($player, $i);
       ++$count;
     }
@@ -1932,8 +1932,8 @@ function AuraAttackCosts($player, $cardID) {
   return -1;
 }
 
-function IsRunechant($cardID) {
-  if (!SearchCurrentTurnEffects("amnesia_red", 1) && $cardID == "runechant") return true;
+function IsRunechant($cardID, $player) {
+  if (!SearchCurrentTurnEffects("amnesia_red", $player) && $cardID == "runechant") return true;
   $card = GetClass($cardID, 1);
   if ($card != "-") return $card->IsRunechant();
   return false;
