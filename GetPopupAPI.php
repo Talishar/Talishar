@@ -210,7 +210,7 @@ switch ($popupType) {
     global $SET_HideGamesFromFriends, $SET_AppearOffline;
     global $SET_DisableParticles, $SET_DisableCardTilt, $SET_TapToPreviewPlay, $SET_DisableEquipmentGemButtons;
     global $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity;
-    global $SET_HideLayerGoAgain, $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen;
+    global $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen;
     global $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize;
     global $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound;
     global $SET_DisableSpacePass, $SET_DisableMiddleClickPass;
@@ -272,7 +272,6 @@ switch ($popupType) {
       AddSettingFromDB($response->Settings, "HoverImageSize", 44, $dbSettings);
       AddSettingFromDB($response->Settings, "TransparencyIntensity", 45, $dbSettings);
       AddSettingFromDB($response->Settings, "PlaymatIntensity", 46, $dbSettings);
-      AddSettingFromDB($response->Settings, "HideLayerGoAgain", 47, $dbSettings);
       AddSettingFromDB($response->Settings, "ManualValda", 48, $dbSettings);
       AddSettingFromDB($response->Settings, "AutoPitchForced", 49, $dbSettings);
       AddSettingFromDB($response->Settings, "RequireYesNoAnswer", 50, $dbSettings);
@@ -333,7 +332,6 @@ switch ($popupType) {
       AddUnsetAwareSetting($response->Settings, "HoverImageSize", $SET_HoverImageSize, $playerSettings);
       AddUnsetAwareSetting($response->Settings, "TransparencyIntensity", $SET_TransparencyIntensity, $playerSettings);
       AddUnsetAwareSetting($response->Settings, "PlaymatIntensity", $SET_PlaymatIntensity, $playerSettings);
-      AddSetting($response->Settings, "HideLayerGoAgain", $SET_HideLayerGoAgain, $playerSettings);
       AddSetting($response->Settings, "ManualValda", $SET_ManualValda, $playerSettings);
       AddSetting($response->Settings, "AutoPitchForced", $SET_AutoPitchForced, $playerSettings);
       AddSetting($response->Settings, "RequireYesNoAnswer", $SET_RequireYesNoAnswer, $playerSettings);
