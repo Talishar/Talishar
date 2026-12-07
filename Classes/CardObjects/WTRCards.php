@@ -1459,7 +1459,7 @@ class hope_merchants_hood extends Card {
   }
 
   function DefaultActiveState() {
-    return 0;
+    return 2;
   }
 }
 
