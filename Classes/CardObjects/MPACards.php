@@ -526,6 +526,10 @@ class cadaver_handlers extends Card {
     return true;
   }
 
+  function RemoveEffectLinkResolves() {
+    return true;
+  }
+
   function EffectBlockModifier($index, $from, $effectInd) {
     $Effect = new CurrentEffect($effectInd);
     $ChainCard = new ChainCard($index);
