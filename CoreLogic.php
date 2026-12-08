@@ -4170,6 +4170,7 @@ function Draw($player, $mainPhase = true, $fromCardEffect = true, $effectSource 
     else {
       $hand[] = $cardID;
       IncrementClassState($player, $CS_NumCardsDrawn);
+      if ($fromCardEffect) AddEvent("DRAW", $player . ":" . (count($hand) - 1));
     }
     // triggers for whenever you "draw a card"
     if ($mainPhase && $player == $mainPlayer && (SearchCharacterActive($player, "marlynn_treasure_hunter"))) AddLayer("TRIGGER", $player, "marlynn_treasure_hunter");
