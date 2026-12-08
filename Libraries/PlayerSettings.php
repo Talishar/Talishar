@@ -57,7 +57,7 @@ $SET_CardSize = 43;
 $SET_HoverImageSize = 44;
 $SET_TransparencyIntensity = 45;
 $SET_PlaymatIntensity = 46;
-$SET_HideLayerGoAgain = 47; //Hide the go again icon on cards in the active layers window
+$SET_DeprecatedHideLayerGoAgain = 47;
 $SET_ManualValda = 48; //Do you want to manually create Valda's Seismic Surge tokens
 $SET_AutoPitchForced = 49; //Automatically pitch the whole hand when every card in it is needed to pay the remaining cost
 $SET_RequireYesNoAnswer = 50; //Passing does not answer No on Yes/No prompts
@@ -677,13 +677,6 @@ function AltArtsDisabled($player)
   return SettingValue($player, $SET_DisableAltArts, "0") == "1";
 }
 
-function ShowLayerGoAgain($player)
-{
-  global $SET_HideLayerGoAgain;
-  if ($player != 1 && $player != 2) return true; //spectators keep the icon
-  return SettingValue($player, $SET_HideLayerGoAgain, "0") != "1";
-}
-
 function SettingsIdMap()
 {
   static $settingsToId = [
@@ -726,7 +719,6 @@ function SettingsIdMap()
     "HoverImageSize" => 44,
     "TransparencyIntensity" => 45,
     "PlaymatIntensity" => 46,
-    "HideLayerGoAgain" => 47,
     "ManualValda" => 48,
     "AutoPitchForced" => 49,
     "RequireYesNoAnswer" => 50,
@@ -804,7 +796,7 @@ function SaveSettingInDatabase($setting)
     global $SET_GemsOffByDefault, $SET_DisableHoldToAutoPass, $SET_ManualDynamo;
     global $SET_DisableParticles, $SET_DisableCardTilt, $SET_TapToPreviewPlay, $SET_DisableEquipmentGemButtons;
     global $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity;
-    global $SET_HideLayerGoAgain, $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen;
+    global $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen;
     global $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize;
     global $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound;
     global $SET_DisableSpacePass, $SET_DisableMiddleClickPass;
@@ -818,7 +810,7 @@ function SaveSettingInDatabase($setting)
       $SET_GemsOffByDefault, $SET_HideGamesFromFriends, $SET_AppearOffline, $SET_DisableHoldToAutoPass, $SET_ManualDynamo,
       $SET_DisableParticles, $SET_DisableCardTilt, $SET_TapToPreviewPlay, $SET_DisableEquipmentGemButtons,
       $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity,
-      $SET_HideLayerGoAgain, $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen,
+      $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen,
       $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize,
       $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound,
       $SET_DisableSpacePass, $SET_DisableMiddleClickPass,
