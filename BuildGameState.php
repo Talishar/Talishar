@@ -52,7 +52,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   global $p1Key, $p2Key, $myHealth, $theirHealth, $winner;
   global $CombatChain, $CCS_AttackTargetUID, $CCS_WeaponIndex, $CCS_RequiredEquipmentBlock, $CCS_RequiredNegCounterEquipmentBlock, $CCS_CachedPreBlockValue;
   global $CCS_DamageDealt, $CCS_HitThisLink;
-  global $AIHasInfiniteHP, $practiceDummyWeaponPower, $EffectContext, $CS_NumCardsDrawn;
+  global $AIHasInfiniteHP, $practiceDummyWeaponPower, $EffectContext, $CS_NumCardsDrawn, $CS_OriginalHero;
   global $p1IsPatron, $p2IsPatron, $p1MetafyTiers, $p2MetafyTiers, $p1IsAI, $p2IsAI;
   global $gameGUID, $p1uid, $p2uid;
   global $p1MetafyCommunities, $p2MetafyCommunities;
@@ -219,6 +219,13 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     $altArtsOpponentID  = $otherPlayer;
     $altArtsPlayerName  = $altArtsPlayerID == 1 ? $p1uid : $p2uid;
     $altArtsOpponentName = $altArtsOpponentID == 1 ? $p1uid : $p2uid;
+
+    foreach (["playerOriginalHero" => $altArtsPlayerID, "opponentOriginalHero" => $altArtsOpponentID] as $originalHeroField => $originalHeroPlayerID) {
+      $originalHero = GetClassState($originalHeroPlayerID, $CS_OriginalHero);
+      $initialLoad->$originalHeroField = $originalHero !== "" && $originalHero !== "-"
+        ? $originalHero
+        : (GetPlayerCharacter($originalHeroPlayerID)[0] ?? "");
+    }
 
     $viewerOwnsPlayerSlot = $playerID != 3;
     $altArtsSessionName = $viewerOwnsPlayerSlot ? ($sessionUserName ?? '') : '';
