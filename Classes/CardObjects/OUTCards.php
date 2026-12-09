@@ -2807,17 +2807,35 @@ class tarpit_trap_yellow extends Card {
 // }
 
 
-// class visit_the_floating_dojo_blue extends Card {
+class visit_the_floating_dojo_blue extends Card {
 
-//   function __construct($controller) {
-//     $this->cardID = "visit_the_floating_dojo_blue";
-//     $this->controller = $controller;
-//     }
+  function __construct($controller) {
+    $this->cardID = "visit_the_floating_dojo_blue";
+    $this->controller = $controller;
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    AddDecisionQueue("MULTIZONEINDICES", $this->controller, "MYDISCARD:isSameName=surging_strike_red");
+    AddDecisionQueue("SETDQCONTEXT", $this->controller, "Choose a Surging Strike from your graveyard");
+    AddDecisionQueue("CHOOSEMULTIZONE", $this->controller, "<-", 1);
+    AddDecisionQueue("MZREMOVE", $this->controller, "-", 1);
+    AddDecisionQueue("WRITELOGCARDLINK", $this->controller, "<-", 1);
+    AddDecisionQueue("SETDQVAR", $this->controller, "0", 1);
+    AddDecisionQueue("BUTTONINPUT", $this->controller, "Top,Bottom", 1);
+    AddDecisionQueue("PREPENDLASTRESULT", $this->controller, "{0},", 1);
+    AddDecisionQueue("ADDTOPORBOT", $this->controller, "-", 1);
+    AddDecisionQueue("MULTIZONEINDICES", $this->controller, "MYDISCARD:comboOnly=true");
+    AddDecisionQueue("SETDQCONTEXT", $this->controller, "Choose a Combo card from your graveyard");
+    AddDecisionQueue("CHOOSEMULTIZONE", $this->controller, "<-", 1);
+    AddDecisionQueue("MZREMOVE", $this->controller, "-", 1);
+    AddDecisionQueue("WRITELOGCARDLINK", $this->controller, "<-", 1);
+    AddDecisionQueue("SETDQVAR", $this->controller, "0", 1);
+    AddDecisionQueue("BUTTONINPUT", $this->controller, "Top,Bottom", 1);
+    AddDecisionQueue("PREPENDLASTRESULT", $this->controller, "{0},", 1);
+    AddDecisionQueue("ADDTOPORBOT", $this->controller, "-", 1);
+    return "";
+  }
+}
 
 
 // class wander_with_purpose_yellow extends Card {

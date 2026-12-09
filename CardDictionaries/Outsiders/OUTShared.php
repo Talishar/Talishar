@@ -219,26 +219,6 @@ function OUTAbilityCost($cardID)
         AddDecisionQueue("ADDCURRENTTURNEFFECT", $currentPlayer, "<-");
         AddDecisionQueue("WRITELOG", $currentPlayer, "📣<b>{0}</b> was chosen");
         return "";
-      case "visit_the_floating_dojo_blue":
-        AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYDISCARD:isSameName=surging_strike_red");
-        AddDecisionQueue("SETDQCONTEXT", $currentPlayer, "Choose a Surging Strike from your graveyard");
-        AddDecisionQueue("CHOOSEMULTIZONE", $currentPlayer, "<-", 1);
-        AddDecisionQueue("MZREMOVE", $currentPlayer, "-", 1);
-        AddDecisionQueue("WRITELOGCARDLINK", $currentPlayer, "<-", 1);
-        AddDecisionQueue("SETDQVAR", $currentPlayer, "0", 1);
-        AddDecisionQueue("BUTTONINPUT", $currentPlayer, "Top,Bottom", 1);
-        AddDecisionQueue("PREPENDLASTRESULT", $currentPlayer, "{0},", 1);
-        AddDecisionQueue("ADDTOPORBOT", $currentPlayer, "-", 1);
-        AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYDISCARD:comboOnly=true");
-        AddDecisionQueue("SETDQCONTEXT", $currentPlayer, "Choose a Combo card from your graveyard");
-        AddDecisionQueue("CHOOSEMULTIZONE", $currentPlayer, "<-", 1);
-        AddDecisionQueue("MZREMOVE", $currentPlayer, "-", 1);
-        AddDecisionQueue("WRITELOGCARDLINK", $currentPlayer, "<-", 1);
-        AddDecisionQueue("SETDQVAR", $currentPlayer, "0", 1);
-        AddDecisionQueue("BUTTONINPUT", $currentPlayer, "Top,Bottom", 1);
-        AddDecisionQueue("PREPENDLASTRESULT", $currentPlayer, "{0},", 1);
-        AddDecisionQueue("ADDTOPORBOT", $currentPlayer, "-", 1);
-        return "";
       case "bonds_of_ancestry_red": case "bonds_of_ancestry_yellow": case "bonds_of_ancestry_blue":
         if(ComboActive())
         {
