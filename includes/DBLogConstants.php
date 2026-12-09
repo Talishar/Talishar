@@ -82,9 +82,11 @@ const DBL_DISMISS_SPECTATOR            = 90;
 const DBL_SETTINGS_METRICS             = 91;
 const DBL_GET_SETTINGS_REPORT          = 92;
 const DBL_REFRESH_SESSION_BAN          = 93;
+const DBL_PAGE_METRICS                 = 94;
+const DBL_GET_PAGE_VISITS_REPORT       = 95;
 
 // Total number of tracked call sites — used by the report page to iterate all keys.
-const DBL_MAX_KEY = 93;
+const DBL_MAX_KEY = 95;
 
 // Human-readable labels for the report page, indexed by constant value.
 const DBL_LABELS = [
@@ -167,4 +169,6 @@ const DBL_LABELS = [
     91 => 'APIs/SettingsMetrics.php',
     92 => 'APIs/GetSettingsAdoptionReport.php',
     93 => 'includes/functions.inc.php::RefreshSessionBanFlag',
+    94 => 'APIs/PageMetrics.php',
+    95 => 'APIs/GetPageVisitsReport.php',
 ];
