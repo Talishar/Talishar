@@ -4,12 +4,16 @@
 
 // Event types in settings_events.event. New metrics add a number here instead of a new table.
 const SETTINGS_EVENT_SNAPSHOT = 1;
+const SETTINGS_EVENT_PAGE_VISIT = 2;
+const SETTINGS_EVENT_PAGE_FIRST_VISIT = 3;
 
 // A forged snapshot can raise counters but add at most 64 rows.
 const SETTINGS_STATS_MAX_SETTINGS = 64;
 const SETTINGS_STATS_MAX_BODY = 4096;
 const SETTINGS_STATS_DEVICES = ["phone", "tablet", "desktop"];
 const SETTINGS_STATS_ORIENTATIONS = ["portrait", "landscape"];
+const SETTINGS_STATS_PAGES = ["profile", "match-history", "replays", "mastery"];
+const SETTINGS_STATS_PAGE_MAX_BODY = 256;
 
 function SettingsStatsDevice($value)
 {
@@ -76,6 +80,36 @@ function RecordSettingsSnapshot($conn, $parsed)
 
   $stmt = mysqli_prepare($conn, $sql);
   mysqli_stmt_bind_param($stmt, str_repeat("isssss", count($settings)), ...$params);
+  mysqli_stmt_execute($stmt);
+  mysqli_stmt_close($stmt);
+}
+
+function ParsePageVisit($payload)
+{
+  if (!is_array($payload)) return null;
+  $page = $payload["p"] ?? null;
+  $first = $payload["f"] ?? null;
+  $device = SettingsStatsDevice($payload["d"] ?? null);
+  $orientation = SettingsStatsOrientation($payload["o"] ?? null);
+  if (!in_array($page, SETTINGS_STATS_PAGES, true) || !is_bool($first) || $device === null || $orientation === null) return null;
+  return ["page" => $page, "first" => $first, "device" => $device, "orientation" => $orientation];
+}
+
+function RecordPageVisit($conn, $parsed)
+{
+  $events = $parsed["first"] ? [SETTINGS_EVENT_PAGE_VISIT, SETTINGS_EVENT_PAGE_FIRST_VISIT] : [SETTINGS_EVENT_PAGE_VISIT];
+
+  $sql = "INSERT INTO settings_events (event, day, device, orientation, setting, value) VALUES "
+    . implode(",", array_fill(0, count($events), "(?,?,?,?,?,?)"))
+    . " ON DUPLICATE KEY UPDATE count = count + 1";
+  $day = gmdate("Y-m-d");
+  $params = [];
+  foreach ($events as $event) {
+    array_push($params, $event, $day, $parsed["device"], $parsed["orientation"], $parsed["page"], "");
+  }
+
+  $stmt = mysqli_prepare($conn, $sql);
+  mysqli_stmt_bind_param($stmt, str_repeat("isssss", count($events)), ...$params);
   mysqli_stmt_execute($stmt);
   mysqli_stmt_close($stmt);
 }
