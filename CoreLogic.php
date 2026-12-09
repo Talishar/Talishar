@@ -550,16 +550,15 @@ function ArsenalBeginEndPhaseAbilities()
       case "the_hand_that_pulls_the_strings":
         if ($arsenal[$i + 1] == "UP") {
           if(CountItem("silver", $mainPlayer) >= 1) {
-            AddDecisionQueue("YESNO", $mainPlayer, "destroy_a_".Cardlink("silver", "silver")."_to_keep_".CardLink($arsenal[$i], $arsenal[$i]), 1);
-            AddDecisionQueue("NOPASS", $mainPlayer, "-", 1);
             AddDecisionQueue("PASSPARAMETER", $mainPlayer, "silver-1", 1);
             AddDecisionQueue("FINDANDDESTROYITEM", $mainPlayer, "<-", 1);
-            AddDecisionQueue("ELSE", $mainPlayer, "-");
           }
-          AddDecisionQueue("PASSPARAMETER", $mainPlayer, "MYARS-" . $i, 1);
-          AddDecisionQueue("MZADDZONE", $mainPlayer, "MYBOTDECK", 1);
-          AddDecisionQueue("MZREMOVE", $mainPlayer, "-", 1);
-          AddDecisionQueue("DRAW", $mainPlayer, "-", 1);
+          else {
+            AddDecisionQueue("PASSPARAMETER", $mainPlayer, "MYARS-" . $i, 1);
+            AddDecisionQueue("MZADDZONE", $mainPlayer, "MYBOTDECK", 1);
+            AddDecisionQueue("MZREMOVE", $mainPlayer, "-", 1);
+            AddDecisionQueue("DRAW", $mainPlayer, "-", 1);
+          }
         }
         break;
       default:
