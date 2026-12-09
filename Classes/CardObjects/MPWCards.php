@@ -1152,13 +1152,19 @@ class blade_dance extends Card {
   }
 
   function PermanentPlayAbility($cardID, $from, $i) {
-  $resolvedAbilityType = GetResolvedAbilityType($cardID, $from);
-  if ($resolvedAbilityType == "AA" && IsWeapon($cardID, $from)) {
+    $AuraCard = new AuraCard($i, $this->controller);
+    $resolvedAbilityType = GetResolvedAbilityType($cardID, $from);
+    if ($resolvedAbilityType == "AA" && IsWeapon($cardID, $from)) {
+      AddLayer("TRIGGER", $this->controller, $this->cardID, uniqueID:$AuraCard->UniqueID());
+    }
+  }
+
+  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
     WriteLog(CardLink($this->cardID) . " gives the attack go again");
     GiveAttackGoAgain();
-    return true;
-  }
-  return false;
+    $Auras = new Auras($this->controller);
+    $AuraCard = $Auras->FindCardUID($uniqueID);
+    $AuraCard->Destroy();
   }
 }
 
