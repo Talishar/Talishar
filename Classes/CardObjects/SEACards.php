@@ -1266,6 +1266,13 @@ class gold_baited_hook extends Card {
     $attackID = $CombatChain->AttackCard()->ID();
     return ClassContains($attackID, "PIRATE", $this->controller) || TalentContains($attackID, "PIRATE", $this->controller);
   }
+
+  function LightUpCondition($index) {
+    global $mainPlayer;
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    return $this->controller == $mainPlayer && $CharacterCard->Status() != 0
+      && GetClassState($this->controller, "NumGoldCreated") > 0;
+  }
 }
 
 
