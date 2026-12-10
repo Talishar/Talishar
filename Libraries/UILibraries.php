@@ -583,6 +583,8 @@ function HasConditionHighlight($character, $index, $player)
   }
   if ($index == 0) {
     $heroID = ShiyanaCharacter($cardID, $player);
+    if (TalentContains($heroID, "REVILED", $player) && GetClassState($player, "BooedThisTurn") > 0) return true;
+    if (TalentContains($heroID, "REVERED", $player) && GetClassState($player, "CheeredThisTurn") > 0) return true;
     if ($heroID == "boltyn" || $heroID == "ser_boltyn_breaker_of_dawn") {
       return GetClassState($player, "NumCharged") > 0 && IsCharacterAbilityActive($player, $index);
     }

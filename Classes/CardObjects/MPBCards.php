@@ -90,6 +90,12 @@ class babaza_base extends BaseCard {
     if ($CharacterCard->Tapped()) return true;
     return !SearchCurrentTurnEffects("BEATCHEST", $this->controller);
   }
+
+  function LightUpCondition($index) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    return $CharacterCard->Status() != 0 && !$CharacterCard->Tapped()
+      && SearchCurrentTurnEffects("BEATCHEST", $this->controller);
+  }
 }
 
 class babaza_bloodbeat_heartfather extends Card {
