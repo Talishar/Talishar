@@ -483,12 +483,6 @@ function EVOPlayAbility($cardID, $from, $resourcesPaid, $target = "-", $addition
   global $CS_OriginalHero;
   $otherPlayer = 3 - $currentPlayer;
   switch ($cardID) {
-    case "maxx_the_hype_nitro":
-    case "maxx_nitro":
-      $character = &GetPlayerCharacter($currentPlayer);
-      PutItemIntoPlayForPlayer("hyper_driver", $currentPlayer, 2);
-      --$character[5];
-      return "";
     case "teklovossen_esteemed_magnate":
     case "teklovossen":
       $character = &GetPlayerCharacter($currentPlayer);

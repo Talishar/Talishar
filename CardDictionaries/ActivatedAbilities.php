@@ -89,18 +89,16 @@ function EVOAbilityCost(string $cardID): int
   }
   return match ($cardID) {
     "teklovossen_esteemed_magnate", "teklovossen" => 3,
-    "maxx_the_hype_nitro", "backup_protocol_blu_blue", "backup_protocol_yel_yellow", "shriek_razors", "warband_of_bellona", "backup_protocol_red_red", "maxx_nitro" => 2,
-    "cogwerx_base_legs", "cogwerx_base_arms", "cogwerx_base_chest", "cogwerx_base_head", "banksy" => 1,
+    "backup_protocol_blu_blue", "backup_protocol_yel_yellow", "shriek_razors", "warband_of_bellona", "backup_protocol_red_red" => 2,
+    "cogwerx_base_legs", "cogwerx_base_arms", "cogwerx_base_chest", "cogwerx_base_head" => 1,
     default => 0
   };
 }
 
 function EVOAbilityType($cardID, $index = -1, $from = ""): string
 {
-  global $currentPlayer, $CS_NumCranked, $CS_NumBoosted;
+  global $currentPlayer;
   return match ($cardID) {
-    "maxx_the_hype_nitro", "maxx_nitro" => (GetClassState($currentPlayer, $CS_NumBoosted) > 0 ? "A" : ""),
-    "banksy" => (GetClassState($currentPlayer, $CS_NumCranked) > 0 ? "AA" : ""),
     "teklo_leveler" => (EvoUpgradeAmount($currentPlayer) >= 1 ? "AA" : ""),
     "prismatic_lens_yellow", "quantum_processor_yellow", "fuel_injector_blue", "steam_canister_blue", "dissolving_shield_red", "backup_protocol_red_red", "backup_protocol_yel_yellow", "backup_protocol_blu_blue", "dissolving_shield_yellow", "dissolving_shield_blue" => ($from === "PLAY" ? "I" : "A"),
     "symbiosis_shot" => "AA",

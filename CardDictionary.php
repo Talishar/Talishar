@@ -2852,8 +2852,6 @@ function IsPlayRestricted($cardID, &$restriction, $from = "", $index = -1, $play
       return GetClassState($player, $CS_NumCrouchingTigerPlayedThisTurn) == 0;
     case "symbiosis_shot":
       return $character[$index + 2] <= 0;
-    case "maxx_the_hype_nitro":
-    case "maxx_nitro": 
     case "teklovossen_esteemed_magnate":
     case "teklovossen": 
       return $character[5] == 0;

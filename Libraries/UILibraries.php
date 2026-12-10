@@ -575,7 +575,7 @@ function HasConditionHighlight($character, $index, $player)
 {
   global $mainPlayer;
   $cardID = $character[$index] ?? "-";
-  $card = GetClass($cardID, $player);
+  $card = GetClass($index == 0 ? ShiyanaCharacter($cardID, $player) : $cardID, $player);
   if ($card != "-" && $card->LightUpCondition($index)) return true;
   if ($cardID == "dead_threads") {
     return ($character[$index + 1] ?? 0) == 2 && ($character[$index + 14] ?? 0) != 1

@@ -161,17 +161,43 @@ class already_dead_red extends Card {
 // }
 
 
-// class banksy extends Card {
+class banksy extends Card {
 
-//   function __construct($controller) {
-//     $this->cardID = "banksy";
-//     $this->controller = $controller;
-//     }
+  function __construct($controller) {
+    $this->cardID = "banksy";
+    $this->controller = $controller;
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function AbilityType($index = -1, $from = '-') {
+    return GetClassState($this->controller, "NumCranked") > 0 ? "AA" : "";
+  }
+
+  function AbilityCost() {
+    return 1;
+  }
+
+  function AddOnHitTrigger($uniqueID, $source, $targetPlayer, $check) {
+    global $mainPlayer;
+    return AnyHitTrigger($mainPlayer, $this->cardID, $check);
+  }
+
+  function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {
+    global $mainPlayer;
+    if (IsHeroAttackTarget()) {
+      AddDecisionQueue("MULTIZONEINDICES", $mainPlayer, "MYITEMS:hasCrank=true");
+      AddDecisionQueue("SETDQCONTEXT", $mainPlayer, "Choose a card with Crank to get a steam counter", 1);
+      AddDecisionQueue("CHOOSEMULTIZONE", $mainPlayer, "<-", 1);
+      AddDecisionQueue("MZADDCOUNTER", $mainPlayer, "-", 1);
+    }
+  }
+
+  function LightUpCondition($index) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $character = &GetPlayerCharacter($this->controller);
+    return $CharacterCard->Status() == 2 && GetClassState($this->controller, "NumCranked") > 0
+      && !IsFrozenMZ($character, "CHAR", $index, $this->controller);
+  }
+}
 
 
 // class big_bertha_red extends Card {
@@ -1722,30 +1748,49 @@ class evo_circuit_breaker_red_equip extends Card {
 // }
 
 
-// class maxx_the_hype_nitro extends Card {
+class maxx_the_hype_nitro extends Card {
 
-//   function __construct($controller) {
-//     $this->cardID = "maxx_the_hype_nitro";
-//     $this->controller = $controller;
-//     }
+  function __construct($controller) {
+    $this->cardID = "maxx_the_hype_nitro";
+    $this->controller = $controller;
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function AbilityType($index = -1, $from = '-') {
+    return GetClassState($this->controller, "NumBoosted") > 0 ? "A" : "";
+  }
 
+  function AbilityCost() {
+    return 2;
+  }
 
-// class maxx_nitro extends Card {
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    $character = &GetPlayerCharacter($this->controller);
+    return $character[5] == 0;
+  }
 
-//   function __construct($controller) {
-//     $this->cardID = "maxx_nitro";
-//     $this->controller = $controller;
-//     }
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    $character = &GetPlayerCharacter($this->controller);
+    PutItemIntoPlayForPlayer("hyper_driver", $this->controller, 2);
+    --$character[5];
+    return "";
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function LightUpCondition($index) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $character = &GetPlayerCharacter($this->controller);
+    return $CharacterCard->Status() == 2 && ($character[$index + 5] ?? 0) > 0
+      && GetClassState($this->controller, "NumBoosted") > 0
+      && !IsFrozenMZ($character, "CHAR", $index, $this->controller);
+  }
+}
+
+class maxx_nitro extends maxx_the_hype_nitro {
+
+  function __construct($controller) {
+    $this->cardID = "maxx_nitro";
+    $this->controller = $controller;
+  }
+}
 
 
 // class mechanical_strength_yellow extends Card {
