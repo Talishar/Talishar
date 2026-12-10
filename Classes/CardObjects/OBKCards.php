@@ -676,6 +676,7 @@ class exertion extends Card {
     switch($additionalCosts) {
       case "EXERT":
         global $CS_HealthLost;
+        WriteLog("Player $this->controller lost a life to " . CardLink($this->cardID));
         $healthLostBefore = GetClassState($this->controller, $CS_HealthLost);
         LoseHealth(1, $this->controller);
         LogCreatedCardStats(3 - $this->controller, $this->cardID, "lifeLost",GetClassState($this->controller, $CS_HealthLost) - $healthLostBefore);
