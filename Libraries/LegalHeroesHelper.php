@@ -158,6 +158,10 @@ $ALL_HEROES_OF_RATHE = [
   ['heroId' => 'a_01_first_cogwarden', 'name' => 'α-01, First Cogwarden', 'young' => true],
   ['heroId' => 'azalea_ace_of_spades', 'name' => 'Azalea, Ace of Spades', 'young' => false],
   ['heroId' => 'azalea_lone_vigilante', 'name' => 'Azalea, Lone Vigilante', 'young' => true],
+  ['heroId' => 'babaza_bloodbeat_heartfather', 'name' => 'Babaza, Bloodbeat Heartfather', 'young' => false],
+  ['heroId' => 'babaza', 'name' => 'Babaza', 'young' => true],
+  ['heroId' => 'zuul_clubcaste', 'name' => 'Zuul, Clubcaste', 'young' => false],
+  ['heroId' => 'zuul', 'name' => 'Zuul', 'young' => true],
 ];
 
 // Hero-specific ban check.
