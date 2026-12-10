@@ -1161,7 +1161,7 @@ class cure_all_elixir extends Card {
   
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     AddCurrentTurnEffect($this->cardID, $this->controller);
-    Await($this->controller, "MultiZoneIndices", search:"MYAURAS:substype=Disease", subsequent:0);
+    Await($this->controller, "MultiZoneIndices", search:"MYAURAS:subtype=Disease", subsequent:0);
     Await($this->controller, "ChooseMultiZone", context:"Cure a disease?", may:true);
     Await($this->controller, "MZDestroy");
     Await($this->controller, "GainHealth", final:true);
