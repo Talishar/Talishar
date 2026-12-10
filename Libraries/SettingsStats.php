@@ -12,7 +12,7 @@ const SETTINGS_STATS_MAX_SETTINGS = 64;
 const SETTINGS_STATS_MAX_BODY = 4096;
 const SETTINGS_STATS_DEVICES = ["phone", "tablet", "desktop"];
 const SETTINGS_STATS_ORIENTATIONS = ["portrait", "landscape"];
-const SETTINGS_STATS_PAGES = ["profile", "match-history", "replays", "mastery", "decks"];
+const SETTINGS_STATS_PAGES = ["profile", "match-history", "replays", "mastery", "decks", "site"];
 const SETTINGS_STATS_PAGE_MAX_BODY = 256;
 
 function SettingsStatsDevice($value)
