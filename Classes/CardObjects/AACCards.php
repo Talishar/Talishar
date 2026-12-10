@@ -199,11 +199,6 @@ class horrors_of_the_past_yellow extends Card {
 		return false;
 	}
 
-	function EffectPowerModifier($param, $attached = false) {
-		$copiedText = GetHorrorsBuff();
-		return PowerModifier($copiedText, "CC");
-	}
-
 	function DoesAttackHaveGoAgain() {
 		$copiedText = GetHorrorsBuff();
 		return DoesAttackHaveGoAgain($copiedText);
