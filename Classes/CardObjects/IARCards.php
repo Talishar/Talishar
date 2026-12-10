@@ -2257,8 +2257,8 @@ class usurp_the_shadow_throne_blue extends Card {
         ++$num;
       }
     }
-    GainHealth($num, $this->controller);
     LoseHealth($num, $otherPlayer);
+    GainHealth($num, $this->controller);
   }
 }
 
