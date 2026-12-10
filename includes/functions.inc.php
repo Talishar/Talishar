@@ -723,6 +723,30 @@ function StatsGameToken($gameGUID, $salt, $service)
 	return hash_hmac('sha256', "game|" . $service . "|" . $gameGUID, $salt);
 }
 
+// Player stats key. Shown only to the logged-in player (UserProfileAPI) so they can find
+// their own games in stats data built from Talishar results. Derived from the numeric user
+// ID with a secret used for nothing else, and the input carries a fixed label, so no other
+// hash Talishar sends (e.g. hashed usernames) can ever equal a player's key.
+function PlayerStatsKey($userID)
+{
+	global $PlayerStatsKeySecret;
+	$secret = $PlayerStatsKeySecret ?? "";
+	if ($secret === "" || str_starts_with($secret, "op://")) return ""; // not configured
+	if (!is_numeric($userID)) return ""; // guests have no key
+	return hash_hmac('sha256', "player-stats-key|" . $userID, $secret);
+}
+
+// Per-game tag for one player's deck in a stats payload: HMAC of the gameID token sent with
+// it, keyed with the player's stats key. It differs on every game, so it links nothing; only
+// the player, who holds the key, can recompute it. Players without a key get random filler
+// of the same length, so a real tag can't be told apart from filler.
+function StatsOwnerTag($userID, $statsDisabled, $gameToken)
+{
+	$playerKey = $statsDisabled ? "" : PlayerStatsKey($userID);
+	if ($playerKey === "") return bin2hex(random_bytes(32));
+	return hash_hmac('sha256', $gameToken, $playerKey);
+}
+
 function StripDeckGameNumbers(&$payloadArr)
 {
 	foreach (['deck1', 'deck2'] as $deckKey) {
@@ -734,7 +758,7 @@ function StripDeckGameNumbers(&$payloadArr)
 
 function PrepareFaBInsightsRequest($gameID, $detailedResult1Json, $detailedResult2Json, $format, $gameGUID = "", $conceded = false, $countWinnerDeck = 0, $countLoserDeck = 0, $isPublic = true, $p1StatsDisabled = false, $p2StatsDisabled = false)
 {
-	global $p1uid, $p2uid, $playerHashSalt;
+	global $p1uid, $p2uid, $p1id, $p2id, $playerHashSalt;
 
 	$hashedP1Name = $p1StatsDisabled ? "" : HashPlayerName($p1uid, $playerHashSalt);
 	$hashedP2Name = $p2StatsDisabled ? "" : HashPlayerName($p2uid, $playerHashSalt);
@@ -751,6 +775,8 @@ function PrepareFaBInsightsRequest($gameID, $detailedResult1Json, $detailedResul
 	StripDeckGameNumbers($payloadArr);
 	if (isset($payloadArr['deck1']->turnResults)) $payloadArr['deck1']->turnLog = GetCardTurnLog(1);
 	if (isset($payloadArr['deck2']->turnResults)) $payloadArr['deck2']->turnLog = GetCardTurnLog(2);
+	if (is_object($payloadArr['deck1'])) $payloadArr['deck1']->ownerTag = StatsOwnerTag($p1id, $p1StatsDisabled, $payloadArr['gameID']);
+	if (is_object($payloadArr['deck2'])) $payloadArr['deck2']->ownerTag = StatsOwnerTag($p2id, $p2StatsDisabled, $payloadArr['gameID']);
 	$payloadArr["format"] = $format;
 	$payloadArr['gameGUID'] = "";
 	$payloadArr['conceded'] = $conceded;
