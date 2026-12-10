@@ -579,6 +579,15 @@ function HasConditionHighlight($character, $index, $player)
     return ($character[$index + 1] ?? 0) == 2 && ($character[$index + 14] ?? 0) != 1
       && GetClassState($player, "NumAllyPutInGraveyard") > 0;
   }
+  if ($cardID == "gold_baited_hook") {
+    return ($character[$index + 1] ?? 0) != 0 && $player == $mainPlayer && GetClassState($player, "NumGoldCreated") > 0;
+  }
+  if ($cardID == "scorpio_comet_tail") {
+    if (($character[$index + 1] ?? 0) == 0 || $player != $mainPlayer) return false;
+    $card = GetClass($cardID, $player);
+    $restriction = "";
+    return $card != "-" && !$card->IsPlayRestricted($restriction, "CHAR", $index);
+  }
   if ($index == 0) {
     $heroID = ShiyanaCharacter($cardID, $player);
     if ($heroID == "boltyn" || $heroID == "ser_boltyn_breaker_of_dawn") {
