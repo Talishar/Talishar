@@ -14,6 +14,8 @@ $manualHeroImageURLs = [
   "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/KO_HER171-MV.webp" => "KO_HER171-MV",
   "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/JA_MST025-MVA.webp" => "JA_MST025-MVA",
   "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/MI_SUP009-MV.webp" => "MI_SUP009-MV",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/IAR106-MV_BACK.webp" => "IAR106-MV_BACK",
+  "https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/IAR107-MV_BACK.webp" => "IAR107-MV_BACK",
 ];
 
 function CheckImage($setID, $cardID, $isDuplicate=false, $manualImageURL="", $isHero=false)
