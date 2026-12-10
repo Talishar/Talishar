@@ -581,6 +581,9 @@ function HasConditionHighlight($character, $index, $player)
   }
   if ($index == 0 && $player == $mainPlayer) {
     $heroID = ShiyanaCharacter($cardID, $player);
+    if ($heroID == "boltyn" || $heroID == "ser_boltyn_breaker_of_dawn") {
+      return GetClassState($player, "NumCharged") > 0 && IsCharacterAbilityActive($player, $index);
+    }
     if ($heroID != "levia_shadowborn_abomination" && $heroID != "levia") return false;
     if (IsImmuneToBloodDebt($player)) return true;
     return ($character[$index + 1] ?? 0) == 3 && HeroWakesAtEndPhase($player)
