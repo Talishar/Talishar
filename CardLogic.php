@@ -2748,21 +2748,6 @@ function ProcessTrigger($player, $parameter, $uniqueID, $target = "-", $addition
         AddDecisionQueue("ELSE", $player, "-");
         AddDecisionQueue("WRITELOG", $player, "<b>Arakni</b> left the top card there", 1);
         break;
-      case "vynnset_iron_maiden":
-      case "vynnset":
-        if (GetHealth($player) <= 1) break;
-        if (!AlwaysPayLifeActive($player)) {
-          AddDecisionQueue("YESNO", $player, "if you want to pay 1 life for " . CardLink($parameter, $parameter), 1);
-          AddDecisionQueue("NOPASS", $player, "-", 1);
-        }
-        AddDecisionQueue("PASSPARAMETER", $player, "1", 1);
-        AddDecisionQueue("OP", $player, "PLAYERLOSEHEALTH", 1);
-        if (!SearchCurrentTurnEffects($parameter, $player)) { //The effect only apply to one event of damage. Anti-duplicate.
-          AddDecisionQueue("ADDCURRENTTURNEFFECT", $player, $parameter, 1);
-          $message = CardLink($parameter, $parameter) . "'s pain makes a runechant unpreventable!";
-          AddDecisionQueue("WRITELOG", $player, "<b>$message</b>", 1);
-        }
-        break;
       case "hornets_sting":
         $deck = new Deck($player);
         if ($deck->Reveal()) {
