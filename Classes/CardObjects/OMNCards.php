@@ -1065,6 +1065,14 @@ class scorpio_comet_tail extends Card {
   function HitEffect($cardID, $from = '-', $uniqueID = -1, $target = '-') {
     DealArcane(1, 1, source:$this->cardID);
   }
+
+  function LightUpCondition($index) {
+    global $mainPlayer;
+    $Weapon = new CharacterCard($index, $this->controller);
+    $restriction = "";
+    return $this->controller == $mainPlayer && $Weapon->Status() != 0
+      && !$this->IsPlayRestricted($restriction, "CHAR", $index);
+  }
 }
 
 class pulsing_cardia extends BaseCard {

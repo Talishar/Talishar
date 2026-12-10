@@ -117,6 +117,12 @@ class Card {
     return false;
   }
 
+  function LightUpCondition($index) {
+    if (isset($this->baseCard) && method_exists($this->baseCard, "LightUpCondition"))
+      return $this->baseCard->LightUpCondition($index);
+    return false;
+  }
+
   function AbilityPlayableFromCombatChain($index="-") {
     if (isset($this->baseCard) && method_exists($this->baseCard, "AbilityPlayableFromCombatChain"))
       return $this->baseCard->AbilityPlayableFromCombatChain($index);
