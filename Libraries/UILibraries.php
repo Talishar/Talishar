@@ -573,33 +573,52 @@ function CardBorderColor($cardID, $from, $isPlayable, $playerID, $mod = "-", $in
 
 function HasConditionHighlight($character, $index, $player)
 {
-  global $mainPlayer;
   $cardID = $character[$index] ?? "-";
-  if ($cardID == "dead_threads") {
-    return ($character[$index + 1] ?? 0) == 2 && ($character[$index + 14] ?? 0) != 1
-      && GetClassState($player, "NumAllyPutInGraveyard") > 0;
-  }
-  if ($cardID == "gold_baited_hook") {
-    return ($character[$index + 1] ?? 0) != 0 && $player == $mainPlayer && GetClassState($player, "NumGoldCreated") > 0;
-  }
-  if ($cardID == "scorpio_comet_tail") {
-    if (($character[$index + 1] ?? 0) == 0 || $player != $mainPlayer) return false;
-    $card = GetClass($cardID, $player);
-    $restriction = "";
-    return $card != "-" && !$card->IsPlayRestricted($restriction, "CHAR", $index);
-  }
-  if ($index == 0) {
-    $heroID = ShiyanaCharacter($cardID, $player);
-    if ($heroID == "boltyn" || $heroID == "ser_boltyn_breaker_of_dawn") {
-      return GetClassState($player, "NumCharged") > 0 && IsCharacterAbilityActive($player, $index);
-    }
-    if ($player != $mainPlayer) return false;
-    if ($heroID != "levia_shadowborn_abomination" && $heroID != "levia") return false;
-    if (IsImmuneToBloodDebt($player)) return true;
-    return ($character[$index + 1] ?? 0) == 3 && HeroWakesAtEndPhase($player)
-      && GetClassState($player, "Num6PowPutIntoBanish") > 0;
-  }
-  return false;
+  if ($index == 0) $cardID = ShiyanaCharacter($cardID, $player);
+  return match ($cardID) {
+    "dead_threads" => DeadThreadsHighlight($character, $index, $player),
+    "gold_baited_hook" => GoldBaitedHookHighlight($character, $index, $player),
+    "scorpio_comet_tail" => ScorpioCometTailHighlight($character, $index, $player),
+    "boltyn", "ser_boltyn_breaker_of_dawn" => BoltynHighlight($player),
+    "levia", "levia_shadowborn_abomination" => LeviaHighlight($character, $player),
+    default => false,
+  };
+}
+
+function DeadThreadsHighlight($character, $index, $player)
+{
+  return ($character[$index + 1] ?? 0) == 2 && ($character[$index + 14] ?? 0) != 1
+    && GetClassState($player, "NumAllyPutInGraveyard") > 0;
+}
+
+function GoldBaitedHookHighlight($character, $index, $player)
+{
+  global $mainPlayer;
+  return ($character[$index + 1] ?? 0) != 0 && $player == $mainPlayer
+    && GetClassState($player, "NumGoldCreated") > 0;
+}
+
+function ScorpioCometTailHighlight($character, $index, $player)
+{
+  global $mainPlayer;
+  if (($character[$index + 1] ?? 0) == 0 || $player != $mainPlayer) return false;
+  $card = GetClass("scorpio_comet_tail", $player);
+  $restriction = "";
+  return $card != "-" && !$card->IsPlayRestricted($restriction, "CHAR", $index);
+}
+
+function BoltynHighlight($player)
+{
+  return GetClassState($player, "NumCharged") > 0 && IsCharacterAbilityActive($player, 0);
+}
+
+function LeviaHighlight($character, $player)
+{
+  global $mainPlayer;
+  if ($player != $mainPlayer) return false;
+  if (IsImmuneToBloodDebt($player)) return true;
+  return ($character[1] ?? 0) == 3 && HeroWakesAtEndPhase($player)
+    && GetClassState($player, "Num6PowPutIntoBanish") > 0;
 }
 
 function HeroWakesAtEndPhase($player)
