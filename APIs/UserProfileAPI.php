@@ -25,6 +25,8 @@ $userName = LoggedInUserName();
 $response = new stdClass();
 
 $response->userName = $userName;
+// Lets the player find their own games in stats data built from Talishar results (see PlayerStatsKey).
+$response->statsKey = PlayerStatsKey(LoggedInUser());
 
 $response->patreonInfo = PatreonLink();
 $response->isPatreonLinked = isset($_SESSION["patreonAuthenticated"]);
