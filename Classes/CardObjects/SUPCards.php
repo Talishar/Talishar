@@ -89,6 +89,11 @@ class rko extends BaseCard {
   function DefaultActiveState() {
     return 1;
   }
+
+  function LightUpCondition($index) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    return $CharacterCard->Status() != 0 && GetClassState($this->controller, "BooedThisTurn") > 0;
+  }
 }
 
 class kayo_underhanded_cheat extends Card {
