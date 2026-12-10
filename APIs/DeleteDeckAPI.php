@@ -25,7 +25,7 @@ if (IsUserLoggedIn() && $decklink != "") {
   mysqli_close($conn);
 
   $response = new stdClass();
-  $response->message = "Deck deleted.";
+  $response->message = "Deck deleted successfully.";
   echo (json_encode($response));
 }
 
