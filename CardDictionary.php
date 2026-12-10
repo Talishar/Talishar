@@ -266,10 +266,6 @@ function SetID($cardID)
       "tusk" => "DUM", // AI custom weapon
       "wrenchtastic" => "DUM", // AI custom weapon
       "UPR551" => "UPR551", //ghostly touch
-      "babaza_bloodbeat_heartfather" => "MPB002",
-      "babaza" => "MPB003",
-      "zuul_clubcaste" => "MPB004",
-      "zuul" => "MPB005"
     ];
   }
 
