@@ -2,14 +2,6 @@
 function GeneratedHasBladeBreak($cardID) {
 if(is_int($cardID)) return false;
 return match($cardID) {
-"bounty_brim" => true,
-"stimtek_vest" => true,
-"wristcuff_injectors" => true,
-"murder_sprees" => true,
-"needlebane_cowl" => true,
-"needlebane_coat" => true,
-"needlebane_gauntlets" => true,
-"needlebane_steppers" => true,
 "adaptive_plating" => true,
 "amethyst_tiara" => true,
 "anticipating_gaze" => true,
@@ -23,6 +15,7 @@ return match($cardID) {
 "blunt_retort" => true,
 "bone_puppetry" => true,
 "bone_vizier" => true,
+"bounty_brim" => true,
 "bracers_of_bellonas_grace" => true,
 "breakwater_undertow" => true,
 "buccaneers_bounty" => true,
@@ -115,6 +108,11 @@ return match($cardID) {
 "mask_of_the_pouncing_lynx" => true,
 "mightybone_knuckles" => true,
 "misfire_dampener" => true,
+"murder_sprees" => true,
+"needlebane_coat" => true,
+"needlebane_cowl" => true,
+"needlebane_gauntlets" => true,
+"needlebane_steppers" => true,
 "new_horizon" => true,
 "okana_scar_wraps" => true,
 "old_knocker" => true,
@@ -132,6 +130,7 @@ return match($cardID) {
 "plague_mask" => true,
 "plate_of_tough_love" => true,
 "quartermasters_boots" => true,
+"quickdigit_assemblers" => true,
 "rage_baiters" => true,
 "red_alert_boots" => true,
 "red_alert_gloves" => true,
@@ -153,6 +152,7 @@ return match($cardID) {
 "stand_strong" => true,
 "starfield_carapace" => true,
 "starlight_striders" => true,
+"stimtek_vest" => true,
 "stonewall_gauntlet" => true,
 "stride_of_reprisal" => true,
 "strong_stomach_for_adversity" => true,
@@ -190,6 +190,7 @@ return match($cardID) {
 "washed_up_wave" => true,
 "wayfinders_crest" => true,
 "wind_cutter" => true,
+"wristcuff_injectors" => true,
 "zap_clappers" => true,
 default => false
 };

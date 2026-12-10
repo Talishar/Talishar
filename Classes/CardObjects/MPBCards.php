@@ -25,18 +25,6 @@ class zuul_base extends BaseCard {
     if ($CharacterCard->Tapped()) return true;
     return GetClassState($this->controller, $CS_ClubDamage) == 0;
   }
-
-  function SpecialType() {
-    return "C";
-  }
-
-  function SpecialClass() {
-    return "BRUTE";
-  }
-
-  function SpecialBlock() {
-    return -2;
-  }
 }
 
 class zuul_clubcaste extends Card {
@@ -45,14 +33,6 @@ class zuul_clubcaste extends Card {
     $this->controller = $controller;
     $this->baseCard = new zuul_base($this->cardID, $this->controller);
   }
-
-  function SpecialHealth() {
-    return 40;
-  }
-
-  function SpecialName() {
-    return "Zuul Clubcaste";
-  }
 }
 
 class zuul extends Card {
@@ -60,18 +40,6 @@ class zuul extends Card {
     $this->cardID = "zuul";
     $this->controller = $controller;
     $this->baseCard = new zuul_base($this->cardID, $this->controller);
-  }
-
-  function SpecialHealth() {
-    return 20;
-  }
-
-  function SpecialName() {
-    return "Zuul";
-  }
-
-  function SpecialSubType() {
-    return "Young";
   }
 }
 
@@ -122,17 +90,6 @@ class babaza_base extends BaseCard {
     if ($CharacterCard->Tapped()) return true;
     return !SearchCurrentTurnEffects("BEATCHEST", $this->controller);
   }
-  function SpecialType() {
-    return "C";
-  }
-
-  function SpecialClass() {
-    return "BRUTE";
-  }
-
-  function SpecialBlock() {
-    return -2;
-  }
 }
 
 class babaza_bloodbeat_heartfather extends Card {
@@ -141,14 +98,6 @@ class babaza_bloodbeat_heartfather extends Card {
     $this->controller = $controller;
     $this->baseCard = new babaza_base($this->cardID, $this->controller);
   }
-
-  function SpecialName() {
-    return "Babaza Bloodbeat Heartfather";
-  }
-
-  function SpecialHealth() {
-    return 40;
-  }
 }
 
 class babaza extends Card {
@@ -156,18 +105,6 @@ class babaza extends Card {
     $this->cardID = "babaza";
     $this->controller = $controller;
     $this->baseCard = new babaza_base($this->cardID, $this->controller);
-  }
-
-  function SpecialName() {
-    return "Babaza";
-  }
-
-  function SpecialHealth() {
-    return 20;
-  }
-
-  function SpecialSubType() {
-    return "Young";
   }
 }
 
@@ -205,30 +142,6 @@ class deathbeat_bludgeon extends Card {
   function AbilityType($index = -1, $from = '-') {
     return "AA";
   }
-
-  function SpecialName() {
-    return "Deathbeat Bludgeon";
-  }
-
-  function SpecialPower() {
-    return 4;
-  }
-
-  function SpecialBlock() {
-    return -2;
-  }
-
-  function SpecialClass() {
-    return "BRUTE";
-  }
-
-  function SpecialType() {
-    return "W";
-  }
-
-  function SpecialSubType() {
-    return "Club";
-  }
 }
 
 class tenderized_yellow extends Card {
@@ -250,34 +163,6 @@ class tenderized_yellow extends Card {
 		global $CS_ClubDamage;
 		LoseHealth(GetClassState($this->controller, $CS_ClubDamage), OtherPlayer($this->controller));
 	}
-
-  function SpecialName() {
-    return "Tenderized";
-  }
-
-  function SpecialPitch() {
-    return 2;
-  }
-
-  function SpecialCost() {
-    return 3;
-  }
-
-  function SpecialPower() {
-    return 6;
-  }
-
-  function SpecialBlock() {
-    return 3;
-  }
-
-  function SpecialClass() {
-    return "BRUTE";
-  }
-
-  function SpecialType() {
-    return "AA";
-  }
 }
 
 class beat_of_savagery_blue extends Card {
@@ -297,30 +182,6 @@ class beat_of_savagery_blue extends Card {
 
 	function HasBeatChest() {
     return true;
-  }
-
-  function SpecialName() {
-    return "Beat of Savagery";
-  }
-
-  function SpecialPitch() {
-    return 3;
-  }
-
-  function SpecialCost() {
-    return 0;
-  }
-
-  function SpecialBlock() {
-    return 2;
-  }
-
-  function SpecialClass() {
-    return "BRUTE";
-  }
-
-  function SpecialType() {
-    return "A";
   }
 
   function HasGoAgain($from) {
@@ -350,24 +211,4 @@ class fury extends Card {
 		$AuraCard->Destroy();
 		AddCurrentTurnEffect("BEATCHEST", $this->controller);
 	}
-
-  function SpecialName() {
-    return "Fury";
-  }
-
-  function SpecialBlock() {
-    return -2;
-  }
-
-  function SpecialClass() {
-    return "BRUTE";
-  }
-
-  function SpecialType() {
-    return "T";
-  }
-
-  function SpecialSubType() {
-    return "Aura";
-  }
 }

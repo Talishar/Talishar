@@ -820,26 +820,6 @@ class incubator_implanter_red extends Card {
       AddNextTurnEffect("$this->cardID-BLEED", $this->controller);
     }
   }
-
-  function SpecialName() {
-    return "Incubator Implanter";
-  }
-
-  function SpecialClass() {
-    return "RANGER";
-  }
-
-  function SpecialCost() {
-    return 1;
-  }
-
-  function SpecialSubType() {
-    return "Arrow";
-  }
-
-  function SpecialPower() {
-    return 3;
-  }
 }
 
 class max_tension_shot_red extends Card {
@@ -1004,14 +984,6 @@ class exertion_courier_yellow extends Card {
     $this->controller = $controller;
     $this->baseCard = new courier($this->cardID, $this->controller);
   }
-
-  function SpecialCost() {
-    return 3;
-  }
-
-  function SpecialPower() {
-    return 4;
-  }
 }
 
 class inertia_courier_blue extends Card {
@@ -1019,14 +991,6 @@ class inertia_courier_blue extends Card {
     $this->cardID = "inertia_courier_blue";
     $this->controller = $controller;
     $this->baseCard = new courier($this->cardID, $this->controller);
-  }
-
-  function SpecialCost() {
-    return 4;
-  }
-
-  function SpecialPower() {
-    return 4;
   }
 }
 
@@ -1416,34 +1380,6 @@ class kickback extends BaseCard {
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     return "";
   }
-
-  function SpecialName() {
-    return "Kickback";
-  }
-
-  function SpecialCost() {
-    return 0;
-  }
-
-  function SpecialBlock() {
-    return 3;
-  }
-
-  function SpecialClass() {
-    return "ASSASSIN,MECHANOLOGIST";
-  }
-
-  function SpecialType() {
-    return "AA";
-  }
-
-  function HasStealth() {
-    return true;
-  }
-
-  function HasBoost() {
-    return true;
-  }
 }
 
 class kickback_red extends Card {
@@ -1451,14 +1387,6 @@ class kickback_red extends Card {
     $this->cardID = "kickback_red";
     $this->controller = $controller;
     $this->baseCard = new kickback($this->cardID, $this->controller);
-  }
-
-  function SpecialPitch() {
-    return 1;
-  }
-
-  function SpecialPower() {
-    return 3;
   }
 }
 
@@ -1468,14 +1396,6 @@ class kickback_yellow extends Card {
     $this->controller = $controller;
     $this->baseCard = new kickback($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 2;
-  }
-
-  function SpecialPower() {
-    return 2;
-  }
 }
 
 class kickback_blue extends Card {
@@ -1484,48 +1404,12 @@ class kickback_blue extends Card {
     $this->controller = $controller;
     $this->baseCard = new kickback($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 3;
-  }
-
-  function SpecialPower() {
-    return 1;
-  }
 }
 
 class whisper_shot extends BaseCard {
   // Stealth
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     return "";
-  }
-
-  function SpecialName() {
-    return "Whisper Shot";
-  }
-
-  function SpecialCost() {
-    return 0;
-  }
-
-  function SpecialBlock() {
-    return 3;
-  }
-
-  function SpecialClass() {
-    return "ASSASSIN,RANGER";
-  }
-
-  function SpecialType() {
-    return "AA";
-  }
-
-  function SpecialSubType() {
-    return "Arrow";
-  }
-
-  function HasStealth() {
-    return true;
   }
 }
 
@@ -1535,14 +1419,6 @@ class whisper_shot_red extends Card {
     $this->controller = $controller;
     $this->baseCard = new whisper_shot($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 1;
-  }
-
-  function SpecialPower() {
-    return 4;
-  }
 }
 
 class whisper_shot_yellow extends Card {
@@ -1550,14 +1426,6 @@ class whisper_shot_yellow extends Card {
     $this->cardID = "whisper_shot_yellow";
     $this->controller = $controller;
     $this->baseCard = new whisper_shot($this->cardID, $this->controller);
-  }
-
-  function SpecialPitch() {
-    return 2;
-  }
-
-  function SpecialPower() {
-    return 3;
   }
 }
 
@@ -1567,48 +1435,12 @@ class whisper_shot_blue extends Card {
     $this->controller = $controller;
     $this->baseCard = new whisper_shot($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 3;
-  }
-
-  function SpecialPower() {
-    return 2;
-  }
 }
 
 class rocket_powered_arrow extends BaseCard {
   // Boost
   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
     return "";
-  }
-
-  function SpecialName() {
-    return "Rocket-Powered Arrow";
-  }
-
-  function SpecialCost() {
-    return 1;
-  }
-
-  function SpecialBlock() {
-    return 3;
-  }
-
-  function SpecialClass() {
-    return "MECHANOLOGIST,RANGER";
-  }
-
-  function SpecialType() {
-    return "AA";
-  }
-
-  function SpecialSubType() {
-    return "Arrow";
-  }
-
-  function HasBoost() {
-    return true;
   }
 }
 
@@ -1618,14 +1450,6 @@ class rocket_powered_arrow_red extends Card {
     $this->controller = $controller;
     $this->baseCard = new rocket_powered_arrow($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 1;
-  }
-
-  function SpecialPower() {
-    return 5;
-  }
 }
 
 class rocket_powered_arrow_yellow extends Card {
@@ -1634,14 +1458,6 @@ class rocket_powered_arrow_yellow extends Card {
     $this->controller = $controller;
     $this->baseCard = new rocket_powered_arrow($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 2;
-  }
-
-  function SpecialPower() {
-    return 4;
-  }
 }
 
 class rocket_powered_arrow_blue extends Card {
@@ -1649,14 +1465,6 @@ class rocket_powered_arrow_blue extends Card {
     $this->cardID = "rocket_powered_arrow_blue";
     $this->controller = $controller;
     $this->baseCard = new rocket_powered_arrow($this->cardID, $this->controller);
-  }
-
-  function SpecialPitch() {
-    return 3;
-  }
-
-  function SpecialPower() {
-    return 3;
   }
 }
 
@@ -1683,34 +1491,6 @@ class virulent_cascade extends BaseCard {
   function DoesAttackHaveGoAgain() {
     return IsInfected($this->controller) && IsInfected(OtherPlayer($this->controller));
   }
-
-  function SpecialName() {
-    return "Virulent Cascade";
-  }
-
-  function SpecialCost() {
-    return 0;
-  }
-
-  function SpecialBlock() {
-    return 3;
-  }
-
-  function SpecialClass() {
-    return "ASSASSIN";
-  }
-
-  function SpecialTalent() {
-    return "CHAOS";
-  }
-
-  function SpecialType() {
-    return "AA";
-  }
-
-  function HasStealth() {
-    return true;
-  }
 }
 
 class virulent_cascade_red extends Card {
@@ -1718,14 +1498,6 @@ class virulent_cascade_red extends Card {
     $this->cardID = "virulent_cascade_red";
     $this->controller = $controller;
     $this->baseCard = new virulent_cascade($this->cardID, $this->controller);
-  }
-
-  function SpecialPitch() {
-    return 1;
-  }
-
-  function SpecialPower() {
-    return 3;
   }
 }
 
@@ -1735,14 +1507,6 @@ class virulent_cascade_yellow extends Card {
     $this->controller = $controller;
     $this->baseCard = new virulent_cascade($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 2;
-  }
-
-  function SpecialPower() {
-    return 2;
-  }
 }
 
 class virulent_cascade_blue extends Card {
@@ -1750,14 +1514,6 @@ class virulent_cascade_blue extends Card {
     $this->cardID = "virulent_cascade_blue";
     $this->controller = $controller;
     $this->baseCard = new virulent_cascade($this->cardID, $this->controller);
-  }
-
-  function SpecialPitch() {
-    return 3;
-  }
-
-  function SpecialPower() {
-    return 1;
   }
 }
 
@@ -1794,34 +1550,6 @@ class change_of_mind_blue extends Card {
   function EffectPowerModifier($param, $attached = false) {
     return 2;
   }
-
-  function SpecialName() {
-    return "Change of Mind";
-  }
-
-  function SpecialPitch() {
-    return 3;
-  }
-
-  function SpecialCost() {
-    return 0;
-  }
-
-  function SpecialBlock() {
-    return 3;
-  }
-
-  function SpecialClass() {
-    return "MECHANOLOGIST";
-  }
-
-  function SpecialTalent() {
-    return "CHAOS";
-  }
-
-  function SpecialType() {
-    return "I";
-  }
 }
 
 class eidetic_endpoint extends BaseCard {
@@ -1845,34 +1573,6 @@ class eidetic_endpoint extends BaseCard {
     }
   }
 
-  function SpecialName() {
-    return "Eidetic Endpoint";
-  }
-
-  function SpecialCost() {
-    return 1;
-  }
-
-  function SpecialBlock() {
-    return 3;
-  }
-
-  function SpecialClass() {
-    return "RANGER";
-  }
-
-  function SpecialTalent() {
-    return "CHAOS";
-  }
-
-  function SpecialType() {
-    return "AA";
-  }
-
-  function SpecialSubType() {
-    return "Arrow";
-  }
-
   function HasGoAgain($from) {
     return true;
   }
@@ -1884,14 +1584,6 @@ class eidetic_endpoint_red extends Card {
     $this->controller = $controller;
     $this->baseCard = new eidetic_endpoint($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 1;
-  }
-
-  function SpecialPower() {
-    return 4;
-  }
 }
 
 class eidetic_endpoint_yellow extends Card {
@@ -1900,14 +1592,6 @@ class eidetic_endpoint_yellow extends Card {
     $this->controller = $controller;
     $this->baseCard = new eidetic_endpoint($this->cardID, $this->controller);
   }
-
-  function SpecialPitch() {
-    return 2;
-  }
-
-  function SpecialPower() {
-    return 3;
-  }
 }
 
 class eidetic_endpoint_blue extends Card {
@@ -1915,14 +1599,6 @@ class eidetic_endpoint_blue extends Card {
     $this->cardID = "eidetic_endpoint_blue";
     $this->controller = $controller;
     $this->baseCard = new eidetic_endpoint($this->cardID, $this->controller);
-  }
-
-  function SpecialPitch() {
-    return 3;
-  }
-
-  function SpecialPower() {
-    return 2;
   }
 }
 
@@ -2013,26 +1689,6 @@ class cogwerx_gyrostriders extends Card {
   function DefaultActiveState() {
     return 1;
   }
-
-  function SpecialName() {
-    return "Cogwerx Gyrostriders";
-  }
-
-  function SpecialBlock() {
-    return 0;
-  }
-
-  function SpecialClass() {
-    return "MECHANOLOGIST,RANGER";
-  }
-
-  function SpecialType() {
-    return "E";
-  }
-
-  function SpecialSubType() {
-    return "Legs";
-  }
 }
 
 class codex_of_exertion_yellow extends Card {
@@ -2067,30 +1723,6 @@ class codex_of_exertion_yellow extends Card {
       AddPlayerHand($cardID, $this->controller, "ARS");
       Draw($this->controller);
     }
-  }
-
-  function SpecialName() {
-    return "Codex of Exertion";
-  }
-
-  function SpecialPitch() {
-    return 2;
-  }
-
-  function SpecialCost() {
-    return 0;
-  }
-
-  function SpecialBlock() {
-    return 2;
-  }
-
-  function SpecialClass() {
-    return "ASSASSIN,RANGER";
-  }
-
-  function SpecialType() {
-    return "A";
   }
 
   function HasGoAgain($from) {

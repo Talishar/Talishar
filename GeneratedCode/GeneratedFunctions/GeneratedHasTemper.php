@@ -14,6 +14,7 @@ return match($cardID) {
 "boneseer_skullcap" => true,
 "boots_of_omnis_ward" => true,
 "boots_to_the_boards" => true,
+"brainwave_reformer" => true,
 "breaker_helm_protos" => true,
 "buzzard_helm" => true,
 "civic_duty" => true,

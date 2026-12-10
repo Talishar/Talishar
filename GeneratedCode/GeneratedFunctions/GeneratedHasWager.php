@@ -7,7 +7,7 @@ return match($cardID) {
 "big_blinder_yellow" => true,
 "big_blinder_blue" => true,
 "drink_em_under_the_table_red" => true,
-"ez_sqeez_bookie_syndicate" => true,
+"ezy_sqeez_bookie_syndicate" => true,
 "gutshot_red" => true,
 "gutshot_yellow" => true,
 "gutshot_blue" => true,
@@ -16,6 +16,7 @@ return match($cardID) {
 "odds_on_favorite_blue" => true,
 "pile_driver" => true,
 "prized_galea" => true,
+"reverse_psychology" => true,
 "showdown_red" => true,
 "showdown_yellow" => true,
 "showdown_blue" => true,
@@ -32,6 +33,7 @@ return match($cardID) {
 "wage_vigor_red" => true,
 "wage_vigor_yellow" => true,
 "wage_vigor_blue" => true,
+"windmill_spin" => true,
 default => false
 };
 }

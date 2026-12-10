@@ -17,6 +17,7 @@ return match($cardID) {
 "azalea_lone_vigilante" => 19,
 "azvolai" => 3,
 "baalghor_omen_of_the_end" => 33,
+"babaza_bloodbeat_heartfather" => 40,
 "barnacle_yellow" => 3,
 "bellona_archangel_of_war" => 4,
 "benji_the_piercing_wind" => 17,
@@ -134,6 +135,7 @@ return match($cardID) {
 "themai" => 4,
 "themis_archangel_of_judgment" => 4,
 "tomeltai" => 5,
+"trained_saurian" => 3,
 "tuffnut_bumbling_hulkster" => 40,
 "ursur_the_soul_reaper" => 6,
 "uzuri_switchblade" => 40,
@@ -151,6 +153,7 @@ return match($cardID) {
 "yendurai" => 3,
 "yoji_royal_protector" => 22,
 "zen_tamer_of_purpose" => 40,
+"zuul_clubcaste" => 40,
 "zyggy_starlight" => 40,
 "a_01_first_cogwarden" => 19,
 default => 20

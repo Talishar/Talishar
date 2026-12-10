@@ -22,6 +22,7 @@ return match($cardID) {
 "blood_on_her_hands_yellow" => true,
 "buzzsaw_trap_blue" => true,
 "call_down_the_lightning_yellow" => true,
+"change_of_mind_blue" => true,
 "chorus_of_ironsong_yellow" => true,
 "coercive_tendency_blue" => true,
 "collapsing_trap_blue" => true,

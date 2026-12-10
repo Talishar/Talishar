@@ -59,6 +59,7 @@ return match($cardID) {
 "storm_striders" => true,
 "stormweavers_aegis" => true,
 "surgical_gloves" => true,
+"syncopated_heart_pump" => true,
 "thunderous_retort_red" => true,
 "thunderous_retort_yellow" => true,
 "thunderous_retort_blue" => true,

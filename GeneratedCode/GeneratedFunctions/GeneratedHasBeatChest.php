@@ -8,6 +8,7 @@ return match($cardID) {
 "bare_destruction_red" => true,
 "bare_swing_red" => true,
 "bare_swing_yellow" => true,
+"beat_of_savagery_blue" => true,
 "bonebreaker_bellow_red" => true,
 "bonebreaker_bellow_yellow" => true,
 "bonebreaker_bellow_blue" => true,

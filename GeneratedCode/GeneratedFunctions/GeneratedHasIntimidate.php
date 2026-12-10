@@ -6,6 +6,8 @@ return match($cardID) {
 "awakening_bellow_red" => true,
 "awakening_bellow_yellow" => true,
 "awakening_bellow_blue" => true,
+"babaza" => true,
+"babaza_bloodbeat_heartfather" => true,
 "bad_breath_red" => true,
 "bad_breath_yellow" => true,
 "bad_breath_blue" => true,

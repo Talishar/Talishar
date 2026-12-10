@@ -3,7 +3,9 @@ function GeneratedHasSteal($cardID) {
 if(is_int($cardID)) return false;
 return match($cardID) {
 "cheaters_charm_yellow" => true,
+"cutpurse_generosity" => true,
 "cutpurse_rapier" => true,
+"den_of_thieves" => true,
 "gang_robbery_yellow" => true,
 "jack_be_nimble_red" => true,
 "jack_be_quick_red" => true,

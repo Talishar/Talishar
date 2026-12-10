@@ -2,6 +2,7 @@
 function GeneratedHasPiercing($cardID) {
 if(is_int($cardID)) return false;
 return match($cardID) {
+"cut_to_shreds_red" => true,
 "drill_shot_red" => true,
 "drill_shot_yellow" => true,
 "drill_shot_blue" => true,

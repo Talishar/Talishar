@@ -14,6 +14,7 @@ return match($cardID) {
 "honed_for_honor_blue" => true,
 "indefensibly_honed_blue" => true,
 "off_beat_blue" => true,
+"regain_momentum" => true,
 "reverent_rerebrace" => true,
 "sharp_n_shine_red" => true,
 "sharp_n_shine_yellow" => true,
@@ -24,6 +25,8 @@ return match($cardID) {
 "swordmasters_path_red" => true,
 "swordmasters_path_yellow" => true,
 "swordmasters_path_blue" => true,
+"visit_blades_edge" => true,
+"visit_smelters_point" => true,
 "visit_the_dawnsmith_blue" => true,
 default => false
 };
