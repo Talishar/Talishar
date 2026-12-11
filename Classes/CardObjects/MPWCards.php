@@ -1825,7 +1825,8 @@ class lessons_learned_blue extends Card {
       Await($this->controller, "ChooseMultiZone", may:true, context:"Return an attack reaction to your deck (or pass)");
       Await($this->controller, $this->cardID);
     }
-    Await($this->controller, "SetClassState", piece:$CS_AdditionalCosts, value:"-", subsequent:0, final:true);
+    Await($this->controller, "ShuffleDeck", subsequent:0);
+    Await($this->controller, "SetClassState", piece:$CS_AdditionalCosts, value:"-", final:true);
     return "";
   }
 
