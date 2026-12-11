@@ -959,7 +959,7 @@ function AddOnHitTrigger($cardID, $uniqueID = -1, $source = "-", $targetPlayer =
     "hungering_demigon_red"=>true,"hungering_demigon_yellow"=>true,"hungering_demigon_blue"=>true,
     "nasreth_the_soul_harrower"=>true,"censor_red"=>true,"mischievous_meeps_red"=>true,
     "under_loop_red"=>true,"jinglewood_smash_hit"=>true,"bittering_thorns_red"=>true,
-    "banksy"=>true,"heist_red"=>true,
+    "heist_red"=>true,
     "spring_a_leak_red"=>true,"spring_a_leak_yellow"=>true,"spring_a_leak_blue"=>true,
     "data_link_red"=>true,"data_link_yellow"=>true,"data_link_blue"=>true,
     "dive_through_data_red"=>true,"dive_through_data_yellow"=>true,"dive_through_data_blue"=>true,
