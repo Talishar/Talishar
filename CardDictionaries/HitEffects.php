@@ -45,14 +45,6 @@ function EVOHitEffect($cardID)
 {
   global $mainPlayer, $defPlayer, $CCS_GoesWhereAfterLinkResolves;
   switch ($cardID) {
-    case "banksy":
-      if (IsHeroAttackTarget()) {
-        AddDecisionQueue("MULTIZONEINDICES", $mainPlayer, "MYITEMS:hasCrank=true");
-        AddDecisionQueue("SETDQCONTEXT", $mainPlayer, "Choose a card with Crank to get a steam counter", 1);
-        AddDecisionQueue("CHOOSEMULTIZONE", $mainPlayer, "<-", 1);
-        AddDecisionQueue("MZADDCOUNTER", $mainPlayer, "-", 1);
-      }
-      break;
     case "annihilator_engine_red":
       if (IsHeroAttackTarget() && EvoUpgradeAmount($mainPlayer) >= 1) {
         global $combatChain, $CombatChain;
