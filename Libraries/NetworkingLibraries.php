@@ -2786,16 +2786,21 @@ function PlayCard($cardID, $from, $dynCostResolved = -1, $index = -1, $uniqueID 
       }
     }
     //CR 5.1.2 Announce (CR 2.0)
-    if ($from == "ARS" && $turn[0] != "B") {
-      WriteLog("Player " . $currentPlayer . " " . PlayTerm($turn[0]) . " " . CardLink($cardID, $cardID) . " from arsenal", $turn[0] != "P" ? $currentPlayer : 0);
+    $playTerm = PlayTerm($turn[0], $from, $cardID);
+    $cardLink = CardLink($cardID);
+    $fromMessage = match($from) {
+      "ARS" => "from arsenal",
+      "THEIRARS" => "from their opponent's arsenal",
+      "DECK" => "from the top of their deck",
+      "HAND" => "from hand",
+      "BANISH" => "from banish",
+      "THEIRBANISH" => "from their opponent's banish",
+      "DISCARD", "GY" => "from graveyard",
+      default => ""
+    };
+    if ($turn[0] != "B") {
+      WriteLog("Player $currentPlayer $playTerm $cardLink $fromMessage", $turn[0] != "P" ? $currentPlayer : 0);
     }
-    else if ($from == "THEIRARS" && $turn[0] != "B") {
-      WriteLog("Player " . $currentPlayer . " " . PlayTerm($turn[0]) . " " . CardLink($cardID, $cardID) . " from their opponent's arsenal", $turn[0] != "P" ? $currentPlayer : 0);
-    }
-    else if ($from == "DECK" && (SearchCharacterActive($currentPlayer, "dash_io") || SearchCharacterActive($currentPlayer, "dash_database"))) {
-      WriteLog("Player " . $currentPlayer . " " . PlayTerm($turn[0]) . " " . CardLink($cardID, $cardID) . " from the top of their deck", $turn[0] != "P" ? $currentPlayer : 0);
-    }
-    else if ($turn[0] != "B") WriteLog("Player " . $currentPlayer . " " . PlayTerm($turn[0], $from, $cardID) . " " . CardLink($cardID, $cardID), $turn[0] != "P" ? $currentPlayer : 0);
     if ($turn[0] == "B") {
       SetClassState($currentPlayer, $CS_PlayUniqueID, $uniqueID);
       $cachedPlayUniqueID = $uniqueID;
