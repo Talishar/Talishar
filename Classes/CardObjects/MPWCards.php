@@ -1367,6 +1367,11 @@ class zane_broadly_beloved extends Card {
     if (GetClassState($this->controller, $CS_CheeredThisTurn) == 1)
       AddLayer("TRIGGER", $this->controller, $this->cardID, "-", "CHEER");
   }
+
+  function LightUpCondition($index) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    return $CharacterCard->Status() != 0 && GetClassState($this->controller, "CheeredThisTurn") > 0;
+  }
 }
 
 class killjoy_the_crooked_blade extends Card {
@@ -1393,6 +1398,11 @@ class killjoy_the_crooked_blade extends Card {
     global $CS_BooedThisTurn;
     if (GetClassState($this->controller, $CS_BooedThisTurn) == 1)
       AddLayer("TRIGGER", $this->controller, $this->cardID, "-", "BOO");
+  }
+
+  function LightUpCondition($index) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    return $CharacterCard->Status() != 0 && GetClassState($this->controller, "BooedThisTurn") > 0;
   }
 }
 
