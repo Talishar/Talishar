@@ -3112,7 +3112,7 @@ function PlayCard($cardID, $from, $dynCostResolved = -1, $index = -1, $uniqueID 
     }
     if (ActionsThatDoArcaneDamage($cardID, $currentPlayer) || ActionsThatDoXArcaneDamage($cardID))
       IncrementClassState($currentPlayer, $CS_ArcaneCardsPlayed);
-    if($isInstantType) {
+    if($isInstantType && !IsActivated($cardID, $from)) {
       if(!$hasMeld) IncrementClassState($currentPlayer, $CS_NumInstantPlayed);
       elseif($from != "MELD") IncrementClassState($currentPlayer, $CS_NumInstantPlayed);
     }
