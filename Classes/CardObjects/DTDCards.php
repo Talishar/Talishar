@@ -2976,49 +2976,30 @@ class tear_through_the_portal_blue extends Card {
 // }
 
 
-class vynnset_base extends BaseCard {
-  function DefaultActiveState() {
-    return 0;
-  }
+// class vynnset extends Card {
 
-  function LightUpCondition($index) {
-    global $mainPlayer;
-    $CharacterCard = new CharacterCard($index, $this->controller);
-    return $this->controller == $mainPlayer && $CharacterCard->Status() != 0
-      && GetClassState($this->controller, "HealthLost") > 0;
-  }
+//   function __construct($controller) {
+//     $this->cardID = "vynnset";
+//     $this->controller = $controller;
+//     }
 
-  function ProcessTrigger($uniqueID, $target = "-", $additionalCosts = "-", $from = "-") {
-    if (GetHealth($this->controller) <= 1) return;
-    if (!AlwaysPayLifeActive($this->controller)) {
-      AddDecisionQueue("YESNO", $this->controller, "if you want to pay 1 life for " . CardLink($this->cardID, $this->cardID), 1);
-      AddDecisionQueue("NOPASS", $this->controller, "-", 1);
-    }
-    AddDecisionQueue("PASSPARAMETER", $this->controller, "1", 1);
-    AddDecisionQueue("OP", $this->controller, "PLAYERLOSEHEALTH", 1);
-    if (!SearchCurrentTurnEffects($this->cardID, $this->controller)) {
-      AddDecisionQueue("ADDCURRENTTURNEFFECT", $this->controller, $this->cardID, 1);
-      $message = CardLink($this->cardID, $this->cardID) . "'s pain makes a runechant unpreventable!";
-      AddDecisionQueue("WRITELOG", $this->controller, "<b>$message</b>", 1);
-    }
-  }
-}
+//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+//     return "";
+//   }
+// }
 
-class vynnset extends Card {
-  function __construct($controller) {
-    $this->cardID = "vynnset";
-    $this->controller = $controller;
-    $this->baseCard = new vynnset_base($this->cardID, $this->controller);
-  }
-}
 
-class vynnset_iron_maiden extends Card {
-  function __construct($controller) {
-    $this->cardID = "vynnset_iron_maiden";
-    $this->controller = $controller;
-    $this->baseCard = new vynnset_base($this->cardID, $this->controller);
-  }
-}
+// class vynnset_iron_maiden extends Card {
+
+//   function __construct($controller) {
+//     $this->cardID = "vynnset_iron_maiden";
+//     $this->controller = $controller;
+//     }
+
+//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+//     return "";
+//   }
+// }
 
 
 // class wall_breaker_red extends Card {
