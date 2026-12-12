@@ -863,6 +863,24 @@ function BotOptOrder($playerID, $cards)
   return implode(",", array_column($top, 0)) . ";" . implode(",", $bottom);
 }
 
+function BotBlasmophetBanishChoice($options, $playerID)
+{
+  $soul = IsHeroAttackTarget() && count(GetSoul(3 - intval($playerID))) > 0;
+  $suppress = BotLeviaSuppressionNeeded($playerID);
+  $hand = &GetHand($playerID);
+  $best = null;
+  foreach ($options as $option) {
+    if (!str_starts_with(strval($option), "MYHAND-")) continue;
+    $cardID = $hand[intval(substr(strval($option), 7))] ?? "";
+    if ($cardID === "") continue;
+    $six = intval(PowerValue($cardID, $playerID, "HAND", -1, false, false)) >= 6;
+    if (!$soul && !($suppress && $six)) continue;
+    $score = -BotCardRoles($cardID, $playerID)["retainValue"] - (HasBloodDebt($cardID, $playerID) ? 2.0 : 0.0) + ($suppress && $six ? 100 : 0);
+    if ($best === null || $score > $best[0]) $best = [$score, strval($option)];
+  }
+  return $best[1] ?? "PASS";
+}
+
 function BotDiscardChoice($options, $playerID)
 {
   $hand = &GetHand($playerID);
@@ -1055,6 +1073,7 @@ function BotChooseDecisionOption($phase, $options, $playerID, $context = "")
   if ($phase == "CHOOSEARCANE") return BotChooseArcaneBarrier($playerID, $options);
   if (str_starts_with(strval($context), "electromagnetic_somersault_")) return BotSomersaultChoice($options, $playerID);
   if ($phase == "MAYCHOOSEHAND" && strval($context) == "v_of_the_vanguard_yellow" && BotIsBoltyn($playerID)) return BotVanguardChargeChoice($options, $playerID);
+  if ($phase == "MAYCHOOSEMULTIZONE" && strval($context) == "blasmophet_the_soul_harvester") return BotBlasmophetBanishChoice($options, $playerID);
   global $decisionQueue;
   if ($phase == "MAYCHOOSEMULTIZONE" && ($decisionQueue[0] ?? "") == "DECOMPOSEBANISH") return BotDecomposeChoice($options, $playerID);
   if ($phase == "BUTTONINPUT" && ($decisionQueue[0] ?? "") == "SETABILITYTYPE" && ($decisionQueue[2] ?? "") == "shelter_from_the_storm_red" && BotShelterIntent()) {

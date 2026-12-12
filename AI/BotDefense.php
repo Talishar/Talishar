@@ -250,6 +250,11 @@ function BotPublicThreat($defender, $defended = false)
   $pieces = CharacterPieces();
   for ($i = 0, $count = count($character); $i < $count; $i += $pieces) {
     if ($character[$i] === $attack["id"] || intval($character[$i + 1] ?? 0) != 2) continue;
+    if (intval($character[$i + 14] ?? 0) == 1) continue;
+    if ($character[$i] == "okana_scar_wraps") {
+      if ($attack["isAA"] && ClassContains($attack["id"], "NINJA", $attacker) && SearchCharacterAlive($attacker, "edge_of_autumn")) $units[] = [1, 0, 0];
+      continue;
+    }
     $addAbilities($character[$i], false, max(0, intval($character[$i + 5] ?? 0)));
   }
   $items = &GetItems($attacker);
@@ -433,6 +438,7 @@ function BotReactionCandidates($player, $playableNow)
   foreach ($hand as $index => $cardID) {
     if ($cardID === "" || CardType($cardID) != "DR") continue;
     if ($playableNow && !IsPlayable($cardID, $turn[0], "HAND", $index, $restriction, $player)) continue;
+    if (!$playableNow && !IsDefenseReactionPlayable($cardID, "HAND")) continue;
     $candidates[] = ["id" => $cardID, "zone" => "HAND", "index" => $index, "cost" => BotEffectiveCost($cardID, "HAND", $index, CardCost($cardID, "HAND")),
       "defense" => max(0, intval(BlockValue($cardID, $player, "HAND", false))), "equipment" => false, "isAA" => false, "power" => 0];
     if ($cardID == "shelter_from_the_storm_red") {
@@ -445,6 +451,7 @@ function BotReactionCandidates($player, $playableNow)
     $cardID = $arsenal[$i];
     if ($cardID === "" || CardType($cardID) != "DR" || ($arsenal[$i + 4] ?? 0) == 1) continue;
     if ($playableNow && !IsPlayable($cardID, $turn[0], "ARS", $i, $restriction, $player)) continue;
+    if (!$playableNow && !IsDefenseReactionPlayable($cardID, "ARS")) continue;
     $candidates[] = ["id" => $cardID, "zone" => "ARS", "index" => $i, "cost" => BotEffectiveCost($cardID, "ARS", $i, CardCost($cardID, "ARS")),
       "defense" => max(0, intval(BlockValue($cardID, $player, "ARS", false))), "equipment" => false, "isAA" => false, "power" => 0];
   }
@@ -456,7 +463,7 @@ function BotCardKey($card)
   return $card["zone"] . ":" . $card["index"];
 }
 
-function BotCheapestPitch($player, $need, $excluded, $context = null)
+function BotCheapestPitch($player, $need, $excluded, $context = null, $paying = null)
 {
   if ($need <= 0) return [];
   $hand = &GetHand($player);
@@ -487,6 +494,15 @@ function BotCheapestPitch($player, $need, $excluded, $context = null)
     foreach ($selected as $index) $after["HAND:" . $index] = true;
     if ($context === null) {
       $value = BotResponseValue($player, $after);
+    } else if ($paying !== null) {
+      $afterPitch = $context;
+      $afterPitch["resources"] = $total - $need;
+      $afterPitch["paidFree"] = $paying["key"];
+      $afterPitch["key"] .= ":" . ($total - $need) . ":paid" . $paying["key"];
+      $remaining = BotRemainingOffense($player, $after);
+      if (isset($paying["card"])) $remaining[] = $paying["card"];
+      $solved = BotSolveHand($remaining, $player, $afterPitch);
+      $value = $solved["first"][$paying["key"]] ?? $solved["value"];
     } else {
       $afterPitch = $context;
       $afterPitch["resources"] += $total - $need;
@@ -792,7 +808,7 @@ function BotScoreDefensePlan($player, $ctx, $set, $package)
     "equipmentCost" => $equipmentCost,
     "cardOpportunityCost" => $handOpportunity + $plannedOpportunity * 0.1 + $continuation["opportunity"] * $continueProbability,
     "overblockCost" => $overblock * 1.5 + $continuation["overblock"] * 1.5 * $continueProbability,
-    "lifeThresholdRisk" => (is_infinite($risk) ? 0.0 : $risk) + ($lethal ? 0.0 : $hiddenRisk),
+    "lifeThresholdRisk" => (is_infinite($risk) ? 0.0 : $risk) + $hiddenRisk,
   ]);
   $plan = ["set" => $set, "package" => $package, "value" => $value, "lethal" => $lethal, "stopsHit" => $stopsHit];
 
@@ -901,11 +917,23 @@ function BotBestReactionPlan($player)
   return $best;
 }
 
+function BotPayingMove($player)
+{
+  global $turn;
+  $cardID = strval($turn[3] ?? "");
+  $from = strval($turn[4] ?? "");
+  if ($cardID === "" || $cardID === "-") return null;
+  if ($from == "HAND" || $from == "ARS") return ["card" => ["id" => $cardID, "zone" => $from, "index" => -1], "key" => $from . ":" . $cardID];
+  if ($from == "EQUIP") return ["key" => (CardType($cardID) == "W" ? "W:" : "CHAR:") . $cardID];
+  return null;
+}
+
 function BotChoosePitchIndex($player, $need)
 {
   global $mainPlayer;
   $context = $mainPlayer == $player ? BotCurrentTurnContext($player) : null;
-  $indices = BotCheapestPitch($player, $need, [], $context);
+  $paying = $context !== null ? BotPayingMove($player) : null;
+  $indices = BotCheapestPitch($player, $need, [], $context, $paying);
   if ($indices === null || count($indices) == 0) return null;
   $hand = &GetHand($player);
   usort($indices, fn($left, $right) => intval(PitchValue($hand[$right])) <=> intval(PitchValue($hand[$left])));
