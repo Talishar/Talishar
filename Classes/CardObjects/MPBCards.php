@@ -25,6 +25,12 @@ class zuul_base extends BaseCard {
     if ($CharacterCard->Tapped()) return true;
     return GetClassState($this->controller, $CS_ClubDamage) == 0;
   }
+
+  function LightUpCondition($index) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $restriction = "";
+    return $CharacterCard->Status() != 0 && !$this->IsPlayRestricted($restriction, "CHAR", $index);
+  }
 }
 
 class zuul_clubcaste extends Card {
