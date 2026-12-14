@@ -224,3 +224,38 @@ class fury extends Card {
 		AddCurrentTurnEffect("BEATCHEST", $this->controller);
 	}
 }
+
+class one_track_mind extends Card {
+  function __construct($controller) {
+    $this->cardID = "one_track_mind";
+    $this->controller = $controller;
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
+
+  // function SpecialName() {
+  //   return "One-Track Mind";
+  // }
+
+  function SpecialCost() {
+    return 9;
+  }
+
+  function SpecialPower() {
+    return 16;
+  }
+
+  function SpecialBlock() {
+    return -2;
+  }
+
+  function SpecialClass() {
+    return "BRUTE";
+  }
+
+  function SpecialType() {
+    return "AA";
+  }
+}
