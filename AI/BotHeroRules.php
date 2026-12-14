@@ -25,6 +25,7 @@ const BOT_FLAG_LAST_TIGER = 1 << 22;
 const BOT_COMBO_FLAGS = BOT_FLAG_LAST_EDGE | BOT_FLAG_LAST_TIGER;
 const BOT_FLAG_LAST_ACTION_LIGHTNING = 1 << 11;
 const BOT_FLAG_INSTANT_CHAIN = 1 << 19;
+const BOT_CHAIN_SCOPED_FLAGS = BOT_FLAG_LIGHTNING_ATTACK | BOT_COMBO_FLAGS | BOT_FLAG_INSTANT_CHAIN;
 const BOT_NAA_SHIFT = 23;
 const BOT_FLAG_DAGGER_ATTACKED = 1 << 25;
 const BOT_FLAG_DAGGER_HIT = 1 << 26;
@@ -83,7 +84,7 @@ const BOT_GRAVE_LIFE = [
 ];
 
 const BOT_AGILITY_SETUP_VALUE = 2.5;
-const BOT_MIGHT_SETUP_VALUE = 1.0;
+const BOT_MIGHT_SETUP_VALUE = 2.0;
 const BOT_SOUL_HARVESTER_VALUE = 8.0;
 const BOT_LEVIA_HAND_BANISHERS = ["cleave_the_heavens_red" => 0, "fallen_herald_yellow" => 0, "blood_harvest" => 3, "consuming_lash_yellow" => -1];
 const BOT_GRAVE_BANISH_PREFIXES = ["endless_maw_", "writhing_beast_hulk_", "convulsions_from_the_bellows_of_hell_", "boneyard_marauder_", "dread_screamer_", "hungering_slaughterbeast_", "unworldly_bellow_", "shadowrealm_horror_"];
@@ -303,7 +304,7 @@ function BotPlayedFlags($flags, $item)
   if (($flags & BOT_FLAG_NEXT_DRACONIC) && empty($item["weaponAttack"])) $flags = ($flags | BOT_FLAG_FEALTY_SAFE) & ~BOT_FLAG_NEXT_DRACONIC;
   $kind = $item["kind"] ?? "";
   if ($kind == "action" || !empty($item["isAA"])) $flags = !empty($item["lightning"]) ? $flags | BOT_FLAG_LAST_ACTION_LIGHTNING : $flags & ~BOT_FLAG_LAST_ACTION_LIGHTNING;
-  if ($kind == "action") $flags = BotCounterAdd($flags, BOT_NAA_SHIFT) & ~(BOT_COUNTER_MAX << BOT_DRAC_SHIFT);
+  if ($kind == "action") $flags = BotCounterAdd($flags, BOT_NAA_SHIFT) & ~((BOT_COUNTER_MAX << BOT_DRAC_SHIFT) | BOT_CHAIN_SCOPED_FLAGS);
   if ($kind == "instant") $flags |= BOT_FLAG_INSTANT_CHAIN;
   $id = $item["id"] ?? "";
   if (str_starts_with($id, "rise_from_the_ashes_")) $flags = BotCounterAdd($flags, BOT_FAI_RET_SHIFT);
@@ -1360,8 +1361,7 @@ function BotLeviaRedeemedNode($playerID, $endOfTurn = false)
   $fatal = !$suppressed && BotLeviaDrain($playerID) >= $life;
   if ($endOfTurn ? (!$fatal && $life >= 8) : (!$fatal || BotLeviaBanisherNode($playerID) !== null)) return null;
   $opponent = 3 - intval($playerID);
-  $opponentCards = count(array_filter(GetHand($opponent), fn($c) => $c !== "")) + intdiv(count(GetArsenal($opponent)), ArsenalPieces());
-  if (!$endOfTurn && $opponentCards <= 1 && BotSolveHand(BotOffensiveHandCards($playerID), $playerID, BotCurrentTurnContext($playerID))["damage"] >= intval(GetHealth($opponent))) return null;
+  if (!$endOfTurn && BotSolveHand(BotOffensiveHandCards($playerID), $playerID, BotCurrentTurnContext($playerID))["damage"] >= intval(GetHealth($opponent))) return null;
   $permanents = &GetPermanents($playerID);
   $pieces = PermanentPieces();
   for ($i = 0, $count = count($permanents); $i < $count; $i += $pieces) {
@@ -1503,8 +1503,8 @@ const BOT_OPENING_RESERVE_VALUE = 2.5;
 const BOT_HORROR_THREE_SIX_VALUE = 3.0;
 const BOT_COURAGE_VALUE = 1.0;
 const BOT_BEAM_CHARGE_VALUE = 2.5;
-const BOT_DORINTHEA_REACTION_ARSENAL_BONUS = 1.5;
-const BOT_CHARGE_SETUP_VALUE = 2.0;
+const BOT_DORINTHEA_REACTION_ARSENAL_BONUS = 3.0;
+const BOT_CHARGE_SETUP_VALUE = 3.0;
 const BOT_VANGUARD_MAX_CHARGES = 3;
 const BOT_VANGUARD_SOUL_VALUE = 0.5;
 const BOT_VANGUARD_FUEL_PENALTY = 6.0;
@@ -1914,10 +1914,8 @@ function BotHeroCardPriority($cardID, $playerID)
 {
   if ($cardID == "doomsday_blue" && BotIsLeviaFamily($playerID)) return 60.0;
   if ($cardID == "spirit_of_eirina_yellow") return 0.0;
-  if (BotIsFai($playerID)) {
-    if ($cardID == "pouncing_paws") return BotFaiTigerPriority($playerID);
-    if ($cardID == "arcane_polarity_red") return BotFaiPolarityPriority($playerID);
-  }
+  if ($cardID == "pouncing_paws") return 0.0;
+  if ($cardID == "arcane_polarity_red" && BotIsFai($playerID)) return BotFaiPolarityPriority($playerID);
   return null;
 }
 
@@ -1925,17 +1923,6 @@ function BotFaiPolarityPriority($playerID)
 {
   global $CS_ArcaneDamageTaken;
   return intval(GetClassState($playerID, $CS_ArcaneDamageTaken)) > 0 ? 40.0 : 0.0;
-}
-
-function BotFaiTigerPriority($playerID)
-{
-  global $actionPoints;
-  if (intval($actionPoints) < 1) return 0.0;
-  $plan = BotSolveHand(BotOffensiveHandCards($playerID), $playerID, BotCurrentTurnContext($playerID));
-  foreach ($plan["first"] as $key => $value) {
-    if ($key != "stop" && $value > ($plan["first"]["stop"] ?? 0.0) + 0.05) return 0.0;
-  }
-  return intval(GetHealth(3 - $playerID)) <= 6 || intval(GetHealth($playerID)) <= 10 ? 1.0 : 0.0;
 }
 
 function BotGateIntent($cardID = null)
