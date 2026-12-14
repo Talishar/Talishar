@@ -2616,9 +2616,10 @@ class vexing_gloomblade extends BaseCard {
     global $CombatChain;
     if (IsHeroAttackTarget()) {
       if (!$check) {
+        // AddLayer("TRIGGER", $this->controller, $this->cardID, additionalCosts:"ONHITEFFECT");
         $uid = $CombatChain->AttackCard()->UniqueID();
-        SetArcaneTarget($this->controller, $this->cardID, "any");
-        Await($this->controller, "AddTrigger", lastResultName:"target", cardID:$this->cardID, uniqueID:$uid, additional: "ONHITEFFECT", final:true);
+        Await($this->controller, "AddTrigger", lastResultName:"target", cardID:$this->cardID, uniqueID:$uid, additional: "ONHITEFFECT", prepend:true, final:true);
+        SetArcaneTarget($this->controller, $this->cardID, "any", prepend:true);
       }
       return true;
     }
@@ -2626,7 +2627,7 @@ class vexing_gloomblade extends BaseCard {
   }
 
   function HitEffect($target) {
-    DealArcane(2, resolvedTarget:$target);
+    DealArcane(2, resolvedTarget:$target, source:$this->cardID);
   }
 }
 

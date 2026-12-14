@@ -154,7 +154,7 @@ function GetArcaneTargetFromUID($player, $target) {
   return $indexTarget;
 }
 
-function SetArcaneTarget($player, $source, $targetType = 0, $isPassable = 0, $mayAbility = False, $setTarget = false, $context = "") {
+function SetArcaneTarget($player, $source, $targetType = 0, $isPassable = 0, $mayAbility = False, $setTarget = false, $context = "", $prepend = false) {
   $targetType = match($targetType) {
     "any_hero" => 0,
     "their_hero" => 1,
@@ -165,24 +165,48 @@ function SetArcaneTarget($player, $source, $targetType = 0, $isPassable = 0, $ma
   };
   $otherPlayer = 3 - $player;
   $context = $context == "" ? "Choose a target for <0>" : $context;
-  AddDecisionQueue("PASSPARAMETER", $player, $source, ($isPassable ? 1 : 0));
-  AddDecisionQueue("SETDQVAR", $player, "0", ($isPassable ? 1 : 0));
-  AddDecisionQueue("FINDINDICES", $player, "ARCANETARGET," . $targetType, ($isPassable ? 1 : 0));
-  AddDecisionQueue("SETDQCONTEXT", $player, $context, ($isPassable ? 1 : 0));
-  if(ShouldAutotargetOpponent($player) && $targetType == 0) {
-    AddDecisionQueue("PASSPARAMETER", $player, "THEIRCHAR-0", 1);
+  if (!$prepend) {
+    AddDecisionQueue("PASSPARAMETER", $player, $source, ($isPassable ? 1 : 0));
+    AddDecisionQueue("SETDQVAR", $player, "0", ($isPassable ? 1 : 0));
+    AddDecisionQueue("FINDINDICES", $player, "ARCANETARGET," . $targetType, ($isPassable ? 1 : 0));
+    AddDecisionQueue("SETDQCONTEXT", $player, $context, ($isPassable ? 1 : 0));
+    if(ShouldAutotargetOpponent($player) && $targetType == 0) {
+      AddDecisionQueue("PASSPARAMETER", $player, "THEIRCHAR-0", 1);
+    }
+    elseif (ShouldAutotargetOpponent($player) && ($targetType == 2 || $targetType == 3) && CountAllies($player) <= 0 && CountAllies($otherPlayer) <= 0) {
+      AddDecisionQueue("PASSPARAMETER", $player, "THEIRCHAR-0", 1);
+    }
+    else{
+      if ($mayAbility) AddDecisionQueue("MAYCHOOSEMULTIZONE", $player, "<-", 1);
+      else AddDecisionQueue("CHOOSEMULTIZONE", $player, "<-", 1);
+    }
+    AddDecisionQueue("SETDQVAR", $player, "0", 1);
+    if ($setTarget) {
+      AddDecisionQueue("SHOWSELECTEDTARGET", $player, "<-", 1);
+      AddDecisionQueue("SETLAYERTARGET", $player, $source, 1);
+    }
   }
-  elseif (ShouldAutotargetOpponent($player) && ($targetType == 2 || $targetType == 3) && CountAllies($player) <= 0 && CountAllies($otherPlayer) <= 0) {
-    AddDecisionQueue("PASSPARAMETER", $player, "THEIRCHAR-0", 1);
-  }
-  else{
-    if ($mayAbility) AddDecisionQueue("MAYCHOOSEMULTIZONE", $player, "<-", 1);
-    else AddDecisionQueue("CHOOSEMULTIZONE", $player, "<-", 1);
-  }
-  AddDecisionQueue("SETDQVAR", $player, "0", 1);
-  if ($setTarget) {
-    AddDecisionQueue("SHOWSELECTEDTARGET", $player, "<-", 1);
-    AddDecisionQueue("SETLAYERTARGET", $player, $source, 1);
+  else {
+    // Prepended in reverse so they run in the same order as the branch above
+    if ($setTarget) {
+      PrependDecisionQueue("SETLAYERTARGET", $player, $source, 1);
+      PrependDecisionQueue("SHOWSELECTEDTARGET", $player, "<-", 1);
+    }
+    PrependDecisionQueue("SETDQVAR", $player, "0", 1);
+    if(ShouldAutotargetOpponent($player) && $targetType == 0) {
+      PrependDecisionQueue("PASSPARAMETER", $player, "THEIRCHAR-0", 1);
+    }
+    elseif (ShouldAutotargetOpponent($player) && ($targetType == 2 || $targetType == 3) && CountAllies($player) <= 0 && CountAllies($otherPlayer) <= 0) {
+      PrependDecisionQueue("PASSPARAMETER", $player, "THEIRCHAR-0", 1);
+    }
+    else{
+      if ($mayAbility) PrependDecisionQueue("MAYCHOOSEMULTIZONE", $player, "<-", 1);
+      else PrependDecisionQueue("CHOOSEMULTIZONE", $player, "<-", 1);
+    }
+    PrependDecisionQueue("SETDQCONTEXT", $player, $context, ($isPassable ? 1 : 0));
+    PrependDecisionQueue("FINDINDICES", $player, "ARCANETARGET," . $targetType, ($isPassable ? 1 : 0));
+    PrependDecisionQueue("SETDQVAR", $player, "0", ($isPassable ? 1 : 0));
+    PrependDecisionQueue("PASSPARAMETER", $player, $source, ($isPassable ? 1 : 0));
   }
 }
 

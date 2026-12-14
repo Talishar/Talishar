@@ -2113,7 +2113,7 @@ function ResolveCombatDamage($damageDone, $damageTarget = "HERO")
     NonHitEffects($cardID);
   }
   if ($wasHit && TypeContains($cardID, "AA") && SearchCurrentTurnEffects("tarpit_trap_yellow", $defPlayer))
-    Await($defPlayer, "tarpit_trap_yellow", prepend:true, subsequent:0, final:true);
+    Await($defPlayer, "tarpit_trap_yellow", subsequent:0, final:true);
   ResolveWagers(false);
   $character = &GetPlayerCharacter($mainPlayer);
   $charID = $character[0];

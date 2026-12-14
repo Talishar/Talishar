@@ -3136,7 +3136,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
         RemoveMark($defPlayer);
       }
       if (TypeContains($cardID, "AA") && SearchCurrentTurnEffects("tarpit_trap_yellow", $defPlayer)) {
-        Await($defPlayer, "tarpit_trap_yellow", prepend:true, subsequent:0, final:true);
+        Await($defPlayer, "tarpit_trap_yellow", subsequent:0, final:true);
       }
       return $parameters[0];
     case "AWAKEN":
