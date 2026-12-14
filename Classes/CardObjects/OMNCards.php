@@ -3297,10 +3297,11 @@ class settle_the_bill_red extends Card {
     $loadedArrow = $dqVars["LASTRESULT"];
     $Arsenal = new Arsenal($this->controller);
     $arsenalCount = $Arsenal->NumCards();
-    for ($i = 0; $i < $arsenalCount; ++$i) {
+    for ($i = $arsenalCount - 1; $i >= 0; --$i) {
       $ArsenalCard = $Arsenal->Card($i, true);
       if ($ArsenalCard->Facing() == "UP" && $ArsenalCard->CardID() == $loadedArrow) {
         AddCurrentTurnEffect($this->cardID, $this->controller, uniqueID:$ArsenalCard->UniqueID());
+        return;
       }
     }
   }
