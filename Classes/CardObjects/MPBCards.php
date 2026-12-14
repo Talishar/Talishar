@@ -235,9 +235,9 @@ class one_track_mind extends Card {
     return "";
   }
 
-  // function SpecialName() {
-  //   return "One-Track Mind";
-  // }
+  function SpecialName() {
+    return "One-Track Mind";
+  }
 
   function SpecialCost() {
     return 9;
