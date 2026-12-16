@@ -1248,10 +1248,13 @@ function AddCharacterGetHitTrigger($cardID, $source = "-", $flickInfo = "-") {
 
 function AddCrushEffectTrigger($cardID)
 {
-  global $mainPlayer, $defPlayer;
+  global $mainPlayer, $defPlayer, $CurrentTurnEffects;
   if (CardType($cardID) == "AA" && (SearchAuras("stamp_authority_blue", 1) || SearchAuras("stamp_authority_blue", 2))) return false;
-  if (SearchCurrentTurnEffects("leave_a_dent_blue", $mainPlayer) && ClassContains($cardID, "GUARDIAN", $mainPlayer)) {
-    AddLayer("TRIGGER", $mainPlayer, "leave_a_dent_blue", "leave_a_dent_blue", "CRUSHEFFECT");
+  for ($i = 0; $i < $CurrentTurnEffects->NumEffects(); ++$i) {
+    $Effect = $CurrentTurnEffects->Effect($i, true);
+    if ($Effect->PlayerID() != $mainPlayer) continue;
+    if ($Effect->EffectID() == "leave_a_dent_blue" &&  ClassContains($cardID, "GUARDIAN", $mainPlayer))
+      AddLayer("TRIGGER", $mainPlayer, "leave_a_dent_blue", "leave_a_dent_blue", "CRUSHEFFECT");
   }
   $card = GetClass($cardID, $mainPlayer);
   if ($card != "-") return $card->AddCrushEffectTrigger();
