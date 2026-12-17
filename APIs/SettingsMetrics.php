@@ -39,7 +39,6 @@ if (!$conn) {
 try {
   mysqli_query($conn, "SET SESSION innodb_lock_wait_timeout = 3");
   RecordSettingsSnapshot($conn, $parsed);
-  if (ClaimHeroArtRecountHour($conn)) RecountHeroArtDecks($conn);
 } catch (Throwable $e) {
   // For example, migration 034 or 035 hasn't been run yet. The player notices nothing.
   error_log("SettingsMetrics failed: " . $e->getMessage());

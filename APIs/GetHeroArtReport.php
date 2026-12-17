@@ -14,17 +14,22 @@ header('Content-Type: application/json');
 RequireSettingsStatsViewerSession();
 session_write_close();
 
-$days = intval($_GET["days"] ?? 30);
-if (!in_array($days, [7, 14, 30, 90], true)) $days = 30;
-$since = gmdate("Y-m-d", time() - ($days - 1) * 86400);
+$now = time();
+$since = gmdate("Y-m-d", $now - 29 * 86400);
+$weekStartTime = $now - ((int)gmdate("N", $now) - 1) * 86400;
+$weekStart = gmdate("Y-m-d", $weekStartTime);
+$monthStart = gmdate("Y-m-01", $now);
+$weeksSince = gmdate("Y-m-d", $weekStartTime - 11 * 7 * 86400);
+$monthsSince = gmdate("Y-m-d", gmmktime(0, 0, 0, (int)gmdate("n", $now) - 5, 1, (int)gmdate("Y", $now)));
+$gamesSince = min($weekStart, $monthStart);
 
 $response = [
-  "days" => $days,
+  // Keeps the previous tab's daily chart working until the frontend is deployed.
+  "days" => 30,
   "since" => $since,
   "played" => [],
-  "decks" => [],
-  "heroes" => ["day" => null, "rows" => []],
-  "video" => []
+  "periods" => [],
+  "games" => []
 ];
 
 $conn = GetDBConnection(DBL_GET_HERO_ART_REPORT);
@@ -52,48 +57,37 @@ try {
   }
   mysqli_stmt_close($stmt);
 
-  $event = SETTINGS_EVENT_HERO_ART_DECKS;
-  $stmt = mysqli_prepare($conn, "SELECT day, SUM(count) AS players
-    FROM settings_events WHERE event = ? AND day >= ?
-    GROUP BY day ORDER BY day");
-  mysqli_stmt_bind_param($stmt, "is", $event, $since);
+  $event = SETTINGS_EVENT_HERO_ART_PERIOD;
+  $stmt = mysqli_prepare($conn, "SELECT value AS period, day AS start, device, orientation,
+      SUM(CASE WHEN setting = 'played' THEN count ELSE 0 END) AS played,
+      SUM(CASE WHEN setting = 'animated' THEN count ELSE 0 END) AS animated
+    FROM settings_events
+    WHERE event = ? AND ((value = 'week' AND day >= ?) OR (value = 'month' AND day >= ?))
+    GROUP BY value, day, device, orientation
+    ORDER BY value, day, device, orientation");
+  mysqli_stmt_bind_param($stmt, "iss", $event, $weeksSince, $monthsSince);
   mysqli_stmt_execute($stmt);
   $result = mysqli_stmt_get_result($stmt);
   while ($row = mysqli_fetch_assoc($result)) {
-    $row["players"] = (int)$row["players"];
-    $response["decks"][] = $row;
+    $row["played"] = (int)$row["played"];
+    $row["animated"] = (int)$row["animated"];
+    $response["periods"][] = $row;
   }
   mysqli_stmt_close($stmt);
 
-  $event = SETTINGS_EVENT_HERO_ART_HERO;
+  $event = SETTINGS_EVENT_HERO_ART_GAME;
   $stmt = mysqli_prepare($conn, "SELECT day, setting AS hero,
       SUM(CASE WHEN value = 'on' THEN count ELSE 0 END) AS `on`,
       SUM(CASE WHEN value = 'off' THEN count ELSE 0 END) AS `off`
-    FROM settings_events
-    WHERE event = ? AND day = (SELECT MAX(day) FROM settings_events WHERE event = ? AND day >= ?)
-    GROUP BY day, setting ORDER BY setting");
-  mysqli_stmt_bind_param($stmt, "iis", $event, $event, $since);
-  mysqli_stmt_execute($stmt);
-  $result = mysqli_stmt_get_result($stmt);
-  while ($row = mysqli_fetch_assoc($result)) {
-    $response["heroes"]["day"] = $row["day"];
-    $response["heroes"]["rows"][] = ["hero" => $row["hero"], "on" => (int)$row["on"], "off" => (int)$row["off"]];
-  }
-  mysqli_stmt_close($stmt);
-
-  $event = SETTINGS_EVENT_SNAPSHOT;
-  $stmt = mysqli_prepare($conn, "SELECT day, device,
-      SUM(CASE WHEN value = 'on' THEN count ELSE 0 END) AS `on`,
-      SUM(CASE WHEN value = 'off' THEN count ELSE 0 END) AS `off`
-    FROM settings_events WHERE event = ? AND day >= ? AND setting = 'animatedHeroArt'
-    GROUP BY day, device ORDER BY day, device");
-  mysqli_stmt_bind_param($stmt, "is", $event, $since);
+    FROM settings_events WHERE event = ? AND day >= ?
+    GROUP BY day, setting ORDER BY day, setting");
+  mysqli_stmt_bind_param($stmt, "is", $event, $gamesSince);
   mysqli_stmt_execute($stmt);
   $result = mysqli_stmt_get_result($stmt);
   while ($row = mysqli_fetch_assoc($result)) {
     $row["on"] = (int)$row["on"];
     $row["off"] = (int)$row["off"];
-    $response["video"][] = $row;
+    $response["games"][] = $row;
   }
   mysqli_stmt_close($stmt);
 } catch (mysqli_sql_exception $e) {

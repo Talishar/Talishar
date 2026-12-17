@@ -7,9 +7,9 @@ const SETTINGS_EVENT_SNAPSHOT = 1;
 const SETTINGS_EVENT_PAGE_VISIT = 2;
 const SETTINGS_EVENT_PAGE_FIRST_VISIT = 3;
 const SETTINGS_EVENT_HERO_ART_DAY = 4;
-const SETTINGS_EVENT_HERO_ART_HERO = 5;
-const SETTINGS_EVENT_HERO_ART_DECKS = 6;
-const SETTINGS_EVENT_HERO_ART_RECOUNT = 7;
+// 5-7 were the hourly deck recount: retired, their rows remain, don't reuse the numbers.
+const SETTINGS_EVENT_HERO_ART_PERIOD = 8;
+const SETTINGS_EVENT_HERO_ART_GAME = 9;
 
 // A forged snapshot can raise counters but add at most 64 rows.
 const SETTINGS_STATS_MAX_SETTINGS = 64;
@@ -18,7 +18,7 @@ const SETTINGS_STATS_DEVICES = ["phone", "tablet", "desktop"];
 const SETTINGS_STATS_ORIENTATIONS = ["portrait", "landscape"];
 const SETTINGS_STATS_PAGES = ["profile", "match-history", "replays", "mastery", "decks", "site"];
 const SETTINGS_STATS_PAGE_MAX_BODY = 256;
-const SETTINGS_STATS_HERO_ART_MAX_BODY = 128;
+const SETTINGS_STATS_HERO_ART_MAX_BODY = 256;
 
 function SettingsStatsDevice($value)
 {
@@ -127,124 +127,65 @@ function ParseHeroArtMark($payload)
   $device = SettingsStatsDevice($payload["d"] ?? null);
   $orientation = SettingsStatsOrientation($payload["o"] ?? null);
   if (!is_bool($played) || !is_bool($animated) || $device === null || $orientation === null) return null;
-  if (!$played && !$animated) return null;
-  return ["played" => $played, "animated" => $animated, "device" => $device, "orientation" => $orientation];
+
+  // Optional so the old body {p,a,d,o} still counts.
+  $periods = [];
+  foreach (["pw", "aw", "pm", "am"] as $key) {
+    $value = array_key_exists($key, $payload) ? $payload[$key] : false;
+    if (!is_bool($value)) return null;
+    $periods[$key] = $value;
+  }
+
+  $hero = null;
+  $gameAnimated = false;
+  if (array_key_exists("h", $payload)) {
+    $hero = $payload["h"];
+    $gameAnimated = $payload["g"] ?? null;
+    if (!is_string($hero) || !preg_match('/^[a-z][a-z0-9_]{0,39}$/D', $hero) || !is_bool($gameAnimated)) return null;
+  }
+
+  if (!$played && !$animated && !in_array(true, $periods, true) && $hero === null) return null;
+  return [
+    "played" => $played,
+    "animated" => $animated,
+    "playedWeek" => $periods["pw"],
+    "animatedWeek" => $periods["aw"],
+    "playedMonth" => $periods["pm"],
+    "animatedMonth" => $periods["am"],
+    "hero" => $hero,
+    "gameAnimated" => $gameAnimated,
+    "device" => $device,
+    "orientation" => $orientation
+  ];
 }
 
 function RecordHeroArtMark($conn, $parsed)
 {
-  $marks = [];
-  if ($parsed["animated"]) $marks[] = "animated";
-  if ($parsed["played"]) $marks[] = "played";
+  $now = time();
+  $day = gmdate("Y-m-d", $now);
+  $week = gmdate("Y-m-d", $now - ((int)gmdate("N", $now) - 1) * 86400);
+  $month = gmdate("Y-m-01", $now);
+  $device = $parsed["device"];
+  $orientation = $parsed["orientation"];
+
+  $rows = [];
+  if ($parsed["animated"]) $rows[] = [SETTINGS_EVENT_HERO_ART_DAY, $day, $device, $orientation, "animated", ""];
+  if ($parsed["played"]) $rows[] = [SETTINGS_EVENT_HERO_ART_DAY, $day, $device, $orientation, "played", ""];
+  if ($parsed["animatedWeek"]) $rows[] = [SETTINGS_EVENT_HERO_ART_PERIOD, $week, $device, $orientation, "animated", "week"];
+  if ($parsed["playedWeek"]) $rows[] = [SETTINGS_EVENT_HERO_ART_PERIOD, $week, $device, $orientation, "played", "week"];
+  if ($parsed["animatedMonth"]) $rows[] = [SETTINGS_EVENT_HERO_ART_PERIOD, $month, $device, $orientation, "animated", "month"];
+  if ($parsed["playedMonth"]) $rows[] = [SETTINGS_EVENT_HERO_ART_PERIOD, $month, $device, $orientation, "played", "month"];
+  if ($parsed["hero"] !== null) $rows[] = [SETTINGS_EVENT_HERO_ART_GAME, $day, "", "", $parsed["hero"], $parsed["gameAnimated"] ? "on" : "off"];
+  if (count($rows) == 0) return;
 
   $sql = "INSERT INTO settings_events (event, day, device, orientation, setting, value) VALUES "
-    . implode(",", array_fill(0, count($marks), "(?,?,?,?,?,?)"))
+    . implode(",", array_fill(0, count($rows), "(?,?,?,?,?,?)"))
     . " ON DUPLICATE KEY UPDATE count = count + 1";
-  $day = gmdate("Y-m-d");
   $params = [];
-  foreach ($marks as $mark) {
-    array_push($params, SETTINGS_EVENT_HERO_ART_DAY, $day, $parsed["device"], $parsed["orientation"], $mark, "");
-  }
+  foreach ($rows as $row) array_push($params, ...$row);
 
   $stmt = mysqli_prepare($conn, $sql);
-  mysqli_stmt_bind_param($stmt, str_repeat("isssss", count($marks)), ...$params);
+  mysqli_stmt_bind_param($stmt, str_repeat("isssss", count($rows)), ...$params);
   mysqli_stmt_execute($stmt);
   mysqli_stmt_close($stmt);
-}
-
-// The conditional UPDATE is the lock: only one snapshot per UTC hour moves the marker (stored as hour + 1,
-// so the row inserted with 0 is claimable at hour 0).
-function ClaimHeroArtRecountHour($conn)
-{
-  $event = SETTINGS_EVENT_HERO_ART_RECOUNT;
-  $day = gmdate("Y-m-d");
-  $mark = (int)gmdate("G") + 1;
-
-  $stmt = mysqli_prepare($conn, "INSERT IGNORE INTO settings_events (event, day, device, orientation, setting, value, count)
-    VALUES (?, ?, '', '', '', '', 0)");
-  mysqli_stmt_bind_param($stmt, "is", $event, $day);
-  mysqli_stmt_execute($stmt);
-  mysqli_stmt_close($stmt);
-
-  $stmt = mysqli_prepare($conn, "UPDATE settings_events SET count = ?
-    WHERE event = ? AND day = ? AND device = '' AND orientation = '' AND setting = '' AND value = '' AND detail = '' AND count < ?");
-  mysqli_stmt_bind_param($stmt, "iisi", $mark, $event, $day, $mark);
-  mysqli_stmt_execute($stmt);
-  $claimed = mysqli_stmt_affected_rows($stmt) == 1;
-  mysqli_stmt_close($stmt);
-  return $claimed;
-}
-
-function RecountHeroArtDecks($conn)
-{
-  include_once __DIR__ . "/../CardDictionary.php";
-
-  // Two plain queries instead of a JOIN: 0.5 s vs 2.5 s on 500k decks in a load test.
-  $animatedDecks = [];
-  $result = mysqli_query($conn, "SELECT usersId, decklink, cardId FROM deck_alt_arts
-    WHERE altPath IN ('heroart:animated', 'heroart:animatedcard')");
-  while ($row = mysqli_fetch_row($result)) $animatedDecks[$row[0] . "\n" . $row[1]] = $row[2];
-  mysqli_free_result($result);
-
-  $heroesWithDeck = [];
-  $heroesWithAnimation = [];
-  $result = mysqli_query($conn, "SELECT usersId, decklink, hero FROM favoritedeck WHERE altArtsCustomized = 1");
-  while ($row = mysqli_fetch_row($result)) {
-    $key = $row[0] . "\n" . $row[1];
-    // Frankie has no SetID: his decks are saved with hero '', which SetIDtoCardID() maps to another hero, so he
-    // gets no row of his own (it would always show 100%), but animating him still counts for the player's other heroes.
-    if (isset($animatedDecks[$key])) {
-      $hero = $animatedDecks[$key];
-      $heroesWithAnimation[$row[0]][$hero] = true;
-      if ($row[2] === "") continue;
-    } else {
-      if ($row[2] === "") continue;
-      $hero = SetIDtoCardID($row[2]);
-      if ($hero === "") continue;
-    }
-    $heroesWithDeck[$row[0]][$hero] = true;
-  }
-  mysqli_free_result($result);
-
-  $on = [];
-  $off = [];
-  $playersWithAnimation = count($heroesWithAnimation);
-  foreach ($heroesWithDeck as $user => $heroes) {
-    $animated = $heroesWithAnimation[$user] ?? [];
-    foreach ($heroes as $hero => $_) {
-      if (count($animated) - (isset($animated[$hero]) ? 1 : 0) < 1) continue;
-      if (isset($animated[$hero])) $on[$hero] = ($on[$hero] ?? 0) + 1;
-      else $off[$hero] = ($off[$hero] ?? 0) + 1;
-    }
-  }
-
-  $day = gmdate("Y-m-d");
-  $rows = [];
-  foreach ($on as $hero => $count) $rows[] = [SETTINGS_EVENT_HERO_ART_HERO, $hero, "on", $count];
-  foreach ($off as $hero => $count) $rows[] = [SETTINGS_EVENT_HERO_ART_HERO, $hero, "off", $count];
-  $rows[] = [SETTINGS_EVENT_HERO_ART_DECKS, "", "", $playersWithAnimation];
-
-  mysqli_begin_transaction($conn);
-  try {
-    $heroEvent = SETTINGS_EVENT_HERO_ART_HERO;
-    $decksEvent = SETTINGS_EVENT_HERO_ART_DECKS;
-    $stmt = mysqli_prepare($conn, "DELETE FROM settings_events WHERE event IN (?, ?) AND day = ?");
-    mysqli_stmt_bind_param($stmt, "iis", $heroEvent, $decksEvent, $day);
-    mysqli_stmt_execute($stmt);
-    mysqli_stmt_close($stmt);
-
-    $sql = "INSERT INTO settings_events (event, day, device, orientation, setting, value, count) VALUES "
-      . implode(",", array_fill(0, count($rows), "(?,?,'','',?,?,?)"));
-    $params = [];
-    foreach ($rows as [$event, $setting, $value, $count]) array_push($params, $event, $day, $setting, $value, $count);
-    $stmt = mysqli_prepare($conn, $sql);
-    mysqli_stmt_bind_param($stmt, str_repeat("isssi", count($rows)), ...$params);
-    mysqli_stmt_execute($stmt);
-    mysqli_stmt_close($stmt);
-
-    mysqli_commit($conn);
-  } catch (Throwable $e) {
-    mysqli_rollback($conn);
-    throw $e;
-  }
 }
