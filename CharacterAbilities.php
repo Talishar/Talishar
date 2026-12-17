@@ -861,6 +861,10 @@ function EquipEquipment($player, $cardID, $slot = "", $from = "HAND", $effectAge
       return;
     RemoveCurrentTurnEffectsMulti(["smoldering_scales-SMOLDER", "smoldering_steel_red-SMOLDER"], $player);
   }
+  if (TypeContains($cardID, "T", $player, true) && SearchCurrentTurnEffects("self_determination_blue", $player) && $effectAgent == OtherPlayer($player)) {
+    WriteLog("🙇 " . CardLink("self_determination_blue") . " prevents the creation of " . CardLink($cardID, $cardID));
+    return;
+  }
   $char = &GetPlayerCharacter($player);
   $uniqueID = GetUniqueId($cardID, $player);
   $replaced = 0;
