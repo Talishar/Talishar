@@ -84,9 +84,11 @@ const DBL_GET_SETTINGS_REPORT          = 92;
 const DBL_REFRESH_SESSION_BAN          = 93;
 const DBL_PAGE_METRICS                 = 94;
 const DBL_GET_PAGE_VISITS_REPORT       = 95;
+const DBL_HERO_ART_METRICS             = 96;
+const DBL_GET_HERO_ART_REPORT          = 97;
 
 // Total number of tracked call sites — used by the report page to iterate all keys.
-const DBL_MAX_KEY = 95;
+const DBL_MAX_KEY = 97;
 
 // Human-readable labels for the report page, indexed by constant value.
 const DBL_LABELS = [
@@ -171,4 +173,6 @@ const DBL_LABELS = [
     93 => 'includes/functions.inc.php::RefreshSessionBanFlag',
     94 => 'APIs/PageMetrics.php',
     95 => 'APIs/GetPageVisitsReport.php',
+    96 => 'APIs/HeroArtMetrics.php',
+    97 => 'APIs/GetHeroArtReport.php',
 ];
