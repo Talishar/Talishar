@@ -167,7 +167,7 @@ switch ($popupType) {
     JSONPopup($response, $myBanish, BanishPieces());
     break;
   case "myDeckPopup":
-    JSONPopup($response, $myDeck, DeckPieces());
+    JSONPopup($response, IsSharedDeckGame() ? GetDeck(1) : $myDeck, DeckPieces());
     break;
   case "myStatsPopup":
     if($turn[0] == "OVER") SetCachePiece($gameName, 14, 99);//$MGS_GameOver

@@ -2,6 +2,7 @@
 
 include_once __DIR__ . "/../Libraries/IOLibraries.php";
 include_once __DIR__ . "/../Libraries/PlayerSettings.php";
+include_once __DIR__ . "/../Libraries/FormatCodes.php";
 
 function initializePlayerState($handler, $deckHandler, $player)
 {
@@ -20,6 +21,9 @@ function initializePlayerState($handler, $deckHandler, $player)
   if($player == 1) $p1IsChallengeActive = "0";
   else if($player == 2) $p2IsChallengeActive = "0";
 
+  //In a shared deck format, both players draw from player 1's deck
+  global $format;
+  if ($player == 2 && IsSharedDeckFormat($format ?? "")) $deckCards = [];
   fwrite($handler, implode(" ", $deckCards) . "\r\n");
 
   $userId = ($player == 1 ? $p1id : $p2id);

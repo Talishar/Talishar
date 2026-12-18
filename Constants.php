@@ -21,6 +21,7 @@ define("MAX_UNDO_BACKUPS", 10);
 define("FORMAT_SEALED", FormatCode("sealed"));
 define("FORMAT_DRAFT", FormatCode("draft"));
 define("FORMAT_OPEN", FormatCode("open"));
+define("FORMAT_KANKAN", FormatCode("kankan"));
 
 function DeckPieces()
 {

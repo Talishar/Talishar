@@ -162,6 +162,12 @@ if($deckCount >= 0 && $deckCount < 60 && ($format == "cc" || $format == "compcc"
   echo json_encode($response);
   exit;
 }
+if($deckCount >= 0 && $deckCount != KANKAN_DECK_SIZE && IsSharedDeckFormat($format)) {
+  $response->status = "FAIL";
+  $response->deckError = "Unable to submit player " . $playerID . "'s deck. " . FormatDisplayName($format) . " decks must have exactly " . KANKAN_DECK_SIZE . " cards.";
+  echo json_encode($response);
+  exit;
+}
 if($deckCount >= 0 && $deckCount < 40 && ($format == "blitz" || $format == "compblitz" || $format == "commoner" || $format == "llblitz" || $format == "sage" || $format == "compsage")) {
   $response->status = "FAIL";
   $response->deckError = "Unable to submit player " . $playerID . "'s deck. " . $deckCount . " cards selected is below the minimum.";

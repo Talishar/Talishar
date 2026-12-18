@@ -156,8 +156,24 @@ function GetCombatChainState($piece) {
   return $combatChainState[$piece] ?? "";
 }
 
+//KanKan games have one deck for both players, stored as player 1's. Player 2's deck stays empty.
+function IsSharedDeckGame()
+{
+  global $gameName;
+  static $byGame = [];
+  if (!isset($gameName) || !function_exists("GetCachePiece")) return false;
+  return $byGame[$gameName] ??= IsSharedDeckFormat(GetCachePiece($gameName, 13));
+}
+
+//The player whose deck $player draws from, searches, and puts cards into.
+function DeckOwner($player)
+{
+  return IsSharedDeckGame() ? 1 : $player;
+}
+
 function &GetDeck($player)
 {
+  $player = DeckOwner($player);
   global $mainPlayerGamestateStillBuilt;
   if ($mainPlayerGamestateStillBuilt) {
     global $mainPlayer;

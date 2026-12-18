@@ -25,6 +25,7 @@ function FormatCodeMap()
     "open" => 17,
     "gage" => 18,
     "precon" => -2,
+    "kankan" => 19,
   ];
   return $formatMap;
 }
@@ -65,6 +66,17 @@ function FormatDisplayName($format)
     "open" => "Open",
     "gage" => "Golden Age",
     "precon" => "Preconstructed Deck",
+    "kankan" => "KanKan",
     default => $format,
   };
+}
+
+//KanKan: both players use this one fixed deck, and they share it during the game.
+const KANKAN_DECK_LINK = "https://fabrary.net/decks/01MA51Y5EE4J5850JC1PB2JX8C";
+const KANKAN_DECK_SIZE = 60;
+
+//Accepts the format's name or its code.
+function IsSharedDeckFormat($format)
+{
+  return (is_numeric($format) ? FormatName(intval($format)) : $format) === "kankan";
 }

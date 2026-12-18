@@ -229,6 +229,12 @@ if (isset($_SESSION["userid"])) LogIPHistory($_SESSION["userid"]);
    exit;
  }
 
+ //KanKan: everyone plays the same fixed deck, whatever deck was sent
+ if (IsSharedDeckFormat($format)) {
+   $decklink = KANKAN_DECK_LINK;
+   $favoriteDeck = false;
+ }
+
  $deckLoaded = false;
 
  if ($decklink != "") {
@@ -500,6 +506,17 @@ if (isset($_SESSION["userid"])) LogIPHistory($_SESSION["userid"]);
      $p1DeckAltArts = $deckAltArts;
    else if ($playerID == 2)
      $p2DeckAltArts = $deckAltArts;
+
+   //The KanKan deck is fixed, so deckbuilding rules (copies, legendaries, bans, class) don't apply to it
+   if (IsSharedDeckFormat($format)) {
+     $bannedCard = $restrictedCard = $isDeckLegal = "";
+     $mainDeckCount = $deckCards === "" ? 0 : count(explode(" ", $deckCards));
+     if ($mainDeckCount != KANKAN_DECK_SIZE) {
+       $response->error = "⚠️ The " . FormatDisplayName($format) . " deck must have exactly " . KANKAN_DECK_SIZE . " cards in its main deck, but it has " . $mainDeckCount . ".";
+       echo json_encode($response);
+       exit;
+     }
+   }
 
    if (SubtypeContains($character, "Young") && ($format == "cc" || $format == "compcc" || $format == "futurecc" || $format == "gage")) {
      $response->error = "⚠️ Young heroes are not legal in " . FormatDisplayName($format) . ": Young - " . CardName($character) . ".";
