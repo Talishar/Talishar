@@ -167,6 +167,7 @@ function ScanGameList($path, $currentTime, $useSentinels = false)
         else if($format == "sage") $formatName = "Silver Age";
         else if($format == "open") $formatName = "Open";
         else if($format == "gage") $formatName = "Golden Age";
+        else if($format == "kankan") $formatName = "KanKan";
 
         $hasHero = $format != "compcc" && $format != "compblitz" && $format != "compllcc" && $format != "compsage";
         $scan['open'][] = [

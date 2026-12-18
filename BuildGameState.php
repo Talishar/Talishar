@@ -638,6 +638,11 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   }
   $response->opponentPitch = $opponentPitchArr;
 
+  //KanKan: both players see the shared deck. unset() drops only the global binding, so these become local copies.
+  if (IsSharedDeckGame()) {
+    unset($myDeck, $theirDeck);
+    $myDeck = $theirDeck = GetDeck(1);
+  }
   $theirDeckCount = count($theirDeck);
   $response->opponentDeckCount = $theirDeckCount;
   $response->opponentDeckCard = JSONRenderedCard($theirDeckCount > 0 ? $TheirCardBack : $blankZone);

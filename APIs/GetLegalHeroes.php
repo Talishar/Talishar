@@ -23,7 +23,7 @@ $formats = [
   'cc', 'compcc', 'blitz', 'compblitz', 'futurecc', 'commoner',
   'clash', 'sealed', 'draft', 'llcc', 'openformatblitz', 'futurell',
   'brawl', 'precon', 'compllcc', 'sage', 'compsage', 'futuresage',
-  'open', 'gage'
+  'open', 'gage', 'kankan'
 ];
 // ?by=setId lists set IDs (as stored for favorite decks and lobby heroes) instead of names.
 $bySetId = ($_GET['by'] ?? '') === 'setId';

@@ -218,7 +218,7 @@ function GetLegalHeroes($format) {
     'clash', 'draft', 'sealed',
   ];
   $useYoung = in_array($format, $youngFormats, true);
-  $anyAge = in_array($format, ['open', 'brawl', 'precon'], true);
+  $anyAge = in_array($format, ['open', 'brawl', 'precon', 'kankan'], true);
   // These are the heroes of the fixed preconstructed decks in CreateGame.
   $preconHeroes = [
     'maxx_the_hype_nitro', 'aurora_shooting_star', 'jarl_vetreidi',
@@ -234,6 +234,7 @@ function GetLegalHeroes($format) {
   foreach ($ALL_HEROES_OF_RATHE as $h) {
     if (!$anyAge && $h['young'] !== $useYoung) continue;
     if ($format === 'precon' && !in_array($h['heroId'], $preconHeroes, true)) continue;
+    if ($format === 'kankan' && $h['heroId'] !== 'kano') continue; // The hero of the fixed KanKan deck
 
     if ($format === 'commoner') {
       $rarity = function_exists('Rarity') ? Rarity($h['heroId']) : '';

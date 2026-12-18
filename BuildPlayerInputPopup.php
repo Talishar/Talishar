@@ -98,6 +98,11 @@ function PromptEffectContext() {
 function AddPromptCardContext($popup, $turnPhase, $playerID) {
   global $dqState, $myDeck, $theirDeck;
   global $EffectContext, $turn;
+  //KanKan: both players see the shared deck. unset() drops only the global binding, so these become local copies.
+  if (IsSharedDeckGame()) {
+    unset($myDeck, $theirDeck);
+    $myDeck = $theirDeck = GetDeck(1);
+  }
   $context = trim((string)$EffectContext);
   if ($turnPhase == "ORDERTRIGGERS") {
     $cardIDs = [];
@@ -133,6 +138,11 @@ function BuildPlayerInputPopupFull($playerID, $turnPhase, $turn, $gameName) {
   global $myItems, $theirItems, $mySoul, $theirSoul;
   global $combatChain, $layers, $dqVars, $currentPlayer;
   global $TheirCardBack, $MyCardBack, $otherPlayer, $mainPlayer;
+  //KanKan: both players see the shared deck. unset() drops only the global binding, so these become local copies.
+  if (IsSharedDeckGame()) {
+    unset($myDeck, $theirDeck);
+    $myDeck = $theirDeck = GetDeck(1);
+  }
   global $combatChainState, $CCS_AttackTargetUID, $CCS_WeaponIndex;
   global $CombatChain, $chainLinks, $landmarks, $currentTurnEffects;
   global $theirHand, $myPermanents, $theirPermanents, $myPitch, $theirPitch;
