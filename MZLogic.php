@@ -784,6 +784,8 @@ function GetZoneObject($player,  $zone) {
     "THEIRITEMS" => new Items($otherPlayer),
     "COMBATCHAINLINK", "CC" => $CombatChain,
     "ATTACKQUEUE" => $AttackQueue,
+    "MYARS" => new Arsenal($player),
+    "THEIRARS" => new Arsenal($otherPlayer),
     default => ""
   };
 }

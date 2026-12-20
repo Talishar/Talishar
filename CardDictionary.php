@@ -338,6 +338,7 @@ function CardSubType($cardID, $uniqueID = -1)
     case "ill_intent_transfuser":
     case "prescription_pulmonic":
     case "plaguespreader_carapace":
+    case "investments_of_providence":
       return "Chest";
     case "quickdigit_assemblers":
     case "bluster_thrusters":
@@ -3450,6 +3451,7 @@ function HasBladeBreak($cardID)
     case "needlebane_gauntlets":
     case "needlebane_steppers":
     case "quickdigit_assemblers":
+    case "investments_of_providence":
       return true;
     case "vambrace_of_determination":
       return SearchCurrentTurnEffects($cardID . "-BB", $defPlayer);

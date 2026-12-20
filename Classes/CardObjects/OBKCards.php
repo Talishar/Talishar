@@ -2539,3 +2539,79 @@ class plaguespreader_boots extends Card {
     return true;
   }
 }
+
+class investments_of_providence extends Card {
+  // Action - {r}, put an interest counter on this: Pitch a card from your arsenal. Then if there are four or more interest counters on this, destroy it. Go again
+  // Blade Break (When the combat chain closes, if this defended, destroy it.)
+  function __construct($controller) {
+    $this->cardID = "investments_of_providence";
+    $this->controller = $controller;
+  }
+
+  private
+  function PayInterest() {
+    $Character = new PlayerCharacter($this->controller);
+    $Equip = $Character->FindCardID($this->cardID);
+    if ($Equip->Index() != -1 && $Equip->NumCounters() >= 4)
+      $Equip->Destroy();
+  }
+
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    $Arsenal = new Arsenal($this->controller);
+    if ($Arsenal->NumCards() == 0)
+      $this->PayInterest();
+    else
+      ChooseAndProcess($this->controller, "MYARS", "Pitch a card from your arsenal", $this->cardID);
+    return "";
+  }
+
+  function SpecificLogic() {
+    global $dqVars;
+    $choice = $dqVars["MZIndex"] ?? "-";
+    $ArsenalCard = MZIndexToObject($this->controller, $choice);
+    if ($ArsenalCard != "" && CanPitch($ArsenalCard->CardID(), "ARS")) {
+      Pitch($ArsenalCard->CardID(), $this->controller);
+      $ArsenalCard->Remove();
+    }
+    $this->PayInterest();
+  }
+
+  function AbilityType($index = -1, $from = '-') {
+    return "A";
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->TapForCost();
+    $CharacterCard->AddCounters(1);
+  }
+
+  function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    return $CharacterCard->Tapped();
+  }
+
+  // function SpecialName() {
+  //   return "Investments of Providence";
+  // }
+
+  function SpecialBlock() {
+    return 1;
+  }
+
+  function SpecialClass() {
+    return "GENERIC";
+  }
+
+  function SpecialType() {
+    return "E";
+  }
+
+  function SpecialSubType() {
+    return "Chest";
+  }
+
+  function AbilityHasGoAgain($from) {
+    return true;
+  }
+}
