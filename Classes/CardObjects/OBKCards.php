@@ -2591,9 +2591,9 @@ class investments_of_providence extends Card {
     return $CharacterCard->Tapped();
   }
 
-  // function SpecialName() {
-  //   return "Investments of Providence";
-  // }
+  function SpecialName() {
+    return "Investments of Providence";
+  }
 
   function SpecialBlock() {
     return 1;
