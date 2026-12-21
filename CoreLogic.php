@@ -4772,8 +4772,7 @@ function Pitch($cardID, $player)
   $pitch[] = $cardID;
   $pitch[] = GetUniqueId($cardID, $player);
   PitchAbility($cardID, "DECK", count($pitch) - PitchPieces());
-  $resources = &GetResources($player);
-  $resources[0] += PitchValue($cardID);
+  GainPitchResources($player, $cardID);
 }
 
 function IsPlayed($cardID, $from="", $player=-1, $index=0) {

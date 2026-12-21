@@ -51,7 +51,7 @@ function initializePlayerState($handler, $deckHandler, $player)
 
   // Batch all static init lines into one write to cut 13 syscalls down to 1.
   fwrite($handler,
-    "0 0\r\n" .    //Resources float/needed
+    "0 0 0 0\r\n" .    //Resources float/needed/chi float/chi needed
     "\r\n" .        //Arsenal
     "\r\n" .        //Item
     "\r\n" .        //Aura

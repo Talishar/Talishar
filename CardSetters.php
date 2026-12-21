@@ -389,10 +389,54 @@ function RemoveDiscard($player, $index)
   return RemoveGraveyard($player, $index);
 }
 
-function GainResources($amount, $player)
+// Resources layout: [0] floating total, [1] total owed while paying,
+// [2] floating chi {c} (part of [0]), [3] chi-only part of [1].
+function GainResources($amount, $player, $chi = false)
 {
   $resources = &GetResources($player);
   $resources[0] += $amount;
+  if ($chi) $resources[2] = ($resources[2] ?? 0) + $amount;
+}
+
+function GainChi($amount, $player)
+{
+  GainResources($amount, $player, true);
+}
+
+// Adds a pitched card's resources to the pool; Chi cards create {c}.
+function GainPitchResources($player, $cardID)
+{
+  GainResources(PitchValue($cardID), $player, SubtypeContains($cardID, "Chi", $player));
+}
+
+// Removes resources from the pool, always spending chi first.
+function SpendResources($player, $amount)
+{
+  $resources = &GetResources($player);
+  $amount = max(0, intval($amount));
+  $resources[2] = max(0, ($resources[2] ?? 0) - $amount);
+  $resources[0] -= $amount;
+  if ($resources[0] < 0) $resources[0] = 0;
+  if ($resources[2] > $resources[0]) $resources[2] = $resources[0];
+}
+
+function FloatingChi($player)
+{
+  return intval(GetResources($player)[2] ?? 0);
+}
+
+// How much chi is still needed for the cost currently being paid.
+function ChiOwed($player)
+{
+  $resources = &GetResources($player);
+  return max(0, intval($resources[3] ?? 0) - intval($resources[2] ?? 0));
+}
+
+function ClearResourceCost($player)
+{
+  $resources = &GetResources($player);
+  $resources[1] = 0;
+  $resources[3] = 0;
 }
 
 function AddResourceCost($player, $amount)
