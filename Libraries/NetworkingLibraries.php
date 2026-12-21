@@ -918,16 +918,14 @@ function ProcessInput($playerID, $mode, $buttonInput, $cardID, $chkCount, $chkIn
       $resources[0] += $manualCount;
       break;
     case 10014:
-      $resources = &GetResources(OtherPlayer($playerID));
       $manualCount = ManualModeCount($buttonInput);
       WriteLog("Player " . $playerID . " manually removed " . ($manualCount > 1 ? $manualCount . " resources" : "a resource") . " from their opponent's pool", highlight: true, highlightColor: "darkblue");
-      $resources[0] -= $manualCount;
+      SpendResources(OtherPlayer($playerID), $manualCount);
       break;
     case 10015:
-      $resources = &GetResources($playerID);
       $manualCount = ManualModeCount($buttonInput);
       WriteLog("Player " . $playerID . " manually removed " . ($manualCount > 1 ? $manualCount . " resources" : "a resource") . " from their pool", highlight: true, highlightColor: "darkblue");
-      $resources[0] -= $manualCount;
+      SpendResources($playerID, $manualCount);
       break;
     case 10016:
     case 10017:
@@ -2536,10 +2534,8 @@ function FinalizeTurn()
   }
   EndTurnUntap();
   //4.4.3e All players lose all action points and resources.
-  $mainResources[0] = 0;
-  $mainResources[1] = 0;
-  $defResources[0] = 0;
-  $defResources[1] = 0;
+  $mainResources = [0, 0, 0, 0];
+  $defResources = [0, 0, 0, 0];
   $lastPlayed = [];
   // 4.4.3f The turn player draws cards until the number of cards in their hand is equal to their hero's intellect
   if ($mainPlayer == $firstPlayer && $currentTurn == 0 || $extraTurn)//Defender draws up on turn 1
@@ -2847,12 +2843,15 @@ function PlayCard($cardID, $from, $dynCostResolved = -1, $index = -1, $uniqueID 
         if ($isAlternativeCostPaid && $resources[1] > 0) WriteLog("<span style='color:red;'>Alternative costs do not offset additional costs.</span>");
       }
       if ($resources[1] < 0) $resources[1] = 0;
+      // Chi costs are fixed: cost reductions above can't reduce the total below them.
+      $resources[3] = $playingCard ? ChiCost($cardID) : 0;
+      if ($resources[1] < $resources[3]) $resources[1] = $resources[3];
       LogResourcesUsedStats($currentPlayer, $resources[1]);
     } else {
       $dqCopy = $decisionQueue;
       $decisionQueue = [];
       //CR 5.1.3 Declare Costs Begin (CR 2.0)
-      $resources[1] = 0;
+      ClearResourceCost($currentPlayer);
       $dynCost = "";
       if ($playingCard) $dynCost = DynamicCost($cardID); //CR 5.1.3a Declare variable cost (CR 2.0)
       if ($playingCard) AddPrePitchDecisionQueue($cardID, $from, $index, $facing); //CR 5.1.3b,c Declare additional/optional costs (CR 2.0)
@@ -2879,15 +2878,14 @@ function PlayCard($cardID, $from, $dynCostResolved = -1, $index = -1, $uniqueID 
       return;
     }
   } else if ($turn[0] == "P") {
-    $pitchValue = PitchValue($cardID);
-    $resources[0] += $pitchValue;
+    GainPitchResources($currentPlayer, $cardID);
     $pitch[] = $cardID;
     $pitch[] = GetUniqueId($cardID, $currentPlayer);
     if (CardCaresAboutPitch($turn[3])) AddAdditionalCost($currentPlayer, $cardID);
     PitchAbility($cardID);
   }
   //CR 2.0 5.1.7. Pay Asset-Costs
-  if ($resources[0] < $resources[1] || (CardCareAboutChiPitch($cardID) && ($turn[0] != "B" || $layersCount > 0))) {
+  if ($resources[0] < $resources[1] || ChiOwed($currentPlayer) > 0) {
     if ($turn[0] != "P") {
       $turn[2] = $turn[0];
       $turn[3] = $cardID;
@@ -2899,9 +2897,9 @@ function PlayCard($cardID, $from, $dynCostResolved = -1, $index = -1, $uniqueID 
     $turn[0] = "P";
     return; //We know we need to pitch more, short circuit here
   }
-  $resources[0] -= $resources[1];
+  SpendResources($currentPlayer, $resources[1]);
   $resourcesPaid = GetClassState($currentPlayer, $CS_DynCostResolved);
-  $resources[1] = 0;
+  ClearResourceCost($currentPlayer);
   if ($turn[0] == "P") {
     $turn[0] = $turn[2];
     $cardID = $turn[3];

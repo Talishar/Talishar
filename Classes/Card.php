@@ -914,6 +914,13 @@ class Card {
     return false;
   }
 
+  // Amount of the cost that must be paid with chi {c}. Cost reductions never apply to it.
+  function ChiCost() {
+    if (isset($this->baseCard) && method_exists($this->baseCard, "ChiCost"))
+      return $this->baseCard->ChiCost();
+    return $this->CardCareAboutChiPitch() ? 3 : 0;
+  }
+
   function StaticCostModifier($cardID, $from, $cost) {
     if (isset($this->baseCard) && method_exists($this->baseCard, "StaticCostModifier"))
       return $this->baseCard->StaticCostModifier($cardID, $from, $cost);

@@ -2325,7 +2325,7 @@ function IsPitchRestricted($cardID, &$restrictedBy, $from = "", $index = -1, $pi
     $restrictedBy = "barbed_undertow_red";
     return true;
   }
-  if (CardCareAboutChiPitch($pitchRestriction) && !SubtypeContains($cardID, "Chi") && GetResources($playerID)[0] < 3) return true;
+  if (ChiOwed($playerID) > 0 && !SubtypeContains($cardID, "Chi", $playerID)) return true;
   $nameBlocked = NameBlocked($cardID, 0, $from, true);
   if(($phase == "P" || $phase == "CHOOSEHANDCANCEL") && $nameBlocked){
     $restrictedBy = "Name Blocked";
@@ -2403,7 +2403,7 @@ function IsPlayRestricted($cardID, &$restriction, $from = "", $index = -1, $play
       }
       return true;
     }
-    if (CardCareAboutChiPitch($cardID) && SearchHand($player, subtype: "Chi") == "") return true;
+    if (!CanPayChiCost($player, ChiCost($cardID))) return true;
     if (SearchCurrentTurnEffects("herald_of_judgment_yellow", $player) && $from == "BANISH") {
       $restriction = "herald_of_judgment_yellow";
       return true;
@@ -4658,6 +4658,31 @@ function CardCareAboutChiPitch($cardID)
     default:
       return false;
   }
+}
+
+// Amount of a card's cost that must be paid with chi {c}. Cost reductions never apply to it.
+function ChiCost($cardID)
+{
+  $cardID = ShiyanaCharacter($cardID);
+  $card = GetClass($cardID, 0);
+  if ($card != "-") return $card->ChiCost();
+  return CardCareAboutChiPitch($cardID) ? 3 : 0;
+}
+
+// Floating chi plus the chi that Chi cards in hand could pitch for.
+function CanPayChiCost($player, $chiCost)
+{
+  if ($chiCost <= 0) return true;
+  $available = FloatingChi($player);
+  if ($available >= $chiCost) return true;
+  $hand = &GetHand($player);
+  $handCount = count($hand);
+  $handPieces = HandPieces();
+  for ($i = 0; $i < $handCount; $i += $handPieces) {
+    if (SubtypeContains($hand[$i], "Chi", $player)) $available += PitchValue($hand[$i]);
+    if ($available >= $chiCost) return true;
+  }
+  return false;
 }
 
 function IsModular($cardID)

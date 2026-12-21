@@ -627,6 +627,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   $response->opponentDiscard = $opponentDiscardArray;
 
   $response->opponentPitchCount = $theirResources[0];
+  $response->opponentChiCount = $theirResources[2] ?? 0; // chi {c} portion of opponentPitchCount
   $opponentPitchArr = [];
   $pitchPieces = PitchPieces();
   $showOppPitch = $turnPhase != "PDECK";
@@ -889,6 +890,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
 
   //My Pitch
   $response->playerPitchCount = $myResources[0];
+  $response->playerChiCount = $myResources[2] ?? 0; // chi {c} portion of playerPitchCount
   $playerPitchArr = [];
   $myPitchCount = count($myPitch);
   for($i = $myPitchCount - $pitchPieces; $i >= 0; $i -= $pitchPieces) {
@@ -1807,7 +1809,12 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
         $promptButtons[] = CreateButtonAPI($playerID, "Use resources", 106, 0, "16px");
       }
       if ($turnPhase == "P" || $turnPhase == "CHOOSEHANDCANCEL" || $turnPhase == "CHOOSEDISCARDCANCEL" || $turnPhase == "PAYGOLDORPITCH" || $turnPhase == "CHOOSEGOLDTOPAY") {
-        $helpText .= $turnPhase == "P" ? " (" . $myResources[0] . " of " . $myResources[1] . ")" : "";
+        if ($turnPhase == "P") {
+          $chiOwed = intval($myResources[3] ?? 0);
+          $helpText .= " (" . $myResources[0] . " of " . $myResources[1];
+          if ($chiOwed > 0) $helpText .= ", " . min(intval($myResources[2] ?? 0), $chiOwed) . " of " . $chiOwed . " chi";
+          $helpText .= ")";
+        }
         $promptButtons[] = CreateButtonAPI($playerID, "Cancel", 10000, 0, "16px");
       }
       if (CanPassPhase($turnPhase)) {

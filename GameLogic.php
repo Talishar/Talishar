@@ -120,9 +120,8 @@ function PayResourcesFromPool($player, $parameter, $lastResult, $dqCommand)
   if ($lastResult < 0) $resources[0] += -1 * $lastResult;
   else if ($resources[0] > 0) {
     $res = $resources[0];
-    $resources[0] -= $lastResult;
+    SpendResources($player, min($res, $lastResult));
     $lastResult -= $res;
-    if ($resources[0] < 0) $resources[0] = 0;
   }
   if ($lastResult > 0) {
     $hand = &GetHand($player);
@@ -2000,8 +1999,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       }
       else return $parameter - PitchValue($lastResult);
     case "GAINPITCHVALUE":
-      $resources = &GetResources($player);
-      $resources[0] += PitchValue($lastResult);
+      GainPitchResources($player, $lastResult);
       return $lastResult;
     case "BUFFARCANE":
       if (intval($lastResult) > 0)

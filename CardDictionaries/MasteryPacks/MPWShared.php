@@ -70,8 +70,7 @@ function ResolveGoldOrPitch($player, $cardID, $choice) {
 
     $pitchedCard = $hand[$index];
     array_splice($hand, $index, HandPieces());
-    $resources = &GetResources($player);
-    $resources[0] += PitchValue($pitchedCard);
+    GainPitchResources($player, $pitchedCard);
     $pitch = &GetPitch($player);
     $pitch[] = $pitchedCard;
     $pitch[] = GetUniqueId($pitchedCard, $player);
