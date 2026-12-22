@@ -99,6 +99,7 @@ function ProcessInput($playerID, $mode, $buttonInput, $cardID, $chkCount, $chkIn
         if (!isset($arsenal[$index + 6])) WriteLog("Something odd happened when playing a card from arsenal. Please submit a bug report", highlight:true);
         if (($arsenal[$index + 6] ?? 0) > 0) SetCombatChainState($CCS_NumPowerCounters, $arsenal[$index + 6]);
         if(!IsStaticType(CardType($cardToPlay, "ARS"), "ARS", $cardToPlay)) RemoveArsenal($playerID, $index);
+        NotePlayCardSource($playerID, "ARS", intdiv($index, ArsenalPieces()));
         PlayCard($cardToPlay, "ARS", -1, -1, $uniqueID, zone: "MYARS", facing:$facing);
       } else {
         echo("Play from arsenal " . $turn[0] . " Invalid Input<BR>");
@@ -2776,6 +2777,7 @@ function PlayCard($cardID, $from, $dynCostResolved = -1, $index = -1, $uniqueID 
         $layerUID = $uniqueID;
       $layerIndex = AddLayer($cardID, $currentPlayer, $from, "-", "-", $uniqueID, $layerUID);
       SetClassState($currentPlayer, $CS_LayerPlayIndex, $layerIndex);
+      SendPlayCardEvent($cardID, $currentPlayer, $from, $index, $facing, $layerUID);
       if ($layersCount > 0) {
         $lastLayerIndex = count($layers) - LayerPieces();
         if ($layers[$lastLayerIndex] == "ENDTURN") $layers[$lastLayerIndex] = "RESUMETURN"; //Means the defending player played something, so the end turn attempt failed
@@ -2881,6 +2883,7 @@ function PlayCard($cardID, $from, $dynCostResolved = -1, $index = -1, $uniqueID 
     GainPitchResources($currentPlayer, $cardID);
     $pitch[] = $cardID;
     $pitch[] = GetUniqueId($cardID, $currentPlayer);
+    SendPitchCardEvent($cardID, $currentPlayer, $from, $index);
     if (CardCaresAboutPitch($turn[3])) AddAdditionalCost($currentPlayer, $cardID);
     PitchAbility($cardID);
   }

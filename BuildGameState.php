@@ -549,6 +549,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     if (str_contains($layers[$i+2], "sigil") && $layers[$i+4] == "DESTROY") $borderColor = 9;
     $layer->card = JSONRenderedCard(cardNumber: $layerName, controller: $layers[$i + 1], lightningPlayed:"SKIP", borderColor:$borderColor, label:$label, goAgain:$layerGoAgain, uniqueID:$layerUID);
     $layer->layerID = $i;
+    $layer->layerUID = $layers[$i + 6] ?? null;
     $layer->isReorderable = false;
     $reorderableLayers[] = $layer;
   }
@@ -635,6 +636,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   for ($i = $theirPitchCount - $pitchPieces; $i >= 0; $i -= $pitchPieces) {
     $pitchCard = JSONRenderedCard($showOppPitch ? $theirPitch[$i] : $TheirCardBack);
     if ($showOppPitch) $pitchCard->pitchValue = PitchValue($theirPitch[$i]);
+    if ($showOppPitch) $pitchCard->pitchUID = $theirPitch[$i + 1] ?? null; // names the card, so not while it's face down
     $opponentPitchArr[] = $pitchCard;
   }
   $response->opponentPitch = $opponentPitchArr;
@@ -896,6 +898,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   for($i = $myPitchCount - $pitchPieces; $i >= 0; $i -= $pitchPieces) {
     $pitchCard = JSONRenderedCard($myPitch[$i]);
     $pitchCard->pitchValue = PitchValue($myPitch[$i]);
+    $pitchCard->pitchUID = $myPitch[$i + 1] ?? null;
     $playerPitchArr[] = $pitchCard;
   }
   $response->playerPitch = $playerPitchArr;

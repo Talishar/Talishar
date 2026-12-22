@@ -107,6 +107,15 @@ function ClearHandCardRemovedNote($player, $index, $cardID)
   }
 }
 
+// The instance ID a hand card had at the start of this request, for a card
+// already removed from the hand earlier in the same request.
+function HandInstanceIDBeforeRemoval($player, $index, $cardID)
+{
+  $entry = $GLOBALS["handInstanceIDs"][$player] ?? null;
+  if ($entry === null || ($entry["h"][$index] ?? null) !== $cardID) return "-";
+  return $entry["i"][$index] ?? "-";
+}
+
 function HandInstanceIDsFor($player)
 {
   $entry = $GLOBALS["handInstanceIDs"][$player] ?? null;

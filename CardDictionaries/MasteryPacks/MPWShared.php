@@ -74,6 +74,7 @@ function ResolveGoldOrPitch($player, $cardID, $choice) {
     $pitch = &GetPitch($player);
     $pitch[] = $pitchedCard;
     $pitch[] = GetUniqueId($pitchedCard, $player);
+    SendPitchCardEvent($pitchedCard, $player, "HAND", $index);
     WriteLog("Player " . $player . " pitched " . CardLink($pitchedCard, $pitchedCard));
     if (CardCaresAboutPitch($cardID)) AddAdditionalCost($player, $pitchedCard);
     PitchAbility($pitchedCard);

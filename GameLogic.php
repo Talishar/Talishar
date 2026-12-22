@@ -780,6 +780,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       WriteLog("Player " . $player . " pitched " . CardLink($lastResult, $lastResult));
       $pitch[] = $lastResult;
       $pitch[] = GetUniqueId($lastResult, $player);
+      SendPitchCardEvent($lastResult, $player, "NOTED");
       return $lastResult;
     case "PITCHABILITY":
       PitchAbility($lastResult);

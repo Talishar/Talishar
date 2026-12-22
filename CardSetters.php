@@ -297,14 +297,111 @@ function TakeDeckPutSkip($player, $zone, $index)
   return true;
 }
 
-function SendDeckPut($cardID, $deckPlayer, $where)
+// Records where a card is about to be played from, for zones whose slot index
+// PlayCard doesn't receive (the card is removed before PlayCard is called).
+function NotePlayCardSource($player, $zone, $index)
+{
+  $GLOBALS["playCardSource"] = ["player" => $player, "zone" => $zone, "index" => intval($index)];
+}
+
+// PLAY_CARD and PITCH_CARD events tell the frontend a card moved from a zone
+// to the stack or to its owner's pitch zone, so it can fly the card there.
+// Value: player:cardID:zone:zoneOwner:slotIndex:handRef:hidden:targetUID
+//   zone is HAND, ARS, DECK, BANISH or GY; zoneOwner is whose zone it left.
+//   hidden is ALL (face down to everyone), OPP (face down to the zone owner's opponent) or NONE.
+//   targetUID is the layer's unique ID (PLAY_CARD) or the pitch card's (PITCH_CARD).
+
+// Where the card came from, as [zone, owner, slotIndex, handRef, hidden], or
+// null when nothing moved (an ability of a card that stays in play).
+function CardMoveSource($cardID, $player, $from, $index, $facing)
+{
+  $note = $GLOBALS["playCardSource"] ?? null;
+  unset($GLOBALS["playCardSource"]);
+  $owner = $player;
+  $ref = "-";
+  $hidden = "NONE";
+  switch ($from) {
+    case "HAND":
+      $zone = "HAND";
+      $hidden = "OPP";
+      $ref = HandInstanceIDBeforeRemoval($player, $index, $cardID);
+      break;
+    case "ARS":
+    case "THEIRARS":
+      $zone = "ARS";
+      if ($from == "THEIRARS") {
+        $owner = 3 - $player;
+        $index = intdiv(intval($index), ArsenalPieces());
+      } else {
+        $index = ($note !== null && $note["player"] == $player && $note["zone"] == "ARS") ? $note["index"] : -1;
+      }
+      if ($facing == "DOWN") $hidden = "OPP";
+      break;
+    case "DECK":
+      $zone = "DECK";
+      $hidden = "ALL";
+      $index = 0;
+      break;
+    case "BANISH":
+    case "THEIRBANISH":
+      $zone = "BANISH";
+      if ($from == "THEIRBANISH") $owner = 3 - $player;
+      break;
+    case "GY":
+      if (ActivatedFromGraveyard($cardID)) return null;
+      $zone = "GY";
+      break;
+    default:
+      return null;
+  }
+  return [$zone, $owner, intval($index), $ref, $hidden];
+}
+
+function SendCardMoveEvent($type, $cardID, $player, $source, $targetUID)
+{
+  if ($source === null) return;
+  [$zone, $owner, $index, $ref, $hidden] = $source;
+  AddEvent($type, "$player:$cardID:$zone:$owner:$index:$ref:$hidden:$targetUID");
+}
+
+function SendPlayCardEvent($cardID, $player, $from, $index, $facing, $layerUID)
+{
+  SendCardMoveEvent("PLAY_CARD", $cardID, $player, CardMoveSource($cardID, $player, $from, $index, $facing), $layerUID);
+}
+
+// The card just added to the top of $player's pitch zone came from $from.
+// "NOTED" means it was taken by REMOVEMYHAND, which noted where it was.
+function SendPitchCardEvent($cardID, $player, $from, $index = -1)
+{
+  $pitch = GetPitch($player);
+  $pitchUID = $pitch[count($pitch) - 1] ?? "-";
+  if ($from == "NOTED") {
+    $noted = TakeNotedSource($cardID);
+    $source = $noted === null
+      ? ["HAND", $player, -1, "-", "OPP"]
+      : [$noted["zone"], $noted["player"], $noted["index"], $noted["id"], "OPP"];
+  } else {
+    $source = CardMoveSource($cardID, $player, $from, $index, "UP");
+  }
+  SendCardMoveEvent("PITCH_CARD", $cardID, $player, $source, $pitchUID);
+}
+
+// Takes the source NoteDeckPutSource recorded for $cardID, if any.
+function TakeNotedSource($cardID)
 {
   foreach ($GLOBALS["deckPutSources"] ?? [] as $i => $source) {
     if ($source["cardID"] !== $cardID) continue;
     array_splice($GLOBALS["deckPutSources"], $i, 1);
-    AddEvent("DECK_PUT", $source["player"] . ":" . $source["zone"] . ":" . $source["index"] . ":" . $source["id"] . ":$deckPlayer:$where");
-    return;
+    return $source;
   }
+  return null;
+}
+
+function SendDeckPut($cardID, $deckPlayer, $where)
+{
+  $source = TakeNotedSource($cardID);
+  if ($source === null) return;
+  AddEvent("DECK_PUT", $source["player"] . ":" . $source["zone"] . ":" . $source["index"] . ":" . $source["id"] . ":$deckPlayer:$where");
 }
 
 function AddBottomDeck($cardID, $player, $from)

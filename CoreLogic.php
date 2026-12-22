@@ -4771,6 +4771,7 @@ function Pitch($cardID, $player)
   WriteLog("Player " . $player . " pitched " . CardLink($cardID, $cardID));
   $pitch[] = $cardID;
   $pitch[] = GetUniqueId($cardID, $player);
+  SendPitchCardEvent($cardID, $player, "DECK");
   PitchAbility($cardID, "DECK", count($pitch) - PitchPieces());
   GainPitchResources($player, $cardID);
 }
