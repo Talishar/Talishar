@@ -733,8 +733,12 @@ class predatory_plating extends Card {
   }
 
   function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-    global $CombatChain, $ChainLinks, $mainPlayer;
-    if (LayerStepPower($this->controller) >= 6 && $this->controller == $mainPlayer) return false;
+    global $CombatChain, $ChainLinks, $mainPlayer, $Stack;
+    if (LayerStepPower($this->controller) >= 6 && $this->controller == $mainPlayer) {
+      $Attack = $Stack->BottomLayer();
+      if (TypeContains($Attack->CardID(), "AA"))
+        return false;
+    }
     $activeLinkCardCount = $CombatChain->NumCardsActiveLink();
     for ($i = 0; $i < $activeLinkCardCount; ++$i) {
       $Card = $CombatChain->Card($i, true);
