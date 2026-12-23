@@ -6,6 +6,17 @@ require_once ROOT_PATH . '/AI/BotLogic.php';
 
 final class BotTest extends TestCase
 {
+    public function testArsenalPhoenixWarReservesTheLastFlameForDiscard(): void
+    {
+        require_once ROOT_PATH . '/AI/EncounterPlayLogic.php';
+        $card = 'art_of_the_phoenix_war_red';
+        $hand = ['phoenix_flame_red'];
+
+        // An arsenal play has no hand index. Its one resource must come from elsewhere.
+        $this->assertFalse(BotKeepsCardForExtraCost($card, $hand, -1, 1, 0));
+        $this->assertTrue(BotKeepsCardForExtraCost($card, $hand, -1, 1, 1));
+    }
+
     public function testValueBreakdownSeparatesBenefitsAndCosts(): void
     {
         $value = BotValueBreakdown([
