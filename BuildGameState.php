@@ -4,6 +4,7 @@ include_once "Libraries/SHMOPLibraries.php";
 include_once __DIR__ . "/includes/ModeratorList.inc.php";
 include_once __DIR__ . "/Libraries/DeckbuilderAltArts.php";
 include_once __DIR__ . "/Libraries/HeroArt.php";
+include_once __DIR__ . "/Libraries/ArsenalView.php";
 function GetChainCardSubcards($controller, ...$uniqueIDs) {
   if ($controller != 1 && $controller != 2) return NULL;
   $Auras = NULL;
@@ -1133,7 +1134,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
           isFrozen: IsFrozenMZ($theirArsenal, "ARS", $i, $otherPlayer),
           actionDataOverride: strval($i),
           powerCounters: $theirArsenal[$i + 6] ?? 0,
-          uniqueID: $theirArsenal[$i + 5]
+          uniqueID: ArsenalViewID($theirArsenal[$i + 5])
         );
       } else $theirArse[] = JSONRenderedCard(
         cardNumber: $TheirCardBack,
@@ -1141,7 +1142,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
         facing: $theirArsenal[$i + 1],
         countersMap: (object) ["counters" => $theirArsenal[$i + 3]],
         isFrozen: IsFrozenMZ($theirArsenal, "ARS", $i, $otherPlayer),
-        uniqueID: $theirArsenal[$i + 5]
+        uniqueID: ArsenalViewID($theirArsenal[$i + 5])
       );
     }
   }
@@ -1153,7 +1154,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
           cardNumber: $TheirCardBack,
           controller: OtherPlayer($playerID),
           facing: "DOWN", // Technically false, but we currently do not store the facing of an arsenal card once it left the arsenal zone. Likely will be reported as bug at some point
-          uniqueID: $combatChain[$j + 7]
+          uniqueID: ArsenalViewID($combatChain[$j + 7])
         );
       }
     }
@@ -1174,7 +1175,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
           facing: $myArsenal[$i + 1],
           countersMap: (object) ["counters" => $myArsenal[$i + 3]],
           isFrozen: IsFrozenMZ($myArsenal, "ARS", $i, $viewerSlotPlayerID),
-          uniqueID: $myArsenal[$i + 5]
+          uniqueID: ArsenalViewID($myArsenal[$i + 5])
         );
       } else {
         $playable = $playerID == $currentPlayer && $turnPhase != "P" && IsPlayable($myArsenal[$i], $turnPhase, "ARS", $i, $restriction);
@@ -1193,7 +1194,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
           countersMap: (object) ["counters" => $myArsenal[$i + 3]],
           isFrozen: IsFrozenMZ($myArsenal, "ARS", $i, $viewerSlotPlayerID),
           powerCounters: $myArsenal[$i + 6] ?? 0,
-          uniqueID: $myArsenal[$i + 5]
+          uniqueID: ArsenalViewID($myArsenal[$i + 5])
         );
       }
     }
@@ -1739,6 +1740,10 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
       $eventType = $events[$i];
       $eventValue = $events[$i + 1] ?? null;
       if ($isReplay && isset(UndoRequestEventTypes()[$eventType])) continue;
+      if ($eventType == "ARSENALFROMDECK") {
+        $eventValue = ArsenalFromDeckViewValue($eventValue);
+        if ($eventValue === null) continue;
+      }
       // CLASHDASH: Dash's own deck reveal skip animation for Dash IO since they already see the top of their decks.
       if ($eventType == "CLASHDASH") {
         $clashParts = explode(":", $eventValue ?? "");
