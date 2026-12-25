@@ -11,7 +11,6 @@ function CombatDummyAI()
   else EncounterAI();
 }
 
-//The practice dummy doesn't use BotLogic at all - it just swings its weapon each turn and never blocks.
 function PracticeDummyAI()
 {
   global $currentPlayer, $mainPlayer, $actionPoints, $decisionQueue, $turn;
@@ -20,6 +19,8 @@ function PracticeDummyAI()
     if (IsGameOver()) break;
     if (count($decisionQueue) > 0) {
       ContinueDecisionQueue(PracticeDummyDecision());
+    } else if (($baitNode = BotBaitNode($currentPlayer)) !== null) {
+      PlayCardAttempt($baitNode);
     } else if ($turn[0] == "M" && $mainPlayer == $currentPlayer && $actionPoints > 0) {
       $weaponIndex = FindCharacterIndex(2, "wrenchtastic");
       if ($weaponIndex >= 0) ProcessInput($currentPlayer, 3, "", $weaponIndex, 0, "");
