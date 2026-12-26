@@ -156,6 +156,8 @@ switch ($popupType) {
       }
       $response->Cards[] = ["Player" => $mainPlayer, "Name" => $effectName, "cardID" => $cardID, "modifier" => $bonus, "pitch" => PitchValue($cardID)];
     }
+    $response->TotalAttack = $totalPower;
+    $response->Effects = AttackEffectsObject(SerializeAttackEffects($totalPower, $powerModifiers));
     break;
   case "myPitchPopup":
     JSONPopup($response, $myPitch, PitchPieces());
@@ -200,6 +202,7 @@ switch ($popupType) {
     $response->DidItHit = (($chainLinkSummary[$index + 5] ?? 0) == 1)
       || (($chainLinkSummary[$index] ?? 0) > 0);
     $response->AttackingPlayerID = $mainPlayer;
+    $response->Effects = AttackEffectsObject($chainLinkSummary[$index + 10] ?? "-");
     break;
   case "mySettings":
     global $SET_AlwaysHoldPriority, $SET_TryUI2, $SET_DarkMode, $SET_ManualMode, $SET_SkipARs, $SET_SkipDRs;
@@ -383,6 +386,27 @@ function JSONPopup($response, $zone, $zonePieces)
   {
     $response->cards[] = JSONRenderedCard($zone[$i]);
   }
+}
+
+function AttackEffectsObject($serialized)
+{
+  global $mainPlayer;
+  if ($serialized == "-" || $serialized == "") return [];
+  $effects = [];
+  foreach (explode("|", $serialized) as $entry) {
+    [$cardID, $modifier, $keywords] = explode(":", $entry);
+    if ($cardID == "-") $cardID = "";
+    $effects[] = [
+      "Player"   => $mainPlayer,
+      "modifier" => intval($modifier),
+      "cardID"   => $cardID,
+      "Name"     => CardName($cardID) ?: $cardID,
+      "pitch"    => PitchValue($cardID),
+      "type"     => CardType($cardID),
+      "keywords" => $keywords == "" ? [] : explode("+", $keywords),
+    ];
+  }
+  return $effects;
 }
 
 function ChainLinkObject($link)

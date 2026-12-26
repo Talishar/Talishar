@@ -1714,6 +1714,20 @@ function CurrentEffectGrantsNonAttackActionGoAgain($cardID, $from, $uniqueID)
   return $hasGoAgain;
 }
 
+function EffectGrantsGoAgain($effectID)
+{
+  global $mainPlayer;
+  $commaPos = strpos($effectID, ',');
+  $effectBase = $commaPos !== false ? substr($effectID, 0, $commaPos) : $effectID;
+  $card = GetClass($effectBase, $mainPlayer);
+  if ($card != "-") {
+    $dashPos = strpos($effectBase, '-');
+    $param = $dashPos !== false ? substr($effectBase, $dashPos + 1) : "-";
+    if ($card->CurrentEffectGrantsGoAgain($param)) return true;
+  }
+  return DoesCurrentTurnEffectGrantGoAgain($effectBase);
+}
+
 function CurrentEffectGrantsGoAgain($cardToCheck = "")
 {
   global $currentTurnEffects, $mainPlayer, $CombatChain;
@@ -1723,15 +1737,7 @@ function CurrentEffectGrantsGoAgain($cardToCheck = "")
   for ($i = 0; $i < $currentTurnEffectsCount; $i += $currentTurnEffectsPieces) {
     if (!isset($currentTurnEffects[$i + 1])) continue;
     if ($currentTurnEffects[$i + 1] == $mainPlayer && IsCombatEffectActive($currentTurnEffects[$i], $cardToCheck, effectIndex:$i) && !IsCombatEffectLimited($i, $isPreview)) {
-      $commaPos = strpos($currentTurnEffects[$i], ',');
-      $effectBase = $commaPos !== false ? substr($currentTurnEffects[$i], 0, $commaPos) : $currentTurnEffects[$i];
-      $card = GetClass($effectBase, $mainPlayer);
-      if ($card != "-") {
-        $dashPos = strpos($effectBase, '-');
-        $param = $dashPos !== false ? substr($effectBase, $dashPos + 1) : "-";
-        if ($card->CurrentEffectGrantsGoAgain($param)) return true;
-      }
-      if (DoesCurrentTurnEffectGrantGoAgain($effectBase)) return true;
+      if (EffectGrantsGoAgain($currentTurnEffects[$i])) return true;
     }
   }
   if (!$CombatChain->HasCurrentLink()) return false;

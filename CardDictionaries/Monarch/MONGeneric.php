@@ -2,7 +2,7 @@
 
   function MONGenericPlayAbility($cardID, $from, $resourcesPaid, $target = "-", $additionalCosts = "-")
   {
-    global $currentPlayer, $CombatChain, $ChainLinks, $chainLinkSummary, $CS_PlayIndex;
+    global $currentPlayer, $CombatChain, $ChainLinks, $CS_PlayIndex;
     switch($cardID)
     {
       case "blood_drop_brocade": GainResources(1, $currentPlayer); return "";
@@ -17,7 +17,7 @@
             $linkNum = intdiv(GetClassState($currentPlayer, $CS_PlayIndex), ChainLinksPieces());
             $attack = $ChainLinks->GetLink($linkNum)->AttackCard();
             if ($attack->ID() == $cardID && $attack->StillOnChain()) {
-              $chainLinkSummary[$linkNum * ChainLinkSummaryPieces() + 1] += 2;
+              AddPastLinkPower($linkNum, 2, $cardID);
             }
             break;
         }
