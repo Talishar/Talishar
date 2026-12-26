@@ -279,7 +279,7 @@ function ChainLinksPieces()
 //    recomputing after the fact drifts (attackers read their base, blockers read 0).
 function ChainLinkSummaryPieces()
 {
-  return 10;
+  return 11;
 }
 
 //0 - Card ID
@@ -546,6 +546,7 @@ $CCS_CachedPreBlockValue = 51;
 $CCS_DefenseReactionsPlayed = 52;
 $CCS_AttackReactionsPlayed = 53;
 $CCS_CachedVeilActive = 54;
+$CCS_AttackEffects = 55;
 
 //Deprecated
 //$CCS_ChainAttackBuff -- Use persistent combat effect with RemoveEffectsFromCombatChain instead
@@ -559,7 +560,7 @@ function ResetChainLinkCombatChainState()
   global $CCS_IsBoosted, $CCS_AttackTargetUID, $CCS_CachedOverpowerActive, $CCS_CachedNumActionBlocked, $CCS_CachedNumDefendedFromHand, $CCS_HitThisLink;
   global $CCS_PhantasmThisLink, $CCS_RequiredNegCounterEquipmentBlock, $CCS_NumInstantsPlayedByAttackingPlayer, $CCS_NumUsedInReactions, $CCS_NumReactionPlayedActivated, $CCS_NumCardsBlocking;
   global $CCS_NumPowerCounters, $CCS_AttackCost, $CCS_CachedGoAgain, $CCS_AttackDamageDealtToHero, $CCS_NumInstantsPlayedByDefendingPlayer, $CCS_CachedPreBlockValue;
-  global $CCS_AttackReactionsPlayed, $CCS_DefenseReactionsPlayed, $CCS_CachedVeilActive;
+  global $CCS_AttackReactionsPlayed, $CCS_DefenseReactionsPlayed, $CCS_CachedVeilActive, $CCS_AttackEffects;
 
   SetCombatChainState($CCS_CurrentAttackGainedGoAgain, 0);
   SetCombatChainState($CCS_CachedDominateActive, 0);
@@ -577,6 +578,7 @@ function ResetChainLinkCombatChainState()
   SetCombatChainState($CCS_AttackTotalDamage, 0);
   SetCombatChainState($CCS_AttackTarget, "NA");
   SetCombatChainState($CCS_LinkTotalPower, 0);
+  SetCombatChainState($CCS_AttackEffects, "-");
   SetCombatChainState($CCS_LinkBasePower, 0);
   SetCombatChainState($CCS_BaseAttackDefenseMax, -1);
   SetCombatChainState($CCS_ResourceCostDefenseMin, -1);

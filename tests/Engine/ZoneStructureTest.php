@@ -78,9 +78,9 @@ class ZoneStructureTest extends TestCase
         $this->assertSame(10, ChainLinksPieces());
     }
 
-    public function testChainLinkSummaryPiecesIsTen(): void
+    public function testChainLinkSummaryPiecesIsEleven(): void
     {
-        $this->assertSame(10, ChainLinkSummaryPieces());
+        $this->assertSame(11, ChainLinkSummaryPieces());
     }
 
     public function testCurrentTurnEffectsPiecesIsFour(): void

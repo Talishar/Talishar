@@ -25,7 +25,7 @@ function EvaluateCombatChain(&$totalPower, &$totalDefense, &$powerModifiers = []
         $powerModifiers[] = $combatChain[$chainIndex] ?? "-";
         $powerModifiers[] = $power;
         if ($i == 0) $totalPower += $power;
-        else AddPower($totalPower, $power);
+        else AddPower($totalPower, $power, powerModifiers: $powerModifiers);
       }
       $power = PowerModifier(
         $combatChain[$chainIndex] ?? "-",
@@ -36,7 +36,7 @@ function EvaluateCombatChain(&$totalPower, &$totalDefense, &$powerModifiers = []
       if ($canGainAttack && !$snagActive || $power < 0) {
         $powerModifiers[] = $combatChain[$chainIndex] ?? "-";
         $powerModifiers[] = $power;
-        AddPower($totalPower, $power);
+        AddPower($totalPower, $power, powerModifiers: $powerModifiers);
       }
     } else {
       $totalDefense += BlockingCardDefense($chainIndex);
@@ -44,7 +44,11 @@ function EvaluateCombatChain(&$totalPower, &$totalDefense, &$powerModifiers = []
   }
   // check +1 counters
   $numPowerCounters = intval(GetCombatChainState($CCS_NumPowerCounters) ?? 0);
-  if ($canGainAttack && $numPowerCounters > 0) $totalPower += $numPowerCounters;
+  if ($canGainAttack && $numPowerCounters > 0) {
+    $powerModifiers[] = "POWERCOUNTER";
+    $powerModifiers[] = $numPowerCounters;
+    $totalPower += $numPowerCounters;
+  }
   //Now check current turn effects
   $currentTurnEffectsCount = count($currentTurnEffects);
   $currentTurnEffectsPieces = CurrentTurnEffectsPieces();
@@ -57,7 +61,7 @@ function EvaluateCombatChain(&$totalPower, &$totalDefense, &$powerModifiers = []
       if (($canGainAttack || $power < 0) && !($snagActive && ($fromCurrentAttack || CardType(EffectCardID($effectID)) == "AR"))) {
         $powerModifiers[] = $effectID;
         $powerModifiers[] = $power;
-        AddPower($totalPower, $power, source:$effectID);
+        AddPower($totalPower, $power, source:$effectID, powerModifiers: $powerModifiers);
       }
     }
   }
@@ -69,7 +73,7 @@ function EvaluateCombatChain(&$totalPower, &$totalDefense, &$powerModifiers = []
       if (($canGainAttack || $power < 0) && !($snagActive && ($buff == $attackID || CardType(EffectCardID($buff)) == "AR"))) {
         $powerModifiers[] = $buff;
         $powerModifiers[] = $power;
-        AddPower($totalPower, $power);
+        AddPower($totalPower, $power, powerModifiers: $powerModifiers);
       }
     }
   }
@@ -112,29 +116,40 @@ function EvaluateCombatChain(&$totalPower, &$totalDefense, &$powerModifiers = []
     if ($canGainAttack || $power < 0) {
       $powerModifiers[] = "POWERCOUNTER"; //Power Counter image ID
       $powerModifiers[] = $power;
-      AddPower($totalPower, $power, true);
+      AddPower($totalPower, $power, true, powerModifiers: $powerModifiers);
     }
   }
+  $numModifiers = count($powerModifiers);
   $power = MainCharacterPowerModifiers($powerModifiers);
   if ($canGainAttack || $power < 0) {
-    AddPower($totalPower, $power);
+    AddPower($totalPower, $power, powerModifiers: $powerModifiers);
   }
+  else array_splice($powerModifiers, $numModifiers);
+  $numModifiers = count($powerModifiers);
   $power = AuraPowerModifiers(0, $powerModifiers);
   if ($canGainAttack || $power < 0) {
-    AddPower($totalPower, $power);
+    AddPower($totalPower, $power, powerModifiers: $powerModifiers);
   }
+  else array_splice($powerModifiers, $numModifiers);
+  $numModifiers = count($powerModifiers);
   $power = ArsenalPowerModifier($powerModifiers);
   if ($canGainAttack || $power < 0) {
-    AddPower($totalPower, $power);
+    AddPower($totalPower, $power, powerModifiers: $powerModifiers);
   }
+  else array_splice($powerModifiers, $numModifiers);
+  $numModifiers = count($powerModifiers);
   $power = ItemPowerModifiers($powerModifiers);
   if ($canGainAttack || $power < 0) {
-    AddPower($totalPower, $power);
+    AddPower($totalPower, $power, powerModifiers: $powerModifiers);
   }
+  else array_splice($powerModifiers, $numModifiers);
+  $numModifiers = count($powerModifiers);
   $power = AllyPowerModifiers($powerModifiers);
   if ($canGainAttack || $power < 0) {
-    AddPower($totalPower, $power);
+    AddPower($totalPower, $power, powerModifiers: $powerModifiers);
   }
+  else array_splice($powerModifiers, $numModifiers);
+  if (PowerCantBeModified($attackID)) array_splice($powerModifiers, 2);
   if (!$secondNeedleCheck && isset($combatChain[0])) {
     switch ($combatChain[0]) {
       case "zephyr_needle":
@@ -205,22 +220,95 @@ function FakeBuff($cardID) {
   };
 }
 
-function AddPower(&$totalPower, $amount, $sourceBuff=false, $source="-"): void
+function AddPower(&$totalPower, $amount, $sourceBuff=false, $source="-", &$powerModifiers=[]): void
 {
   global $CombatChain, $mainPlayer;
   $attackID = $CombatChain->AttackCard()->ID();
   if (PowerCantBeModified($attackID)) return;
   if (!FakeBuff($source)) { // fake buffs are modifications that can't be modified themselves
-    if ($amount > 0 && ($attackID == "amplifying_arrow_yellow" || $attackID == "doubling_season_red"))
+    if ($amount > 0 && ($attackID == "amplifying_arrow_yellow" || $attackID == "doubling_season_red")) {
       $amount += 1;
+      array_push($powerModifiers, $attackID, 1);
+    }
     if (!$sourceBuff && $amount > 0) { //thrive and flourish don't apply to buffs to the attack source
       $num_thrives_active = CountCurrentTurnEffects("thrive_yellow", $mainPlayer); //thrives stack
-      if ($num_thrives_active > 0) $amount += $num_thrives_active;
+      if ($num_thrives_active > 0) {
+        $amount += $num_thrives_active;
+        array_push($powerModifiers, "thrive_yellow", $num_thrives_active);
+      }
       ActivateCurrentTurnEffectsMulti(["flourish_yellow-INACTIVE", "flourish_blue-INACTIVE"], $mainPlayer);
     }
   }
-  if ($amount > 0 && ($attackID == "back_heel_kick_red" || $attackID == "back_heel_kick_yellow" || $attackID == "back_heel_kick_blue") && ComboActive()) $amount += 1;
+  if ($amount > 0 && ($attackID == "back_heel_kick_red" || $attackID == "back_heel_kick_yellow" || $attackID == "back_heel_kick_blue") && ComboActive()) {
+    $amount += 1;
+    array_push($powerModifiers, $attackID, 1);
+  }
   $totalPower += $amount;
+}
+
+function SerializeAttackEffect($cardID, $modifier, $keywords = [])
+{
+  return implode(":", [$cardID, $modifier, implode("+", $keywords)]);
+}
+
+function AttackKeywordEffects()
+{
+  global $currentTurnEffects, $mainPlayer, $defPlayer, $CombatChain;
+  $attackID = $CombatChain->AttackCard()->ID();
+  $target = IsHeroAttackTarget() ? $defPlayer : "-";
+  $dominate = IsDominateActive();
+  $overpower = IsOverpowerActive();
+  $goAgain = DoesAttackHaveGoAgain();
+  $sources = [];
+  $count = count($currentTurnEffects);
+  $pieces = CurrentTurnEffectsPieces();
+  for ($i = 0; $i < $count; $i += $pieces) {
+    $effectID = $currentTurnEffects[$i];
+    if ($currentTurnEffects[$i + 1] != $mainPlayer) continue;
+    if (!IsCombatEffectActive($effectID, effectIndex:$i) || IsCombatEffectLimited($i)) continue;
+    $keywords = [];
+    if ($dominate && DoesEffectGrantsDominate($effectID, $i)) $keywords[] = "dominate";
+    if ($overpower && DoesEffectGrantsOverpower($effectID)) $keywords[] = "overpower";
+    if ($goAgain && EffectGrantsGoAgain($effectID)) $keywords[] = "goAgain";
+    if (AddEffectHitTrigger($effectID, source:$attackID, target:$target, check:true)) $keywords[] = "onHit";
+    if (count($keywords) > 0) $sources[] = [ExtractCardID($effectID), $keywords];
+  }
+  return $sources;
+}
+
+function SerializeAttackEffects($totalPower, $powerModifiers)
+{
+  global $CombatChain;
+  if (!$CombatChain->HasCurrentLink()) return "-";
+  $rows = [];
+  $unexplained = $totalPower;
+  $powerModifiersCount = count($powerModifiers);
+  for ($i = 0; $i < $powerModifiersCount; $i += 2) {
+    $modifier = intval($powerModifiers[$i + 1]);
+    $unexplained -= $modifier;
+    $cardID = ExtractCardID($powerModifiers[$i]) ?: "-";
+    if ($i == 0 || $modifier != 0) $rows[] = [$cardID, $modifier, []];
+  }
+  foreach (AttackKeywordEffects() as [$cardID, $keywords]) {
+    foreach ($rows as $i => $row) {
+      if ($i == 0 || $row[0] != $cardID || count($row[2]) > 0) continue;
+      $rows[$i][2] = $keywords;
+      continue 2;
+    }
+    $rows[] = [$cardID, 0, $keywords];
+  }
+  if ($unexplained != 0) $rows[] = ["-", $unexplained, []];
+  return implode("|", array_map(fn($row) => SerializeAttackEffect(...$row), $rows));
+}
+
+function AddPastLinkPower($linkNum, $amount, $cardID)
+{
+  global $chainLinkSummary;
+  $index = $linkNum * ChainLinkSummaryPieces();
+  if (!isset($chainLinkSummary[$index + 1])) return;
+  $chainLinkSummary[$index + 1] += $amount;
+  if (($chainLinkSummary[$index + 10] ?? "-") == "-") return;
+  $chainLinkSummary[$index + 10] .= "|" . SerializeAttackEffect($cardID, $amount);
 }
 
 function BlockingCardDefense($index)
