@@ -1897,7 +1897,7 @@ function ChainLinkBeginResolutionEffects()
 function ResolveChainLink()
 {
   global $combatChain, $combatChainState, $mainPlayer, $defPlayer, $CCS_CombatDamageReplaced, $CCS_LinkTotalPower;
-  global $CCS_DamageDealt;
+  global $CCS_DamageDealt, $CCS_AttackEffects;
   BuildMainPlayerGameState();
 
   $totalPower = 0;
@@ -1906,6 +1906,7 @@ function ResolveChainLink()
   EvaluateCombatChain($totalPower, $totalDefense, $powerModifiers);
 
   SetCombatChainState($CCS_LinkTotalPower, $totalPower);
+  SetCombatChainState($CCS_AttackEffects, SerializeAttackEffects($totalPower, $powerModifiers));
 
   LogCombatResolutionStats($totalPower, $totalDefense);
   $targets = explode(",", GetAttackTarget());
@@ -2126,7 +2127,7 @@ function FinalizeChainLink($chainClosed = false)
   global $turn, $actionPoints, $combatChain, $mainPlayer, $currentPlayer, $combatChainState, $actionPoints, $CCS_DamageDealt;
   global $mainClassState, $CS_AttacksWithWeapon, $CCS_GoesWhereAfterLinkResolves, $CS_LastAttack, $CCS_LinkTotalPower, $CS_NumSwordAttacks, $chainLinks, $chainLinkSummary;
   global $CS_AnotherWeaponGainedGoAgain, $CCS_HitThisLink, $CS_ModalAbilityChoosen, $CS_NumSpectralShieldAttacks, $CombatChain;
-  global $layerPriority, $Stack, $AttackQueue, $attackQueue, $CurrentTurnEffects, $CS_ResolvingLayerUniqueID;
+  global $layerPriority, $Stack, $AttackQueue, $attackQueue, $CurrentTurnEffects, $CS_ResolvingLayerUniqueID, $CCS_AttackEffects;
   BuildMainPlayerGameState();
   if (DoesAttackHaveGoAgain() && !$chainClosed) {
     $attackID = $combatChain[0] ?? "";
@@ -2159,6 +2160,7 @@ function FinalizeChainLink($chainClosed = false)
   $chainLinkSummary[] = ColorOverride($combatChain[0] ?? "", $mainPlayer);
   $chainLinkSummary[] = "";
   $resolvedValuesSlot = count($chainLinkSummary) - 1;
+  $chainLinkSummary[] = GetCombatChainState($CCS_AttackEffects) ?: "-";
 
   if (!$chainClosed) {
     ResolutionStepEffectTriggers();

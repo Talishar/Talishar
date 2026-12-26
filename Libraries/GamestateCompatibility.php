@@ -26,7 +26,7 @@ function NormalizeLegacyCharacterState(array $characters): array
 
 function NormalizeCombatChainState(array $state): array
 {
-  global $CCS_DefenseReactionsPlayed, $CCS_AttackReactionsPlayed, $CCS_CachedVeilActive;
+  global $CCS_DefenseReactionsPlayed, $CCS_AttackReactionsPlayed, $CCS_CachedVeilActive, $CCS_AttackEffects;
 
   $defenseReactionsIndex = $CCS_DefenseReactionsPlayed ?? 52;
   $attackReactionsIndex = $CCS_AttackReactionsPlayed ?? 53;
@@ -41,6 +41,16 @@ function NormalizeCombatChainState(array $state): array
   if (!array_key_exists($cachedVeilIndex, $state)) {
     $state[$cachedVeilIndex] = 0;
   }
+  $attackEffectsIndex = $CCS_AttackEffects ?? 55;
+  if (!array_key_exists($attackEffectsIndex, $state)) {
+    $state[$attackEffectsIndex] = "-";
+  }
 
   return $state;
+}
+
+function NormalizeChainLinkSummary(array $summary, int $numChainLinks): array
+{
+  if ($numChainLinks == 0 || count($summary) != $numChainLinks * 10) return $summary;
+  return array_merge(...array_map(fn($link) => [...$link, "-"], array_chunk($summary, 10)));
 }

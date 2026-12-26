@@ -148,7 +148,7 @@ function ParseGamestate($parseHistoricalStats = true)
   for ($i = 0; $i < $numChainLinks; ++$i) {
     $chainLinks[] = GetStringArray($gamestateContent[57+$i]);
   }
-  $chainLinkSummary = GetStringArray($gamestateContent[57+$numChainLinks]);
+  $chainLinkSummary = NormalizeChainLinkSummary(GetStringArray($gamestateContent[57+$numChainLinks]), intval($numChainLinks));
   $p1Key = trim($gamestateContent[58+$numChainLinks]);
   $p2Key = trim($gamestateContent[59+$numChainLinks]);
   $permanentUniqueIDCounter = trim($gamestateContent[60+$numChainLinks]);

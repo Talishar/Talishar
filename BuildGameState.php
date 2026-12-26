@@ -1209,7 +1209,8 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     $isDraconic = DelimStringContains($Link->Talents(), "DRACONIC", $playerID);
     $chainLinkOutput[] = [
       'result' => $hasHit ? "hit" : "no-hit",
-      'isDraconic' => $isDraconic
+      'isDraconic' => $isDraconic,
+      'attackingCard' => ['cardNumber' => $chainLinks[$i][0], 'controller' => $chainLinks[$i][1]]
     ];
   }
   $response->combatChainLinks = $chainLinkOutput;
