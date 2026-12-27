@@ -391,7 +391,7 @@ function MZBanish($player, $parameter, $lastResult)
   return $lastResult;
 }
 
-function MZGainControl($player, $target, $temporary=0)
+function MZGainControl($player, $target, $temporary=0, $realSteal=true)
 {
   global $CombatChain, $Stack;
   $targetArr = explode("-", $target, 2);
@@ -399,7 +399,7 @@ function MZGainControl($player, $target, $temporary=0)
   switch ($targetArr[0]) {
     case "MYITEMS":
     case "THEIRITEMS":
-      StealItem($otherPlayer, $targetArr[1], $player, $targetArr[0], $temporary);
+      StealItem($otherPlayer, $targetArr[1], $player, $targetArr[0], $temporary, $realSteal);
       break;
     case "MYALLY":
     case "THEIRALLY":

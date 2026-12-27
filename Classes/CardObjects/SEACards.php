@@ -1851,7 +1851,7 @@ class money_or_your_life extends BaseCard {
           DamageTrigger($defPlayer, 2, "DAMAGE", $this->cardID, $this->controller);
           break;
         case "Gold":
-          Await($this->controller, "MZGainControl", prepend:true);
+          Await($this->controller, "MZGainControl", realSteal:false, prepend:true);
           Await($defPlayer, "ChooseMultiZone", context:"Give a gold to your opponent", prepend:true);
           Await($defPlayer, "MultiZoneIndices", search:"MYITEMS:type=T;cardID=gold", prepend:true);
           break;
