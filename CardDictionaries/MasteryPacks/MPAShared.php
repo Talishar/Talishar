@@ -59,14 +59,15 @@ function GetTargetsAssassinAA($player, $contract=false, $stealth=false) {
 }
 
 function DeathTouch($player, $cardID) {
-	global $Diseases, $defPlayer;
+	global $Diseases;
 	$indices = [];
+	$otherPlayer = OtherPlayer($player);
 	foreach($Diseases as $disease)
 		$indices[] = "CARDID-$disease";
 	$indices = implode(",", $indices);
 	$context = "infect your opponent";
 	Await($player, "ChooseMultiZone", "cardID", indices:$indices, context:$context, subsequent:0);
-	Await($defPlayer, "PlayAura", effectController:$player, effectSource:$cardID, effectAgent:$player, final:true);
+	Await($otherPlayer, "PlayAura", effectController:$player, effectSource:$cardID, effectAgent:$player, final:true);
 }
 
 static $Diseases = ["frailty", "inertia", "bloodrot_pox"];
