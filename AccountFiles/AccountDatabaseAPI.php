@@ -41,7 +41,8 @@ function PasswordLogin($username, $password, $rememberMe) {
   if($passwordValid)
   {
     session_start();
-    session_regenerate_id(true); // Regenerate session ID on login
+    session_unset();
+    session_regenerate_id(false); // Regenerate session ID on login
 		$_SESSION["userid"] = $userData["usersId"];
 		$_SESSION["useruid"] = $userData["usersUid"];
 		$_SESSION["useremail"] = $userData["usersEmail"];
