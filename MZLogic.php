@@ -220,6 +220,11 @@ function MZReveal($player, $parameter, $lastResult)
 
 function MZAddZone($player, $parameter, $lastResult)
 {
+  $obj = MZIndexToObject($player, $lastResult);
+  if ($obj != "") {
+    if (method_exists($obj, "IsToken") && $obj->IsToken())
+      return $lastResult;
+  }
   $lastResultArr = explode(",", $lastResult);
   $otherPlayer = 3 - $player;
   $params = explode(",", $parameter);
