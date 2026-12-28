@@ -497,10 +497,11 @@ function DestroyAura($player, $index, $uniqueID = "", $location = "AURAS", $skip
   global $CS_NumLightningFlowDestroyed, $CS_NumLightningFlowsIDestroyed, $CS_FrailtyDestroyed, $CS_InertiaDestroyed, $CS_BloodrotDestroyed, $CS_ExertionDestroyed;
   $AuraCard = GetAuraObject($player, $location, $index);
   $isToken = ($location == "EQUIP") ? true : $AuraCard->IsToken() == 1;
+  $destroyedBy = $destroyedBy == -1 ? $currentPlayer : $destroyedBy;
   if ($uniqueID != "") {
     $index = $location == "AURAS" ? SearchAurasForUniqueID($uniqueID, $player) : SearchCharacterForUniqueID($uniqueID, $player);
   }
-  if ($AuraCard->CardID() == "fealty" && SearchCharacterActive($player, "dynastic_diadem") && $player != $currentPlayer) {
+  if ($AuraCard->CardID() == "fealty" && SearchCharacterActive($player, "dynastic_diadem") && $player != $destroyedBy) {
     WriteLog("<b style='color:red;'>🐉My " . CardLink("fealty") . " cannot be quenched!🐉</b>");
     return "";
   }
