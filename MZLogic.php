@@ -689,7 +689,7 @@ function MZStartTurnAbility($player, $MZIndex)
   }
 }
 
-function MZMoveCard($player, $search, $where, $may = false, $isReveal = false, $silent = false, $isSubsequent = false, $DQContext = "", $logText = "", $passSearch = true)
+function MZMoveCard($player, $search, $where, $may = false, $isReveal = false, $silent = false, $isSubsequent = false, $DQContext = "", $logText = "", $passSearch = true, $choice = "")
 {
   $otherPlayer = 3 - $player;
   if ($logText == "") $logText = "Card chosen: <0>";
@@ -697,10 +697,13 @@ function MZMoveCard($player, $search, $where, $may = false, $isReveal = false, $
     WriteLog("Deck search prevented by " . CardLink("channel_the_bleak_expanse_blue", "channel_the_bleak_expanse_blue"));
     return "";
   }
-  AddDecisionQueue("MULTIZONEINDICES", $player, $search, $isSubsequent ? 1 : 0);
-  if ($DQContext != "") AddDecisionQueue("SETDQCONTEXT", $player, $DQContext);
-  if ($may) AddDecisionQueue("MAYCHOOSEMULTIZONE", $player, "<-", 1);
-  else AddDecisionQueue("CHOOSEMULTIZONE", $player, "<-", 1);
+  if ($choice != "") AddDecisionQueue("PASSPARAMETER", $player, $choice, $isSubsequent ? 1 : 0);
+  else {
+    AddDecisionQueue("MULTIZONEINDICES", $player, $search, $isSubsequent ? 1 : 0);
+    if ($DQContext != "") AddDecisionQueue("SETDQCONTEXT", $player, $DQContext);
+    if ($may) AddDecisionQueue("MAYCHOOSEMULTIZONE", $player, "<-", 1);
+    else AddDecisionQueue("CHOOSEMULTIZONE", $player, "<-", 1);
+  }
   AddDecisionQueue("MZSETDQVAR", $player, "0", 1);
 
   if ($silent);

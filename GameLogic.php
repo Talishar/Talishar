@@ -3680,19 +3680,25 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
           PrependDecisionQueue("FINDINDICES", $player, "DECKTOPXINDICES," . $count);
           return $lastResult;
         }
-        switch($dest) {
-          case "MYHAND":
-            MZMoveCard($player, "MYDECK:$search", $dest, may:true, isReveal:$isReveal);
-            break;
-          case "MYBANISH":
+        $indices = explode(",", $inds);
+        $matches = array_unique(array_map(fn($index) => GetMZCard($player, $index), $indices));
+        $choice = count($matches) == 1 ? $indices[0] : "";
+        if ($dest != "MYHAND") {
+          if ($choice != "") AddDecisionQueue("PASSPARAMETER", $player, $choice, 1);
+          else {
             AddDecisionQueue("MULTIZONEINDICES", $player, "MYDECK:$search", 1);
             AddDecisionQueue("MAYCHOOSEMULTIZONE", $player, "<-", 1);
+          }
+        }
+        switch($dest) {
+          case "MYHAND":
+            MZMoveCard($player, "MYDECK:$search", $dest, may:true, isReveal:$isReveal, choice:$choice);
+            break;
+          case "MYBANISH":
             AddDecisionQueue("MZBANISH", $player, "Deck,$mod", 1);
             AddDecisionQueue("MZREMOVE", $player, "-", 1);
             break;
           case "TOPDECK":
-            AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYDECK:$search", 1);
-            AddDecisionQueue("MAYCHOOSEMULTIZONE", $currentPlayer, "<-", 1);
             AddDecisionQueue("MZREMOVE", $currentPlayer, "-", 1);
             AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);
             if ($isReveal) AddDecisionQueue("REVEALCARDS", $currentPlayer, "-", 1);
@@ -3701,22 +3707,20 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
             AddDecisionQueue("SHUFFLEDECK", $player, "-", 1);
             return $lastResult;
           case "MYITEMS":
-            AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYDECK:$search", 1);
-            AddDecisionQueue("MAYCHOOSEMULTIZONE", $currentPlayer, "<-", 1);
             AddDecisionQueue("MZREMOVE", $currentPlayer, "-", 1);
             AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);
             AddDecisionQueue("PLAYITEM", $currentPlayer, "<-", 1);
+            AddDecisionQueue("ELSE", $player, "-");
+            AddDecisionQueue("SHUFFLEDECK", $player, "-", 1);
             return $lastResult;
           case "MYAURAS":
-            AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYDECK:$search", 1);
-            AddDecisionQueue("MAYCHOOSEMULTIZONE", $currentPlayer, "<-", 1);
             AddDecisionQueue("MZREMOVE", $currentPlayer, "-", 1);
             AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);
             AddDecisionQueue("PLAYAURA", $currentPlayer, "<-", 1);
+            AddDecisionQueue("ELSE", $player, "-");
+            AddDecisionQueue("SHUFFLEDECK", $player, "-", 1);
             return $lastResult;
           case "MYPERMANENTS":
-            AddDecisionQueue("MULTIZONEINDICES", $currentPlayer, "MYDECK:$search", 1);
-            AddDecisionQueue("MAYCHOOSEMULTIZONE", $currentPlayer, "<-", 1);
             AddDecisionQueue("MZREMOVE", $currentPlayer, "-", 1);
             AddDecisionQueue("SHUFFLEDECK", $currentPlayer, "-", 1);
             Await($player, "PlayPermanent", lastResultName:"cardID", from:"DECK");
