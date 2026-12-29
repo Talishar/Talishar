@@ -616,9 +616,9 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     if (isset($theirDiscard[$i + 2])) {
       $mod = $theirDiscard[$i + 2];
       $isFaceDown = isFaceDownMod($mod);
-      $cardID = $isFaceDown ? $TheirCardBack : $theirDiscard[$i];
+      $cardID = $isFaceDown && !$isReplay ? $TheirCardBack : $theirDiscard[$i];
       $sType = ($theirGYSubtypes && !$isFaceDown) ? CardSubType($cardID) : "";
-      $discardCard = JSONRenderedCard($cardID, sType: $sType !== "" ? $sType : NULL);
+      $discardCard = JSONRenderedCard($cardID, overlay: $isFaceDown && $isReplay ? 1 : NULL, sType: $sType !== "" ? $sType : NULL);
       $pile = $isFaceDown ? "DOWN" : GraveyardPile($cardID, $otherPlayer, $theirGYPileHero);
       if ($pile !== "") $discardCard->pile = $pile;
       $opponentDiscardArray[] = $discardCard;
@@ -671,13 +671,14 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     $mod = strstr($theirBanish[$i + 1], '-', true) ?: $theirBanish[$i + 1];
     $action = $currentPlayer == $playerID && IsPlayable($theirBanish[$i], $turnPhase, "THEIRBANISH", $i) ? 15 : 0;
     $label = "";
-    if (isFaceDownMod($mod) && !$isGameOver) {
+    if (isFaceDownMod($mod) && !$isGameOver && !$isReplay) {
       $cardID = $TheirCardBack;
     }
     else if ($mod == "INT") {
         $overlay = 1;
         $label = "Intimidated";
     }
+    else if ($isReplay && isFaceDownMod($mod)) $overlay = 1;
     else $border = CardBorderColor($theirBanish[$i], "BANISH", $action > 0, $otherPlayer, $mod);
 
     $banishCard = JSONRenderedCard($cardID, $action, $overlay, borderColor: $border, actionDataOverride: strval($i), label: $label);
@@ -750,7 +751,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     if($isGameOver && isset($theirCharacter[$i + 12])) {
       $theirCharacter[$i + 12] = "UP";
     }
-    if (($theirCharacter[$i + 12] ?? "-") == "UP" || $playerID == 3 && $isCasterMode || $isGameOver) {
+    if (($theirCharacter[$i + 12] ?? "-") == "UP" || $playerID == 3 && $isCasterMode || $isGameOver || $isReplay) {
       if(($theirCharacter[$i + 1] ?? 0) > 0) {
       [$blockValue, $powerValue] = $i > 0 && $facing != "DOWN" ? CharacterPrintedValues($theirChar, $otherPlayer) : [NULL, NULL];
       $characterContents[] = JSONRenderedCard(
@@ -865,7 +866,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
       $mod = strstr($facing, '-', true) ?: $facing;
       $border = CardBorderColor($myDiscard[$i], "GY", $action == 36, $viewerSlotPlayerID, $mod, $i, $playableFromGraveyard);
       $cardID = $myDiscard[$i];
-      if($mod == "DOWN") {
+      if($mod == "DOWN" || $isReplay && isFaceDownMod($mod)) {
         $overlay = 1;
         $border = 0;
       }
@@ -939,7 +940,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     $mod = strstr($myBanish[$i + 1], '-', true) ?: $myBanish[$i + 1];
     $border = CardBorderColor($myBanish[$i], "BANISH", $action > 0, $viewerSlotPlayerID, $mod);
     $cardID = $myBanish[$i];
-    if($mod == "DOWN") {
+    if($mod == "DOWN" || $isReplay && isFaceDownMod($mod)) {
       $overlay = 1;
       $border = 0;
     }
@@ -1032,7 +1033,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     }
     if ($restriction !== "" && str_contains($restriction, ' ')) $restriction = str_replace(' ', '_', $restriction);
     $facing = $isGameOver ? "UP" : ($myCharacter[$i + 12] ?? "-");
-    if($playerID == 3 &&( $myCharacter[$i + 12] ?? "-") == "DOWN" && !$isGameOver) {
+    if($playerID == 3 &&( $myCharacter[$i + 12] ?? "-") == "DOWN" && !$isGameOver && !$isReplay) {
       $myCharData[] = JSONRenderedCard(
         $MyCardBack);
     }
@@ -1746,7 +1747,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
         if (intval($clashParts[0]) == intval($playerID)) continue;
         $eventType = "CLASH";
       }
-      if ($eventType == "PEEK" &&intval(explode(":", $eventValue ?? "", 2)[0]) != intval($playerID)) continue;
+      if ($eventType == "PEEK" && !$isReplay && intval(explode(":", $eventValue ?? "", 2)[0]) != intval($playerID)) continue;
       $thisEvent = new stdClass();
       $thisEvent->eventType = $eventType;
       $thisEvent->eventValue = $eventValue;
