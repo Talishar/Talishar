@@ -5085,6 +5085,18 @@ function AddEvent($type, $value)
   $events[] = $value;
 }
 
+function ReplaceLastEvent($replacedType, $type, $value)
+{
+  global $events;
+  $eventPieces = EventPieces();
+  for ($i = count($events) - $eventPieces; $i >= 0; $i -= $eventPieces) {
+    if ($events[$i] != $replacedType) continue;
+    array_splice($events, $i, $eventPieces);
+    break;
+  }
+  AddEvent($type, $value);
+}
+
 function ConsumeUndoRequestEvents()
 {
   global $events;
