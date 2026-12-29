@@ -4218,7 +4218,8 @@ class deep_recesses_of_existence_blue extends Card {
     $Link = new ChainLink($i);
     $LinkCard = $Link->GetLinkCard($j);
     $destPlayer = str_contains($LinkCard->From(), "THEIR") ? $defPlayer : $mainPlayer;
-    BanishCardForPlayer($LinkCard->OriginalCardID(), $destPlayer, "CC", mod:"DOWN");
+    $originalID = $LinkCard->OriginalCardID();
+    BanishCardForPlayer($originalID, $destPlayer, "CC", mod:$originalID == $this->cardID ? "DEEPRECESSES" : "DOWN");
     $LinkCard->Remove();
     if (GetClassState($defPlayer, $CS_HealthLost) > 0) {
       Await($this->controller, "MZRemoveAndBanish", from:"GY", banishedBy:$this->cardID, banisher:$this->controller, prepend:true, final:true);
