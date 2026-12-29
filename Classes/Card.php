@@ -1512,4 +1512,10 @@ class Card {
       return $this->baseCard->ETASteamCounters();
     return 0;
   }
+
+  function HasRustCounters() {
+    if (isset($this->baseCard) && method_exists($this->baseCard, "HasRustCounters"))
+      return $this->baseCard->HasRustCounters();
+    return false;
+  }
 }

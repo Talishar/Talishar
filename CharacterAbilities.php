@@ -1117,10 +1117,6 @@ function EquipPayAdditionalCosts($cardIndex)
         IncrementClassState($currentPlayer, $CS_TunicTicks, 1);
       }
       break;
-    case "talishar_the_lost_prince": //Talishar rust counters
-      $character[$cardIndex + 1] = 1;
-      ++$character[$cardIndex + 2];
-      break;
     case "primeval_bellow_blue":
     case "bravo_showstopper":
     case "teklo_plasma_pistol":

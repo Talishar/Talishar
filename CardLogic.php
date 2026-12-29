@@ -4779,7 +4779,9 @@ function HasDoomCounters($cardID)
 
 function HasRustCounters($cardID)
 {
-  return $cardID === "talishar_the_lost_prince";
+  $card = GetClass($cardID, 1);
+  if ($card == "-") return false;
+  return $card->HasRustCounters();
 }
 
 function HasFlowCounters($cardID)

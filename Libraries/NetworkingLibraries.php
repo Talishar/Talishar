@@ -2508,7 +2508,6 @@ function FinalizeTurn()
   $countDefChar = count($defCharacter);
   $charPieces = CharacterPieces();
   for ($i = $countMainChar - $charPieces + 1; $i >= 1; $i -= $charPieces) {
-    if ($mainCharacter[$i - 1] == "talishar_the_lost_prince" && $mainCharacter[$i + 1] >= 3) $mainCharacter[$i] = 0; //Destroy Talishar if >= 3 rust counters
     if ($mainCharacter[$i + 6] == 1) {
       DestroyCharacter($mainPlayer, $i-1); //Destroy if it was flagged for destruction
     }

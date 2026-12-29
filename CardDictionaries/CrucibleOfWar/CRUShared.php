@@ -13,7 +13,6 @@
       case "perch_grapplers": return 2;
       case "reaping_blade": return 1;
       case "aether_conduit": return 2;
-      case "talishar_the_lost_prince": return 2;
       case "copper": return 4;
       default: return 0;
     }
@@ -36,7 +35,6 @@
       case "reaping_blade": return "AA";
       case "bloodsheath_skeleta": return "I";
       case "aether_conduit": return "A";
-      case "talishar_the_lost_prince": return "AA";
       case "copper": return "A";
       default: return "";
     }
