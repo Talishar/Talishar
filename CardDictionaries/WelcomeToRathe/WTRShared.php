@@ -160,6 +160,7 @@
       case "scabskin_leathers":
         $roll = GetDieRoll($currentPlayer);
         RecordScabskinRoll($currentPlayer, $roll);
+        ReplaceLastEvent("ROLL", "SCABSKIN_ROLL", "$currentPlayer:$roll");
         GainActionPoints(intval($roll/2), $currentPlayer);
         return "Rolled $roll and gained " . intval($roll/2) . " action points";
       case "alpha_rampage_red":
