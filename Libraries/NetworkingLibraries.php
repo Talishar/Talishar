@@ -535,8 +535,9 @@ function ProcessInput($playerID, $mode, $buttonInput, $cardID, $chkCount, $chkIn
       $index = $cardID; //Overridden to be index instead
       $combatChainAttacks = GetCombatChainAttacks();
       if (!isset($combatChainAttacks[$index])) break;
-      $cardID = $combatChainAttacks[$index];
-      if (AbilityPlayableFromCombatChain($cardID) && IsPlayable($cardID, $turn[0], "COMBATCHAINATTACKS", intdiv($index, ChainLinksPieces()))) {
+      // the link's own ability, or one it has gained (e.g. Horrors of the Past playing Prey on Insecurity's ability)
+      $cardID = PastLinkAbilityToActivate($combatChainAttacks[$index], $playerID, intdiv($index, ChainLinksPieces()), $turn[0]);
+      if ($cardID != "-") {
         SetClassState($playerID, $CS_PlayIndex, $index);
         PlayCard($cardID, "COMBATCHAINATTACKS", -1, $index, "-", zone: "COMBATCHAINATTACKS");
       }

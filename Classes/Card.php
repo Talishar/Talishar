@@ -992,9 +992,10 @@ class Card {
     return GeneratedHasDominate($this->cardID);
   }
 
-  function AbilitiesToAdd() {
+  // comma separated cardIDs whose abilities this effect grants. $param is the suffix of the effect/buff ID, if any
+  function AbilitiesToAdd($param = "-") {
     if (isset($this->baseCard) && method_exists($this->baseCard, "AbilitiesToAdd"))
-      return $this->baseCard->AbilitiesToAdd();
+      return $this->baseCard->AbilitiesToAdd($param);
     return "";
   }
 
