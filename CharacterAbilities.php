@@ -316,9 +316,8 @@ function MainCharacterEndTurnAbilities()
   global $mainClassState, $CS_HitsWDawnblade, $CS_AttacksWithWeapon, $mainPlayer, $CS_NumNonAttackCards, $defPlayer;
   global $CS_NumAttackCards, $CS_ArcaneDamageDealt;
   $mainCharacter = &GetPlayerCharacter($mainPlayer);
-  $mainCharCount = count($mainCharacter);
   $characterPieces = CharacterPieces();
-  for ($i = 0; $i < $mainCharCount; $i += $characterPieces) {
+  for ($i = 0; $i < count($mainCharacter); $i += $characterPieces) {
     $characterID = ShiyanaCharacter($mainCharacter[$i]);
     switch ($characterID) {
       case "kassai_cintari_sellsword":

@@ -1210,7 +1210,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     $chainLinkOutput[] = [
       'result' => $hasHit ? "hit" : "no-hit",
       'isDraconic' => $isDraconic,
-      'attackingCard' => ['cardNumber' => $chainLinks[$i][0], 'controller' => $chainLinks[$i][1]]
+      'attackingCard' => ['cardNumber' => $chainLinks[$i][0] ?? "-", 'controller' => $chainLinks[$i][1] ?? $mainPlayer]
     ];
   }
   $response->combatChainLinks = $chainLinkOutput;

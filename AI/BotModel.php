@@ -6,6 +6,7 @@ include_once __DIR__ . "/BotHeroRules.php";
 const BOT_DRAW_VALUE = 3.25;
 const BOT_BANISH_ITEM_CAP = 4;
 const BOT_FINISH_PRESSURE = 1.0;
+const BOT_SOLVER_TIME_SHARE = 0.4;
 const BOT_HIT_CHANCE = 0.6;
 const BOT_TERMINAL_FACTOR = 0.6;
 const BOT_TYPICAL_INCOMING = 4;
@@ -551,6 +552,23 @@ function BotKeepsArsenalOverNonEnder($playerID)
   return BotHeroID($playerID) != "kayo";
 }
 
+function BotSolverOutOfTime()
+{
+  static $start = null;
+  static $budget = 0.0;
+  static $calls = 0;
+  static $expired = false;
+  if ($expired) return true;
+  if ($start !== null && (++$calls & 31)) return false;
+  $usage = getrusage();
+  $now = $usage["ru_utime.tv_sec"] + $usage["ru_stime.tv_sec"] + ($usage["ru_utime.tv_usec"] + $usage["ru_stime.tv_usec"]) / 1e6;
+  if ($start === null) {
+    $start = $now;
+    $budget = BOT_SOLVER_TIME_SHARE * intval(ini_get("max_execution_time"));
+  }
+  return $expired = $budget > 0 && $now - $start > $budget;
+}
+
 function BotSolveHand($cards, $playerID, $context = null)
 {
   static $cache = [];
@@ -867,6 +885,7 @@ function BotSolveHand($cards, $playerID, $context = null)
       $best = $stop === null ? [-INF, 0.0, 0.0, 0.0] : [$stop, 0.0, $stop, ($flags & BOT_FLAG_SWUNG2) ? 1.0 : 0.0];
     }
     if ($depth == 0) $roots["stop"] = $best[0];
+    else if (BotSolverOutOfTime()) return $best;
 
     $consider = function ($moveKey, $value, $damage, $nextMask, $nextWeaponMask, $nextAp, $nextChain, $nextPending, $nextFlags, $alt = null)
       use (&$search, &$best, &$roots, $depth, $pitchAvailable, $costOf, $resources, $flags, $flagValues) {

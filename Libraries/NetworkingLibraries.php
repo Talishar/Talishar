@@ -1108,6 +1108,7 @@ function ProcessInput($playerID, $mode, $buttonInput, $cardID, $chkCount, $chkIn
         AddDecisionQueue("OVER", $playerID, "-");
       }
       else {
+        $GLOBALS["decisionQueue"] = [];
         AddDecisionQueue("QUICKREMATCH", $otherPlayer, "-", 1);
       }
       ProcessDecisionQueue();
@@ -1634,8 +1635,9 @@ function ReorderTriggerEntries($triggerOrder, $submittedCardIDs)
 // rearranged trigger order, swap the line for the explicit command so replays reproduce it.
 function RecordPassAsReplayCommand($player, $command)
 {
-  global $gameName;
-  if (IsReplay()) return;
+  global $gameName, $MakeStartGameBackup;
+  // Until the start-of-game snapshot is saved, replays already contain this pass
+  if (IsReplay() || !empty($MakeStartGameBackup)) return;
   $filename = "./Games/$gameName/commandfile.txt";
   $contents = @file_get_contents($filename);
   if (!is_string($contents)) $contents = "";

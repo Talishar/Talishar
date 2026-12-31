@@ -2126,7 +2126,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       $combatChainState[$parameter]++;
       return $lastResult;
     case "INCREMENTCOMBATCHAINSTATEBY":
-      $combatChainState[$parameter] += $lastResult;
+      $combatChainState[$parameter] = intval($combatChainState[$parameter]) + intval($lastResult);
       return $lastResult;
     case "INCREMENTCLASSSTATEBY":
       IncrementClassState($player, $parameter, intval($lastResult));
