@@ -117,11 +117,11 @@ function Boost($cardID)
 {
   global $currentPlayer, $Stack, $CurrentTurnEffects;
   $Layer = $Stack->TopLayer($cardID);
-  if($CurrentTurnEffects->FindSpecificEffect("evo_speedslip_blue", $Layer->UniqueID())->Index() != -1 && GeneratedHasBoost($cardID)) {
-      $amountBoostChoices = "0,1,2";
-      AddDecisionQueue("SETDQCONTEXT", $currentPlayer, "Choose how many times you want to activate boost on " . CardLink($cardID, $cardID));
-      AddDecisionQueue("BUTTONINPUT", $currentPlayer, $amountBoostChoices);
-      AddDecisionQueue("OP", $currentPlayer, "BOOST-".$cardID, 1);
+  if($CurrentTurnEffects->FindSpecificEffect("evo_speedslip_blue", $Layer->LayerUniqueID())->Index() != -1 && GeneratedHasBoost($cardID)) {
+    $amountBoostChoices = "0,1,2";
+    AddDecisionQueue("SETDQCONTEXT", $currentPlayer, "Choose how many times you want to activate boost on " . CardLink($cardID, $cardID));
+    AddDecisionQueue("BUTTONINPUT", $currentPlayer, $amountBoostChoices);
+    AddDecisionQueue("OP", $currentPlayer, "BOOST-".$cardID, 1);
   } else {
     AddDecisionQueue("YESNO", $currentPlayer, "if_you_want_to_boost");
     AddDecisionQueue("NOPASS", $currentPlayer, "-", 1);
