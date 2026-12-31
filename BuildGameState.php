@@ -671,13 +671,12 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     $cardID = $theirBanish[$i];
     $mod = strstr($theirBanish[$i + 1], '-', true) ?: $theirBanish[$i + 1];
     $action = $currentPlayer == $playerID && IsPlayable($theirBanish[$i], $turnPhase, "THEIRBANISH", $i) ? 15 : 0;
-    $label = "";
+    $label = FaceDownBanishLabel($mod);
     if (isFaceDownMod($mod) && !$isGameOver && !$isReplay) {
       $cardID = $TheirCardBack;
     }
     else if ($mod == "INT") {
         $overlay = 1;
-        $label = "Intimidated";
     }
     else if ($isReplay && isFaceDownMod($mod)) $overlay = 1;
     else $border = CardBorderColor($theirBanish[$i], "BANISH", $action > 0, $otherPlayer, $mod);
@@ -935,20 +934,19 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   //My Banish
   $playerBanishArr = [];
   for ($i = 0; $i < $myBanishCount; $i += $banishPieces) {
-    $label = "";
     $overlay = 0;
     $action = $currentPlayer == $playerID && IsPlayable($myBanish[$i], $turnPhase, "BANISH", $i) ? 14 : 0;
     $mod = strstr($myBanish[$i + 1], '-', true) ?: $myBanish[$i + 1];
+    $label = FaceDownBanishLabel($mod);
     $border = CardBorderColor($myBanish[$i], "BANISH", $action > 0, $viewerSlotPlayerID, $mod);
     $cardID = $myBanish[$i];
-    if($mod == "DOWN" || $isReplay && isFaceDownMod($mod)) {
+    if($mod == "DOWN" || $mod == "DEEPRECESSES" || $isReplay && isFaceDownMod($mod)) {
       $overlay = 1;
       $border = 0;
     }
     elseif (isFaceDownMod($mod) && $playerID == 3 && !$isGameOver) $cardID = $MyCardBack;
     if ($mod == "INT") {
       $overlay = 1;
-      $label = "Intimidated";
     }
     if (isset($myBanish[$i + 2])) {
       $label = GetCardEffectLabel($myBanish[$i + 2], $currentTurnEffects) ?: $label;
