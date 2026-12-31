@@ -1624,25 +1624,26 @@ function BotElementPitchChoice($items, $weapons, $played, $used, $weaponMask, $n
   }
   rsort($bonds["EARTH"]);
   rsort($bonds["ICE"]);
-  $states = ["0:0:0" => [0.0, 0]];
+  $states = [[0.0, 0, 0, 0, 0]];
   foreach ($items as $index => $item) {
     if (($used & (1 << $index)) || !$item["inHand"] || $item["pitch"] == 0) continue;
     $earth = empty($item["earth"]) ? 0 : 1;
     $ice = empty($item["ice"]) ? 0 : 1;
     $loss = $item["held"] + $item["raw"] * BOT_PITCH_TIE_WEIGHT;
     $next = $states;
-    foreach ($states as $stateKey => [$stateLoss, $pitchedMask]) {
-      [$s, $e, $i] = array_map("intval", explode(":", $stateKey));
+    foreach ($states as [$stateLoss, $pitchedMask, $s, $e, $i]) {
       if ($s >= $need) continue;
-      $key = min($need, $s + $item["pitch"]) . ":" . min(3, $e + $earth) . ":" . min(3, $i + $ice);
+      $nextS = min($need, $s + $item["pitch"]);
+      $nextE = min(3, $e + $earth);
+      $nextI = min(3, $i + $ice);
+      $key = $nextS * 16 + $nextE * 4 + $nextI;
       $total = $stateLoss + $loss;
-      if (!isset($next[$key]) || $total < $next[$key][0]) $next[$key] = [$total, $pitchedMask | (1 << $index)];
+      if (!isset($next[$key]) || $total < $next[$key][0]) $next[$key] = [$total, $pitchedMask | (1 << $index), $nextS, $nextE, $nextI];
     }
     $states = $next;
   }
   $best = null;
-  foreach ($states as $stateKey => [$stateLoss, $pitchedMask]) {
-    [$s, $e, $i] = array_map("intval", explode(":", $stateKey));
+  foreach ($states as [$stateLoss, $pitchedMask, $s, $e, $i]) {
     if ($s < $need) continue;
     $count = ["EARTH" => $e, "ICE" => $i];
     foreach ($channels as $talent) if ($count[$talent] + $pitchZone[$talent] < 1) continue 2;

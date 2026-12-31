@@ -734,7 +734,7 @@ function BotSolveHand($cards, $playerID, $context = null)
   $grave = $context["grave"] ?? 9;
   $leftover = function ($mask, $weaponMask, $credit = 0) use (&$leftoverMemo, &$arsLossMemo, $arsRule, $items, $weapons, $resources, $count, $arsenalOpen, $usedMask, $tax, $opening, $damageOnly, $elementRules, $pitchZone, $upkeep, $grave) {
     $key = $mask . ":" . $weaponMask . ":" . $credit;
-    if (isset($leftoverMemo[$key])) return $leftoverMemo[$key];
+    if (array_key_exists($key, $leftoverMemo)) return $leftoverMemo[$key];
     $cost = 0;
     foreach ($items as $index => $item) if ($mask & (1 << $index)) $cost += $item["cost"];
     foreach ($weapons as $index => $weapon) if ($weaponMask & (1 << $index)) $cost += $weapon["cost"];
@@ -816,19 +816,18 @@ function BotSolveHand($cards, $playerID, $context = null)
     return $leftoverMemo[$key] = $value + $arsenalGain + $reserve + $elementBonus;
   };
 
-  $pitchAvailable = function ($mask) use ($items, $usedMask) {
-    $mask = $usedMask($mask);
-    $total = 0;
-    foreach ($items as $index => $item) {
-      if (!($mask & (1 << $index)) && $item["inHand"]) $total += $item["pitch"];
-    }
-    return $total;
-  };
-  $costOf = function ($mask, $weaponMask) use ($items, $weapons, $tax) {
+  $shortfallMemo = [];
+  $shortfall = function ($mask, $weaponMask) use (&$shortfallMemo, $items, $weapons, $tax, $resources, $usedMask) {
+    if (isset($shortfallMemo[$mask][$weaponMask])) return $shortfallMemo[$mask][$weaponMask];
     $cost = $mask || $weaponMask ? $tax : 0;
-    foreach ($items as $index => $item) if ($mask & (1 << $index)) $cost += $item["cost"];
+    $pitch = 0;
+    $used = $usedMask($mask);
+    foreach ($items as $index => $item) {
+      if ($mask & (1 << $index)) $cost += $item["cost"];
+      if (!($used & (1 << $index)) && $item["inHand"]) $pitch += $item["pitch"];
+    }
     foreach ($weapons as $index => $weapon) if ($weaponMask & (1 << $index)) $cost += $weapon["cost"];
-    return $cost;
+    return $shortfallMemo[$mask][$weaponMask] = $cost - $resources - $pitch;
   };
   $flagsMet = fn($flags, $needed) => ($flags & $needed) == $needed;
   $flagValues = $context["flagValues"] ?? [];
@@ -858,13 +857,43 @@ function BotSolveHand($cards, $playerID, $context = null)
   $zenithBase = intval($context["zenithBase"] ?? 0);
   $flurryCopy = -1;
   foreach ($weapons as $wIndex => $weapon) if (($weapon["id"] ?? "") == "zenith_blade" && ($weapon["needFlags"] & BOT_FLAG_FLURRY)) $flurryCopy = $wIndex;
+  $itemAttacks = [];
+  foreach ($items as $index => $item) {
+    if ($item["kind"] != "attack") continue;
+    $itemAttacks[$index] = [
+      "key" => "c" . $index, "power" => $item["power"], "goAgain" => $item["goAgain"], "isAA" => $item["isAA"],
+      "cost" => $item["cost"], "subtype" => $item["subtype"], "onHit" => $item["onHit"],
+      "setFlags" => $item["setFlags"], "goAgainFlags" => $item["goAgainFlags"], "draconicGoAgain" => false, "brute" => $item["brute"] ?? false,
+      "id" => $item["id"], "cond" => $item["cond"] ?? [], "dracAttack" => $item["dracAttack"] ?? false, "red" => $item["red"] ?? false,
+      "lightning" => $item["lightning"] ?? false, "iraSecond" => $item["iraSecond"] ?? false,
+      "fang" => $item["fang"] ?? "", "draconicCard" => $item["draconicCard"] ?? false,
+      "halaCounters" => $item["halaCounters"] ?? false, "weaponAttack" => !empty($item["andAgain"]), "ignite" => $item["ignite"] ?? false, "inflame" => $item["inflame"] ?? false,
+    ];
+  }
+  $weaponAttacks = [];
+  foreach ($weapons as $index => $weapon) {
+    $weaponAttacks[$index] = [
+      "key" => "w" . $index, "power" => $weapon["power"], "goAgain" => $weapon["goAgain"], "isAA" => false,
+      "cost" => $weapon["cost"], "subtype" => $weapon["subtype"], "onHit" => $weapon["onHit"],
+      "setFlags" => $weapon["setFlags"], "goAgainFlags" => $weapon["goAgainFlags"], "draconicGoAgain" => $weapon["draconicGoAgain"] ?? false,
+      "chargedPower" => $weapon["chargedPower"] ?? false, "selfCost" => $weapon["selfCost"] ?? 0, "brute" => $weapon["brute"] ?? false,
+      "id" => $weapon["id"], "cond" => $weapon["cond"] ?? [], "dracAttack" => $weapon["dracAttack"] ?? false, "iraSecond" => $weapon["iraSecond"] ?? false,
+      "clearFlags" => $weapon["clearFlags"] ?? 0, "weaponAttack" => true, "halaCounters" => $weapon["halaCounters"] ?? false,
+      "hitUnlock" => $weapon["hitUnlock"] ?? false, "bolters" => $weapon["bolters"] ?? false,
+    ];
+  }
   $memo = [];
   $roots = [];
-  $search = function ($mask, $weaponMask, $ap, $chain, $pending, $flags, $depth)
-    use (&$search, &$memo, &$roots, &$arsLossMemo, $arsRule, $arsFlurry, $vanguard, $items, $weapons, $resources, $count, $leftover, $pitchAvailable, $costOf, $profile, $flagsMet, $flagValues, $usedMask, $actionPending, $keyMask, $opening, $chargeBonus, $playerID, $fang, $startOnline, $hala, $rereIndex, $rereDefense, $dynamoReset, $zenithBase, $flurryCopy, $graveFlames, $faiIndex, $graveFlameStart, $actionMask, $faiFree, $pressure) {
+  $expand = null;
+  $search = function ($mask, $weaponMask, $ap, $chain, $pending, $flags, $depth) use (&$expand, &$memo, $keyMask, $fang) {
     $key = "$mask:$weaponMask:$ap:" . ($flags & $keyMask) . ":" . ($chain === null ? "-" : $chain["key"] . ($chain["ga"] ? "g" : "") . (empty($chain["gaHit"]) ? "" : "h")
-      . ($fang ? ":" . ($chain["linkPower"] ?? "") . (empty($chain["markOnHit"]) ? "" : "m") . (empty($chain["draw"]) ? "" : "d") . (empty($chain["resolved"]) ? "" : "r") : "")) . ":" . implode(",", array_map(fn($p) => $p["key"], $pending));
+      . ($fang ? ":" . ($chain["linkPower"] ?? "") . (empty($chain["markOnHit"]) ? "" : "m") . (empty($chain["draw"]) ? "" : "d") . (empty($chain["resolved"]) ? "" : "r") : "")) . ":";
+    foreach ($pending as $pump) $key .= $pump["key"] . ",";
     if ($depth > 0 && isset($memo[$key])) return $memo[$key];
+    return $expand($mask, $weaponMask, $ap, $chain, $pending, $flags, $depth, $key);
+  };
+  $expand = function ($mask, $weaponMask, $ap, $chain, $pending, $flags, $depth, $key)
+    use ($search, &$memo, &$roots, &$leftoverMemo, &$arsLossMemo, &$shortfallMemo, $itemAttacks, $weaponAttacks, $arsRule, $arsFlurry, $vanguard, $items, $weapons, $count, $leftover, $shortfall, $profile, $flagsMet, $flagValues, $usedMask, $actionPending, $opening, $chargeBonus, $playerID, $fang, $startOnline, $hala, $rereIndex, $rereDefense, $dynamoReset, $zenithBase, $flurryCopy, $graveFlames, $faiIndex, $graveFlameStart, $actionMask, $faiFree, $pressure) {
     $open = $fang && $chain !== null && empty($chain["resolved"]) && ($chain["key"] == "root" || BotFangLinkMatters($chain, $flags));
     if ($open) {
       $best = [0.0, 0.0, 0.0, 0.0];
@@ -875,9 +904,11 @@ function BotSolveHand($cards, $playerID, $context = null)
         $best = [$best[0] + $chance * ($outcome[0] + $gain), $best[1] + $chance * $outcome[1], $best[2] + $chance * $outcome[2], $best[3] + $chance * ($outcome[3] ?? 0.0)];
       }
     } else {
-      $stop = $leftover($mask, $weaponMask, BotCredit($flags));
+      $credit = BotCredit($flags);
+      $stopKey = $mask . ":" . $weaponMask . ":" . $credit;
+      $stop = $leftoverMemo[$stopKey] ?? $leftover($mask, $weaponMask, $credit);
       if ($stop !== null && $arsRule && $depth > 0) {
-        $arsLoss = $arsLossMemo[$mask . ":" . $weaponMask . ":" . BotCredit($flags)] ?? [0.0, 0.0];
+        $arsLoss = $arsLossMemo[$stopKey] ?? [0.0, 0.0];
         if ($ap > 0) $stop -= $arsLoss[0];
         else if ($chain !== null && !empty($chain["weaponAttack"]) && empty($chain["isAA"]) && !isset($arsFlurry[$chain["id"] ?? ""])) $stop -= $arsLoss[1];
       }
@@ -888,8 +919,8 @@ function BotSolveHand($cards, $playerID, $context = null)
     else if (BotSolverOutOfTime()) return $best;
 
     $consider = function ($moveKey, $value, $damage, $nextMask, $nextWeaponMask, $nextAp, $nextChain, $nextPending, $nextFlags, $alt = null)
-      use (&$search, &$best, &$roots, $depth, $pitchAvailable, $costOf, $resources, $flags, $flagValues) {
-      if ($costOf($nextMask, $nextWeaponMask) - BotCredit($nextFlags) > $resources + $pitchAvailable($nextMask)) return;
+      use ($search, &$best, &$roots, &$shortfallMemo, $depth, $shortfall, $flags, $flagValues) {
+      if (($shortfallMemo[$nextMask][$nextWeaponMask] ?? $shortfall($nextMask, $nextWeaponMask)) > BotCredit($nextFlags)) return;
       foreach ($flagValues as $bit => $bonus) if (($nextFlags & ~$flags) & $bit) $value += $bonus;
       $result = $search($nextMask, $nextWeaponMask, $nextAp, $nextChain, $nextPending, $nextFlags, $depth + 1);
       if ($result[0] === -INF) return;
@@ -1057,15 +1088,7 @@ function BotSolveHand($cards, $playerID, $context = null)
       } else if ($item["kind"] == "banish") {
         $consider($moveKey, $item["bonus"], 0.0, $nextMask, $weaponMask, $ap, $chain, $pending, $flags | $item["setFlags"]);
       } else if ($item["kind"] == "attack" && $ap > 0) {
-        $attackInfo = [
-          "key" => $moveKey, "power" => $item["power"], "goAgain" => $item["goAgain"], "isAA" => $item["isAA"],
-          "cost" => $item["cost"], "subtype" => $item["subtype"], "onHit" => $item["onHit"],
-          "setFlags" => $item["setFlags"], "goAgainFlags" => $item["goAgainFlags"], "draconicGoAgain" => false, "brute" => $item["brute"] ?? false,
-          "id" => $item["id"], "cond" => $item["cond"] ?? [], "dracAttack" => $item["dracAttack"] ?? false, "red" => $item["red"] ?? false,
-          "lightning" => $item["lightning"] ?? false, "iraSecond" => $item["iraSecond"] ?? false,
-          "fang" => $item["fang"] ?? "", "draconicCard" => $item["draconicCard"] ?? false,
-          "halaCounters" => $item["halaCounters"] ?? false, "weaponAttack" => !empty($item["andAgain"]), "ignite" => $item["ignite"] ?? false, "inflame" => $item["inflame"] ?? false,
-        ];
+        $attackInfo = $itemAttacks[$index];
         $attack($attackInfo, $moveKey, $nextMask, $weaponMask);
         if ($item["id"] == "fire_that_burns_within_red") {
           $burns = ["power" => $attackInfo["power"] + 2, "selfCost" => -BOT_DRAW_VALUE] + $attackInfo;
@@ -1173,7 +1196,7 @@ function BotSolveHand($cards, $playerID, $context = null)
               }
             }
             if ($swing < 1) continue;
-            if ($costOf($nextMask, $weaponMask | (1 << $wIndex)) > $resources + $pitchAvailable($nextMask)) continue;
+            if ($shortfall($nextMask, $weaponMask | (1 << $wIndex)) > 0) continue;
             $holdMark = true;
             break;
           }
@@ -1212,15 +1235,7 @@ function BotSolveHand($cards, $playerID, $context = null)
         if ($weapon["needFlags"] > 0 && !$flagsMet($flags, $weapon["needFlags"])) continue;
         if (isset($weapon["needWeapon"]) && !($weaponMask & (1 << $weapon["needWeapon"]))) continue;
         $moveKey = "w" . $index;
-        $attack([
-          "key" => $moveKey, "power" => $weapon["power"], "goAgain" => $weapon["goAgain"], "isAA" => false,
-          "cost" => $weapon["cost"], "subtype" => $weapon["subtype"], "onHit" => $weapon["onHit"],
-          "setFlags" => $weapon["setFlags"], "goAgainFlags" => $weapon["goAgainFlags"], "draconicGoAgain" => $weapon["draconicGoAgain"] ?? false,
-          "chargedPower" => $weapon["chargedPower"] ?? false, "selfCost" => $weapon["selfCost"] ?? 0, "brute" => $weapon["brute"] ?? false,
-          "id" => $weapon["id"], "cond" => $weapon["cond"] ?? [], "dracAttack" => $weapon["dracAttack"] ?? false, "iraSecond" => $weapon["iraSecond"] ?? false,
-          "clearFlags" => $weapon["clearFlags"] ?? 0, "weaponAttack" => true, "halaCounters" => $weapon["halaCounters"] ?? false,
-          "hitUnlock" => $weapon["hitUnlock"] ?? false, "bolters" => $weapon["bolters"] ?? false,
-        ], $moveKey, $mask, $weaponMask | (1 << $index));
+        $attack($weaponAttacks[$index], $moveKey, $mask, $weaponMask | (1 << $index));
       }
     }
     if ($depth > 0) $memo[$key] = $best;
