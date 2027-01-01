@@ -78,6 +78,7 @@ $SET_DeprecatedFannedHandTipSeen = 64;
 $SET_DisableEffectPopups = 65;
 $SET_LeftHanded = 66;
 $SET_AppearOffline = 67; //Show as offline in your friends' friend lists
+$SET_DisablePitchAnimation = 68;
 
 function SettingsPieces()
 {
@@ -94,13 +95,13 @@ function IsUnsetAwareSetting($setting)
     global $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity;
     global $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize;
     global $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound;
-    global $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded;
+    global $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded, $SET_DisablePitchAnimation;
     $unsetAware = array_fill_keys([
       $SET_DisableParticles, $SET_DisableCardTilt, $SET_TapToPreviewPlay, $SET_DisableEquipmentGemButtons,
       $SET_CardSize, $SET_HoverImageSize, $SET_TransparencyIntensity, $SET_PlaymatIntensity,
       $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize,
       $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound,
-      $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded,
+      $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded, $SET_DisablePitchAnimation,
     ], true);
   }
   return isset($unsetAware[$setting]);
@@ -734,6 +735,7 @@ function SettingsIdMap()
     "DisableEffectPopups" => 65,
     "LeftHanded" => 66,
     "AppearOffline" => 67,
+    "DisablePitchAnimation" => 68,
   ];
   return $settingsToId;
 }
@@ -795,7 +797,7 @@ function SaveSettingInDatabase($setting)
     global $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen;
     global $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize;
     global $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound;
-    global $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded;
+    global $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded, $SET_DisablePitchAnimation;
     $persistable = array_fill_keys([
       $SET_DarkMode, $SET_ColorblindMode, $SET_Mute, $SET_Cardback, $SET_DisableStats,
       $SET_Language, $SET_Format, $SET_FavoriteDeckIndex, $SET_GameVisibility, $SET_AlwaysHoldPriority,
@@ -808,7 +810,7 @@ function SaveSettingInDatabase($setting)
       $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen,
       $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize,
       $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound,
-      $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded,
+      $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded, $SET_DisablePitchAnimation,
     ], true);
   }
   return isset($persistable[$setting]);
