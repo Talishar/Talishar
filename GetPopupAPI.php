@@ -216,7 +216,7 @@ switch ($popupType) {
     global $SET_ManualValda, $SET_AutoPitchForced, $SET_RequireYesNoAnswer, $SET_LandscapeTipSeen;
     global $SET_ReducedMotion, $SET_PromptTextSize, $SET_ChatTextSize;
     global $SET_SoundVolume, $SET_DisablePrioritySound, $SET_DisableShuffleSound, $SET_DisableHandReorderSound, $SET_DisablePlayerJoinedSound;
-    global $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded;
+    global $SET_HideLogNoise, $SET_DisableEffectPopups, $SET_LeftHanded, $SET_DisablePitchAnimation;
 
     $response->Settings = [];
     
@@ -289,6 +289,7 @@ switch ($popupType) {
       AddSettingFromDB($response->Settings, "HideLogNoise", 63, $dbSettings);
       AddSettingFromDB($response->Settings, "DisableEffectPopups", 65, $dbSettings);
       AddSettingFromDB($response->Settings, "LeftHanded", 66, $dbSettings);
+      AddSettingFromDB($response->Settings, "DisablePitchAnimation", 68, $dbSettings);
     } else {
       // Normal game settings
       $playerSettings = GetSettings($playerID);
@@ -347,6 +348,7 @@ switch ($popupType) {
       AddUnsetAwareSetting($response->Settings, "HideLogNoise", $SET_HideLogNoise, $playerSettings);
       AddUnsetAwareSetting($response->Settings, "DisableEffectPopups", $SET_DisableEffectPopups, $playerSettings);
       AddUnsetAwareSetting($response->Settings, "LeftHanded", $SET_LeftHanded, $playerSettings);
+      AddUnsetAwareSetting($response->Settings, "DisablePitchAnimation", $SET_DisablePitchAnimation, $playerSettings);
       $response->isSpectatingEnabled = GetCachePiece($gameName, 9) == "1";
     }
     break;

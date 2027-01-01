@@ -2885,6 +2885,7 @@ function PlayCard($cardID, $from, $dynCostResolved = -1, $index = -1, $uniqueID 
     GainPitchResources($currentPlayer, $cardID);
     $pitch[] = $cardID;
     $pitch[] = GetUniqueId($cardID, $currentPlayer);
+    SendPitchCardEvent($cardID, $currentPlayer, $from, $index);
     if (CardCaresAboutPitch($turn[3])) AddAdditionalCost($currentPlayer, $cardID);
     PitchAbility($cardID);
   }

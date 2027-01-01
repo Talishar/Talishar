@@ -636,6 +636,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   for ($i = $theirPitchCount - $pitchPieces; $i >= 0; $i -= $pitchPieces) {
     $pitchCard = JSONRenderedCard($showOppPitch ? $theirPitch[$i] : $TheirCardBack);
     if ($showOppPitch) $pitchCard->pitchValue = PitchValue($theirPitch[$i]);
+    if ($showOppPitch) $pitchCard->pitchUID = $theirPitch[$i + 1] ?? null; // names the card, so not while it's face down
     $opponentPitchArr[] = $pitchCard;
   }
   $response->opponentPitch = $opponentPitchArr;
@@ -897,6 +898,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   for($i = $myPitchCount - $pitchPieces; $i >= 0; $i -= $pitchPieces) {
     $pitchCard = JSONRenderedCard($myPitch[$i]);
     $pitchCard->pitchValue = PitchValue($myPitch[$i]);
+    $pitchCard->pitchUID = $myPitch[$i + 1] ?? null;
     $playerPitchArr[] = $pitchCard;
   }
   $response->playerPitch = $playerPitchArr;
@@ -1815,6 +1817,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
       }
       if ($turnPhase == "P" || $turnPhase == "CHOOSEHANDCANCEL" || $turnPhase == "CHOOSEDISCARDCANCEL" || $turnPhase == "PAYGOLDORPITCH" || $turnPhase == "CHOOSEGOLDTOPAY") {
         if ($turnPhase == "P") {
+          $response->playerPitchCost = intval($myResources[1]);
           $chiOwed = intval($myResources[3] ?? 0);
           $helpText .= " (" . $myResources[0] . " of " . $myResources[1];
           if ($chiOwed > 0) $helpText .= ", " . min(intval($myResources[2] ?? 0), $chiOwed) . " of " . $chiOwed . " chi";

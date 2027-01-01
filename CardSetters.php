@@ -297,14 +297,64 @@ function TakeDeckPutSkip($player, $zone, $index)
   return true;
 }
 
-function SendDeckPut($cardID, $deckPlayer, $where)
+// A PITCH_CARD event tells the frontend a card moved to its owner's pitch zone,
+// so it can fly the card there.
+// Value: player:cardID:zone:zoneOwner:slotIndex:handRef:hidden:pitchUID
+//   zone is HAND or DECK; zoneOwner is whose zone it left.
+//   hidden is ALL (face down to everyone) or OPP (face down to the zone owner's opponent).
+//   pitchUID is the unique ID of the card in the pitch zone.
+
+// The card just added to the top of $player's pitch zone came from $from.
+// "NOTED" means it was taken by REMOVEMYHAND, which noted where it was.
+function SendPitchCardEvent($cardID, $player, $from, $index = -1)
+{
+  $pitch = GetPitch($player);
+  $pitchUID = $pitch[count($pitch) - 1] ?? "-";
+  $zone = "HAND";
+  $owner = $player;
+  $ref = "-";
+  $hidden = "OPP";
+  switch ($from) {
+    case "HAND":
+      $ref = HandInstanceIDBeforeRemoval($player, $index, $cardID);
+      break;
+    case "DECK":
+      $zone = "DECK";
+      $index = 0;
+      $hidden = "ALL";
+      break;
+    case "NOTED":
+      $noted = TakeNotedSource($cardID);
+      if ($noted !== null) {
+        $zone = $noted["zone"];
+        $owner = $noted["player"];
+        $index = $noted["index"];
+        $ref = $noted["id"];
+      }
+      break;
+    default:
+      return;
+  }
+  $index = intval($index);
+  AddEvent("PITCH_CARD", "$player:$cardID:$zone:$owner:$index:$ref:$hidden:$pitchUID");
+}
+
+// Takes the source NoteDeckPutSource recorded for $cardID, if any.
+function TakeNotedSource($cardID)
 {
   foreach ($GLOBALS["deckPutSources"] ?? [] as $i => $source) {
     if ($source["cardID"] !== $cardID) continue;
     array_splice($GLOBALS["deckPutSources"], $i, 1);
-    AddEvent("DECK_PUT", $source["player"] . ":" . $source["zone"] . ":" . $source["index"] . ":" . $source["id"] . ":$deckPlayer:$where");
-    return;
+    return $source;
   }
+  return null;
+}
+
+function SendDeckPut($cardID, $deckPlayer, $where)
+{
+  $source = TakeNotedSource($cardID);
+  if ($source === null) return;
+  AddEvent("DECK_PUT", $source["player"] . ":" . $source["zone"] . ":" . $source["index"] . ":" . $source["id"] . ":$deckPlayer:$where");
 }
 
 function AddBottomDeck($cardID, $player, $from)
