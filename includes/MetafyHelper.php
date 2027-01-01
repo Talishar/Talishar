@@ -905,11 +905,11 @@ function GetReplaySlotTierMap()
 {
   return [
     'Fyendal Supporters' => 5,
-    'Seers of Ophidia' => 8,
-    'Arknight Shards' => 10,
-    'Light of Sol Gemini Circle' => 12,
-    'Lover of Grandeur' => 15,
-    'Sponsors of Trōpal-Dhani' => 20,
+    'Seers of Ophidia' => 10,
+    'Arknight Shards' => 15,
+    'Light of Sol Gemini Circle' => 20,
+    'Lover of Grandeur' => 35,
+    'Sponsors of Trōpal-Dhani' => 50,
   ];
 }
 
