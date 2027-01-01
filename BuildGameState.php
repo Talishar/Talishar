@@ -1812,6 +1812,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
       }
       if ($turnPhase == "P" || $turnPhase == "CHOOSEHANDCANCEL" || $turnPhase == "CHOOSEDISCARDCANCEL" || $turnPhase == "PAYGOLDORPITCH" || $turnPhase == "CHOOSEGOLDTOPAY") {
         if ($turnPhase == "P") {
+          $response->playerPitchCost = intval($myResources[1]);
           $chiOwed = intval($myResources[3] ?? 0);
           $helpText .= " (" . $myResources[0] . " of " . $myResources[1];
           if ($chiOwed > 0) $helpText .= ", " . min(intval($myResources[2] ?? 0), $chiOwed) . " of " . $chiOwed . " chi";
