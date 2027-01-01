@@ -549,7 +549,6 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     if (str_contains($layers[$i+2], "sigil") && $layers[$i+4] == "DESTROY") $borderColor = 9;
     $layer->card = JSONRenderedCard(cardNumber: $layerName, controller: $layers[$i + 1], lightningPlayed:"SKIP", borderColor:$borderColor, label:$label, goAgain:$layerGoAgain, uniqueID:$layerUID);
     $layer->layerID = $i;
-    $layer->layerUID = $layers[$i + 6] ?? null;
     $layer->isReorderable = false;
     $reorderableLayers[] = $layer;
   }
