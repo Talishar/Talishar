@@ -568,7 +568,7 @@ function KeepScabskinSpentAfterUndo()
   $record = ReadScabskinRoll();
   if ($record === null) return;
   ParseGamestate();
-  if ($record[0] != $currentTurn) return;
+  if ($record[0] != $currentTurn || $record[1] != $mainPlayer) return;
   $player = intval($record[1]);
   $index = FindCharacterIndex($player, "scabskin_leathers");
   if ($index == -1) return;
@@ -576,7 +576,7 @@ function KeepScabskinSpentAfterUndo()
   if ($character[$index + 1] != 2) return;
   $character[$index + 1] = 1;
   $character[$index + 5] = 0;
-  if ($mainPlayer == $player) $actionPoints = max(0, intval($actionPoints) - 1 + intval(intval($record[2]) / 2));
+  $actionPoints = max(0, intval($actionPoints) - 1 + intval(intval($record[2]) / 2));
   $skipWriteGamestate = false;
   WriteLog(CardLink("scabskin_leathers") . " stays used after the undo");
 }
