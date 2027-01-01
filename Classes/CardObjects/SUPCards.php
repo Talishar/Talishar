@@ -517,6 +517,9 @@ class hunter_or_hunted_blue extends Card {
   }
 
   function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
+    global $CombatChain;
+    $LinkCard = $CombatChain->FindCardUID($target);
+    $linkIndex = $LinkCard->Index();
     $player = $this->controller;
     $opponent = 3 - $player;
     $count = count(GetDeck($opponent));
@@ -529,7 +532,7 @@ class hunter_or_hunted_blue extends Card {
       AddDecisionQueue("WRITELOG", $player, "<b>📣{0}</b> is being hunted!", 1);
       //Adding the name to the card to track
       AddDecisionQueue("PREPENDLASTRESULT", $player, "NAMEDCARD|", 1);
-      AddDecisionQueue("ADDSTATICBUFF", $player, $target, 1);
+      AddDecisionQueue("ADDSTATICBUFF", $player, $linkIndex, 1);
       //revealing the top card
       AddDecisionQueue("PASSPARAMETER", $player, "THEIRDECK-0", 1);
       AddDecisionQueue("MZREVEAL", $player, "-", 1);
@@ -559,7 +562,8 @@ class hunter_or_hunted_blue extends Card {
   function OnDefenseReactionResolveEffects($from, $blockedFromHand) {
     global $combatChain;
     $index = count($combatChain) - CombatChainPieces();
-    AddLayer("TRIGGER", $this->controller, $this->cardID, target:$index);
+    $LinkCard = new ChainCard($index);
+    AddLayer("TRIGGER", $this->controller, $this->cardID, target:$LinkCard->UniqueID());
   }
 
   function ContractType($chosenName = '') {
