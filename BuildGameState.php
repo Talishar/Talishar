@@ -4,6 +4,7 @@ include_once "Libraries/SHMOPLibraries.php";
 include_once __DIR__ . "/includes/ModeratorList.inc.php";
 include_once __DIR__ . "/Libraries/DeckbuilderAltArts.php";
 include_once __DIR__ . "/Libraries/HeroArt.php";
+include_once __DIR__ . "/Libraries/ArsenalView.php";
 function GetChainCardSubcards($controller, ...$uniqueIDs) {
   if ($controller != 1 && $controller != 2) return NULL;
   $Auras = NULL;
@@ -616,9 +617,9 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     if (isset($theirDiscard[$i + 2])) {
       $mod = $theirDiscard[$i + 2];
       $isFaceDown = isFaceDownMod($mod);
-      $cardID = $isFaceDown ? $TheirCardBack : $theirDiscard[$i];
+      $cardID = $isFaceDown && !$isReplay ? $TheirCardBack : $theirDiscard[$i];
       $sType = ($theirGYSubtypes && !$isFaceDown) ? CardSubType($cardID) : "";
-      $discardCard = JSONRenderedCard($cardID, sType: $sType !== "" ? $sType : NULL);
+      $discardCard = JSONRenderedCard($cardID, overlay: $isFaceDown && $isReplay ? 1 : NULL, sType: $sType !== "" ? $sType : NULL);
       $pile = $isFaceDown ? "DOWN" : GraveyardPile($cardID, $otherPlayer, $theirGYPileHero);
       if ($pile !== "") $discardCard->pile = $pile;
       $opponentDiscardArray[] = $discardCard;
@@ -671,14 +672,14 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     $cardID = $theirBanish[$i];
     $mod = strstr($theirBanish[$i + 1], '-', true) ?: $theirBanish[$i + 1];
     $action = $currentPlayer == $playerID && IsPlayable($theirBanish[$i], $turnPhase, "THEIRBANISH", $i) ? 15 : 0;
-    $label = "";
-    if (isFaceDownMod($mod) && !$isGameOver) {
+    $label = FaceDownBanishLabel($mod);
+    if (isFaceDownMod($mod) && !$isGameOver && !$isReplay) {
       $cardID = $TheirCardBack;
     }
     else if ($mod == "INT") {
         $overlay = 1;
-        $label = "Intimidated";
     }
+    else if ($isReplay && isFaceDownMod($mod)) $overlay = 1;
     else $border = CardBorderColor($theirBanish[$i], "BANISH", $action > 0, $otherPlayer, $mod);
 
     $banishCard = JSONRenderedCard($cardID, $action, $overlay, borderColor: $border, actionDataOverride: strval($i), label: $label);
@@ -751,7 +752,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     if($isGameOver && isset($theirCharacter[$i + 12])) {
       $theirCharacter[$i + 12] = "UP";
     }
-    if (($theirCharacter[$i + 12] ?? "-") == "UP" || $playerID == 3 && $isCasterMode || $isGameOver) {
+    if (($theirCharacter[$i + 12] ?? "-") == "UP" || $playerID == 3 && $isCasterMode || $isGameOver || $isReplay) {
       if(($theirCharacter[$i + 1] ?? 0) > 0) {
       [$blockValue, $powerValue] = $i > 0 && $facing != "DOWN" ? CharacterPrintedValues($theirChar, $otherPlayer) : [NULL, NULL];
       $characterContents[] = JSONRenderedCard(
@@ -866,7 +867,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
       $mod = strstr($facing, '-', true) ?: $facing;
       $border = CardBorderColor($myDiscard[$i], "GY", $action == 36, $viewerSlotPlayerID, $mod, $i, $playableFromGraveyard);
       $cardID = $myDiscard[$i];
-      if($mod == "DOWN") {
+      if($mod == "DOWN" || $isReplay && isFaceDownMod($mod)) {
         $overlay = 1;
         $border = 0;
       }
@@ -935,20 +936,19 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
   //My Banish
   $playerBanishArr = [];
   for ($i = 0; $i < $myBanishCount; $i += $banishPieces) {
-    $label = "";
     $overlay = 0;
     $action = $currentPlayer == $playerID && IsPlayable($myBanish[$i], $turnPhase, "BANISH", $i) ? 14 : 0;
     $mod = strstr($myBanish[$i + 1], '-', true) ?: $myBanish[$i + 1];
+    $label = FaceDownBanishLabel($mod);
     $border = CardBorderColor($myBanish[$i], "BANISH", $action > 0, $viewerSlotPlayerID, $mod);
     $cardID = $myBanish[$i];
-    if($mod == "DOWN") {
+    if($mod == "DOWN" || $mod == "DEEPRECESSES" || $isReplay && isFaceDownMod($mod)) {
       $overlay = 1;
       $border = 0;
     }
     elseif (isFaceDownMod($mod) && $playerID == 3 && !$isGameOver) $cardID = $MyCardBack;
     if ($mod == "INT") {
       $overlay = 1;
-      $label = "Intimidated";
     }
     if (isset($myBanish[$i + 2])) {
       $label = GetCardEffectLabel($myBanish[$i + 2], $currentTurnEffects) ?: $label;
@@ -1034,7 +1034,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     }
     if ($restriction !== "" && str_contains($restriction, ' ')) $restriction = str_replace(' ', '_', $restriction);
     $facing = $isGameOver ? "UP" : ($myCharacter[$i + 12] ?? "-");
-    if($playerID == 3 &&( $myCharacter[$i + 12] ?? "-") == "DOWN" && !$isGameOver) {
+    if($playerID == 3 &&( $myCharacter[$i + 12] ?? "-") == "DOWN" && !$isGameOver && !$isReplay) {
       $myCharData[] = JSONRenderedCard(
         $MyCardBack);
     }
@@ -1135,7 +1135,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
           isFrozen: IsFrozenMZ($theirArsenal, "ARS", $i, $otherPlayer),
           actionDataOverride: strval($i),
           powerCounters: $theirArsenal[$i + 6] ?? 0,
-          uniqueID: $theirArsenal[$i + 5]
+          uniqueID: ArsenalViewID($theirArsenal[$i + 5])
         );
       } else $theirArse[] = JSONRenderedCard(
         cardNumber: $TheirCardBack,
@@ -1143,7 +1143,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
         facing: $theirArsenal[$i + 1],
         countersMap: (object) ["counters" => $theirArsenal[$i + 3]],
         isFrozen: IsFrozenMZ($theirArsenal, "ARS", $i, $otherPlayer),
-        uniqueID: $theirArsenal[$i + 5]
+        uniqueID: ArsenalViewID($theirArsenal[$i + 5])
       );
     }
   }
@@ -1155,7 +1155,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
           cardNumber: $TheirCardBack,
           controller: OtherPlayer($playerID),
           facing: "DOWN", // Technically false, but we currently do not store the facing of an arsenal card once it left the arsenal zone. Likely will be reported as bug at some point
-          uniqueID: $combatChain[$j + 7]
+          uniqueID: ArsenalViewID($combatChain[$j + 7])
         );
       }
     }
@@ -1176,7 +1176,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
           facing: $myArsenal[$i + 1],
           countersMap: (object) ["counters" => $myArsenal[$i + 3]],
           isFrozen: IsFrozenMZ($myArsenal, "ARS", $i, $viewerSlotPlayerID),
-          uniqueID: $myArsenal[$i + 5]
+          uniqueID: ArsenalViewID($myArsenal[$i + 5])
         );
       } else {
         $playable = $playerID == $currentPlayer && $turnPhase != "P" && IsPlayable($myArsenal[$i], $turnPhase, "ARS", $i, $restriction);
@@ -1195,7 +1195,7 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
           countersMap: (object) ["counters" => $myArsenal[$i + 3]],
           isFrozen: IsFrozenMZ($myArsenal, "ARS", $i, $viewerSlotPlayerID),
           powerCounters: $myArsenal[$i + 6] ?? 0,
-          uniqueID: $myArsenal[$i + 5]
+          uniqueID: ArsenalViewID($myArsenal[$i + 5])
         );
       }
     }
@@ -1211,7 +1211,8 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
     $isDraconic = DelimStringContains($Link->Talents(), "DRACONIC", $playerID);
     $chainLinkOutput[] = [
       'result' => $hasHit ? "hit" : "no-hit",
-      'isDraconic' => $isDraconic
+      'isDraconic' => $isDraconic,
+      'attackingCard' => ['cardNumber' => $chainLinks[$i][0] ?? "-", 'controller' => $chainLinks[$i][1] ?? $mainPlayer]
     ];
   }
   $response->combatChainLinks = $chainLinkOutput;
@@ -1741,13 +1742,17 @@ function BuildGameStateResponse($gameName, $playerID, $authKey, $sessionData = [
       $eventType = $events[$i];
       $eventValue = $events[$i + 1] ?? null;
       if ($isReplay && isset(UndoRequestEventTypes()[$eventType])) continue;
+      if ($eventType == "ARSENALFROMDECK") {
+        $eventValue = ArsenalFromDeckViewValue($eventValue);
+        if ($eventValue === null) continue;
+      }
       // CLASHDASH: Dash's own deck reveal skip animation for Dash IO since they already see the top of their decks.
       if ($eventType == "CLASHDASH") {
         $clashParts = explode(":", $eventValue ?? "");
         if (intval($clashParts[0]) == intval($playerID)) continue;
         $eventType = "CLASH";
       }
-      if ($eventType == "PEEK" &&intval(explode(":", $eventValue ?? "", 2)[0]) != intval($playerID)) continue;
+      if ($eventType == "PEEK" && !$isReplay && intval(explode(":", $eventValue ?? "", 2)[0]) != intval($playerID)) continue;
       $thisEvent = new stdClass();
       $thisEvent->eventType = $eventType;
       $thisEvent->eventValue = $eventValue;

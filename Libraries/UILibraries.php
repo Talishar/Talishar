@@ -647,8 +647,17 @@ function CardLink($caption, $cardNumber="-", $recordMenu = false)
 
 function isFaceDownMod($mod)
 {
-  static $faceDownMods = ["INT" => true, "DOWN" => true, "UZURI" => true, "NTSTONERAIN" => true, "STONERAIN" => true, "TRAPDOOR" => true];
+  static $faceDownMods = ["INT" => true, "DOWN" => true, "UZURI" => true, "NTSTONERAIN" => true, "STONERAIN" => true, "TRAPDOOR" => true, "DEEPRECESSES" => true];
   return isset($faceDownMods[$mod]);
+}
+
+function FaceDownBanishLabel($mod)
+{
+  return match ($mod) {
+    "INT" => "Intimidated",
+    "DEEPRECESSES" => "Deep Recesses",
+    default => "",
+  };
 }
 
 function BanishPile($cardID, $mod, $player)

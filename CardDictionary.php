@@ -1733,7 +1733,7 @@ function GetResolvedAbilityName($cardID, $from = "-"): string
 }
 
 
-function IsPlayable($cardID, $phase, $from, $index = -1, &$restriction = null, $player = "", $pitchRestriction = ""): bool
+function IsPlayable($cardID, $phase, $from, $index = -1, &$restriction = null, $player = "", $pitchRestriction = "", $checkGranted = true): bool
 {
   global $currentPlayer;
   $restriction = "";
@@ -1762,7 +1762,10 @@ function IsPlayable($cardID, $phase, $from, $index = -1, &$restriction = null, $
       $gyFacing = $gyDiscard[$index + 2] ?? "UP";
     }
     if (!PlayableFromGraveyard($cardID, $gyFacing, $player, $index) && !AbilityPlayableFromGraveyard($cardID, $index)) return false;
-  } elseif (($from == "COMBATCHAINATTACKS" || $from == "PASTCHAINLINK") && (!AbilityPlayableFromCombatChain($cardID, "-") || !CanPlayInstant($phase))) return false;
+  } elseif (($from == "COMBATCHAINATTACKS" || $from == "PASTCHAINLINK") && (!AbilityPlayableFromCombatChain($cardID, "-") || !CanPlayInstant($phase))) {
+    // a past chain link can also be activated for abilities it has gained (e.g. from Horrors of the Past)
+    return $from == "COMBATCHAINATTACKS" && $checkGranted && PastLinkAbilityToActivate($cardID, $player, $index, $phase) != "-";
+  }
   $character = &GetPlayerCharacter($player);
   $cardType = CardType($cardID, $from, $currentPlayer);
   $subtype = null;
@@ -4873,7 +4876,38 @@ function GetClass($cardID, $player, $from="-", $uniqueID="-") {
       if ($effect !== "-") $rv->AddAbilities($effect->AbilitiesToAdd());
     }
   }
+  else if ($from === "COMBATCHAINATTACKS") {
+    // $uniqueID is the past chain link attack's unique ID: add abilities granted by its buffs
+    global $ChainLinks;
+    $LinkCard = $ChainLinks->FindAttackUID($uniqueID);
+    if ($LinkCard->ID() === $cardID) {
+      foreach (explode(",", $LinkCard->AddedOnHits()) as $buff) {
+        if ($buff === "" || $buff === "-") continue;
+        $effect = GetClass(ExtractCardID($buff), $LinkCard->PlayerID());
+        if ($effect === "-") continue;
+        $abilities = $effect->AbilitiesToAdd(explode("-", $buff, 2)[1] ?? "-");
+        if ($abilities !== "") $rv->AddAbilities($abilities);
+      }
+    }
+  }
   return $rv;
+}
+
+// cardIDs of abilities a past chain link's attack has gained (e.g. from Horrors of the Past)
+function PastLinkGrantedAbilityIDs($cardID, $player, $linkNum) {
+  global $ChainLinks;
+  $card = GetClass($cardID, $player, "COMBATCHAINATTACKS", $ChainLinks->GetLink($linkNum)->AttackCard()->UniqueID());
+  if ($card === "-") return [];
+  return array_map(fn($ability) => $ability->cardID, $card->addedAbilities);
+}
+
+// the cardID to activate when a past chain link is clicked: its own ability, or one it has gained
+function PastLinkAbilityToActivate($cardID, $player, $linkNum, $phase) {
+  if (AbilityPlayableFromCombatChain($cardID) && IsPlayable($cardID, $phase, "COMBATCHAINATTACKS", $linkNum, player:$player, checkGranted:false)) return $cardID;
+  foreach (PastLinkGrantedAbilityIDs($cardID, $player, $linkNum) as $abilityID) {
+    if (AbilityPlayableFromCombatChain($abilityID) && IsPlayable($abilityID, $phase, "COMBATCHAINATTACKS", $linkNum, player:$player, checkGranted:false)) return $abilityID;
+  }
+  return "-";
 }
 
 function ResolveCardClassName($cardID) {

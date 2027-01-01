@@ -1308,4 +1308,20 @@ function BotGainEnablesPlay($playerID, $gain, $attackOnly = false)
   return false;
 }
 
+function BotBaitNode($playerID)
+{
+  global $turn, $mainPlayer, $CombatChain;
+  if (intval($mainPlayer) != intval($playerID) || ($turn[0] != "M" && $turn[0] != "A")) return null;
+  $attackUID = $turn[0] == "A" ? $CombatChain->AttackCard()->OriginUniqueID() : null;
+  $auras = &GetAuras($playerID);
+  for ($i = 0, $count = count($auras), $pieces = AuraPieces(); $i < $count; $i += $pieces) {
+    if ($auras[$i] != "bait" || ($attackUID !== null && $auras[$i + 6] != $attackUID)) continue;
+    if (!IsPlayable("bait", $turn[0], "PLAY", $i)) continue;
+    $cost = BotEffectiveCost("bait", "PLAY", $i, AbilityCost("bait"));
+    if (BotCheapestPitch($playerID, $cost - intval(GetResources($playerID)[0] ?? 0), []) === null) continue;
+    return ["bait", "Aura", $i, 1];
+  }
+  return null;
+}
+
 ?>

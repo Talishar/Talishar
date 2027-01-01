@@ -289,11 +289,11 @@ function DestroyItemForPlayer($player, $index, $skipDestroy = false)
   else return "";
 }
 
-function StealItem($srcPlayer, $index, $destPlayer, $from, $mod=0)
+function StealItem($srcPlayer, $index, $destPlayer, $from, $mod=0, $realSteal=true)
 {
   global $CS_NumGoldCreated;
   $srcItems = &GetItems($srcPlayer);
-  if ($srcItems[$index] == "gold") {
+  if ($srcItems[$index] == "gold" && $realSteal) {
     UndestroyHook($destPlayer);
     IncrementClassState($destPlayer, $CS_NumGoldCreated);
     $Hero = new CharacterCard(0, $destPlayer);

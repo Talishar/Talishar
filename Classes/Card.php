@@ -992,9 +992,10 @@ class Card {
     return GeneratedHasDominate($this->cardID);
   }
 
-  function AbilitiesToAdd() {
+  // comma separated cardIDs whose abilities this effect grants. $param is the suffix of the effect/buff ID, if any
+  function AbilitiesToAdd($param = "-") {
     if (isset($this->baseCard) && method_exists($this->baseCard, "AbilitiesToAdd"))
-      return $this->baseCard->AbilitiesToAdd();
+      return $this->baseCard->AbilitiesToAdd($param);
     return "";
   }
 
@@ -1511,5 +1512,11 @@ class Card {
     if (isset($this->baseCard) && method_exists($this->baseCard, "ETASteamCounters"))
       return $this->baseCard->ETASteamCounters();
     return 0;
+  }
+
+  function HasRustCounters() {
+    if (isset($this->baseCard) && method_exists($this->baseCard, "HasRustCounters"))
+      return $this->baseCard->HasRustCounters();
+    return false;
   }
 }

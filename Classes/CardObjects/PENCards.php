@@ -733,8 +733,12 @@ class predatory_plating extends Card {
   }
 
   function IsPlayRestricted(&$restriction, $from = '', $index = -1, $resolutionCheck = false) {
-    global $CombatChain, $ChainLinks, $mainPlayer;
-    if (LayerStepPower($this->controller) >= 6 && $this->controller == $mainPlayer) return false;
+    global $CombatChain, $ChainLinks, $mainPlayer, $Stack;
+    if (LayerStepPower($this->controller) >= 6 && $this->controller == $mainPlayer) {
+      $Attack = $Stack->BottomLayer();
+      if (TypeContains($Attack->CardID(), "AA"))
+        return false;
+    }
     $activeLinkCardCount = $CombatChain->NumCardsActiveLink();
     for ($i = 0; $i < $activeLinkCardCount; ++$i) {
       $Card = $CombatChain->Card($i, true);
@@ -4214,7 +4218,8 @@ class deep_recesses_of_existence_blue extends Card {
     $Link = new ChainLink($i);
     $LinkCard = $Link->GetLinkCard($j);
     $destPlayer = str_contains($LinkCard->From(), "THEIR") ? $defPlayer : $mainPlayer;
-    BanishCardForPlayer($LinkCard->OriginalCardID(), $destPlayer, "CC", mod:"DOWN");
+    $originalID = $LinkCard->OriginalCardID();
+    BanishCardForPlayer($originalID, $destPlayer, "CC", mod:$originalID == $this->cardID ? "DEEPRECESSES" : "DOWN");
     $LinkCard->Remove();
     if (GetClassState($defPlayer, $CS_HealthLost) > 0) {
       Await($this->controller, "MZRemoveAndBanish", from:"GY", banishedBy:$this->cardID, banisher:$this->controller, prepend:true, final:true);
@@ -7023,10 +7028,9 @@ class doomsaying_red extends Card {
     foreach ([$this->controller, $this->controller == 1 ? 2 : 1] as $player) {
       for ($i = 0; $i < $numCounters; ++$i) {
         $numRemaining = $numCounters - $i;
-        AddDecisionQueue("MULTIZONEINDICES", $player, "MYAURAS");
-        AddDecisionQueue("SETDQCONTEXT", $player, "Destroy $numRemaining aura(s) you control", 1);
-        AddDecisionQueue("CHOOSEMULTIZONE", $player, "<-", 1);
-        AddDecisionQueue("MZDESTROY", $player, "<-", 1);
+        Await($player, "MultiZoneIndices", search:"MYAURAS");
+        Await($player, "ChooseMultiZone", context:"Destroy $numRemaining aura(s) you control");
+        Await($player, "MZDestroy", effectController:$this->controller, final:$numRemaining==0);
       }
     }
   }

@@ -2127,7 +2127,7 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
       $combatChainState[$parameter]++;
       return $lastResult;
     case "INCREMENTCOMBATCHAINSTATEBY":
-      $combatChainState[$parameter] += $lastResult;
+      $combatChainState[$parameter] = intval($combatChainState[$parameter]) + intval($lastResult);
       return $lastResult;
     case "INCREMENTCLASSSTATEBY":
       IncrementClassState($player, $parameter, intval($lastResult));
@@ -4098,11 +4098,11 @@ function DecisionQueueStaticEffect($phase, $player, $parameter, $lastResult)
           Tap($indices[$i], $player, 0);
         }
       }
-      if (str_starts_with($zone, "MY") && GetPerchedAllies($player) != "") {
+      if ($zone == "MYALLY" && GetPerchedAllies($player) != "") {
         $myPerched = explode(",", GetPerchedAllies($player));
         foreach($myPerched as $j) Tap("MYCHAR-".$j, $player, 0);
       }
-      else if(str_starts_with($zone, "THEIR") && GetPerchedAllies($otherPlayer) != "") {
+      else if($zone == "THEIRALLY" && GetPerchedAllies($otherPlayer) != "") {
         $theirPerched = explode(",", GetPerchedAllies($otherPlayer));
         foreach($theirPerched as $j) Tap("THEIRCHAR-".$j, $player, 0);
       }

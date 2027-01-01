@@ -2039,7 +2039,7 @@ function ApplyBasePowerSetEffect($effectID, $effectPlayerID, $attackID, $basePow
       break;
     case "cosmic_awakening_blue":
       $basePower = match($effects[1]) {
-        "1" => 10, "2" => 15, "3" => 20,
+        "1" => 10, "2" => 15, default => 20,
       };
       break;
     case "ghostly_touch":

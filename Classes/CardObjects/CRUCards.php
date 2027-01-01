@@ -2311,17 +2311,42 @@ class runeblood_barrier_yellow extends Card {
 // }
 
 
-// class talishar_the_lost_prince extends Card {
+class talishar_the_lost_prince extends Card {
+  function __construct($controller) {
+    $this->cardID = "talishar_the_lost_prince";
+    $this->controller = $controller;
+  }
 
-//   function __construct($controller) {
-//     $this->cardID = "talishar_the_lost_prince";
-//     $this->controller = $controller;
-//     }
+  function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
+    return "";
+  }
 
-//   function PlayAbility($from, $resourcesPaid, $target = '-', $additionalCosts = '-', $uniqueID = '-1', $layerIndex = -1) {
-//     return "";
-//   }
-// }
+  function AbilityType($index = -1, $from = '-') {
+    return "AA";
+  }
+
+  function AbilityCost() {
+    return 2;
+  }
+
+  function PayAdditionalCosts($from, $index = '-') {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $CharacterCard->AddCounters(1);
+  }
+
+  function BeginEndTurnAbilities($index) {
+    $CharacterCard = new CharacterCard($index, $this->controller);
+    $uid = $CharacterCard->UniqueID();
+    AddLayer("TRIGGER", $this->controller, $this->cardID, $uid);
+  }
+
+  function ProcessTrigger($uniqueID, $target = '-', $additionalCosts = '-', $from = '-') {
+    $Character = new PlayerCharacter($this->controller);
+    $Sword = $Character->FindCardUID($target);
+    if ($Sword->Index() != -1 && $Sword->NumCounters() >=3)
+      $Sword->Destroy();
+  }
+}
 
 
 // class teklovossens_workshop_red extends Card {

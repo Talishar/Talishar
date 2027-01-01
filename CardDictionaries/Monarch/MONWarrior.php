@@ -90,11 +90,11 @@
 
   function BoltynChargePowerOnPastChainLinks($player)
   {
-    global $mainPlayer, $chainLinks, $chainLinkSummary;
+    global $mainPlayer, $chainLinks;
     if ($player != $mainPlayer || empty($chainLinks)) return;
 
     $character = &GetPlayerCharacter($player);
-    $boltynCount = 0;
+    $boltyns = [];
     $characterCount = count($character);
     $characterPieces = CharacterPieces();
     for ($i = 0; $i < $characterCount; $i += $characterPieces) {
@@ -102,21 +102,19 @@
       if ($hero != "boltyn" && $hero != "ser_boltyn_breaker_of_dawn" && $hero != "shiyana_diamond_gemini") continue;
       if (($character[$i + 1] ?? 0) != 2 || ($character[$i + 12] ?? "DOWN") == "DOWN") continue;
       if ($hero == "shiyana_diamond_gemini") $hero = ShiyanaCharacter($hero, $player);
-      if ($hero == "boltyn" || $hero == "ser_boltyn_breaker_of_dawn") ++$boltynCount;
+      if ($hero == "boltyn" || $hero == "ser_boltyn_breaker_of_dawn") $boltyns[] = $hero;
     }
-    if ($boltynCount == 0) return;
+    if (count($boltyns) == 0) return;
 
     $defPlayer = 3 - $player;
     $linkPieces = ChainLinksPieces();
-    $summaryPieces = ChainLinkSummaryPieces();
     foreach ($chainLinks as $linkNum => $link) {
       if (($link[1] ?? null) != $player || ($link[2] ?? 0) != 1) continue;
       $linkCount = count($link);
       for ($i = $linkPieces; $i < $linkCount; $i += $linkPieces) {
         if (($link[$i + 1] ?? null) != $defPlayer || ($link[$i + 2] ?? 0) != 1) continue;
         if (CardType($link[$i]) != "AA") continue;
-        $powerIndex = $linkNum * $summaryPieces + 1;
-        if (isset($chainLinkSummary[$powerIndex])) $chainLinkSummary[$powerIndex] += $boltynCount;
+        foreach ($boltyns as $hero) AddPastLinkPower($linkNum, 1, $hero);
         break;
       }
     }

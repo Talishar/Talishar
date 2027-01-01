@@ -171,6 +171,11 @@ class horrors_of_the_past_yellow extends Card {
 		AddLayer("TRIGGER", $this->controller, $this->cardID, "-", "ATTACKTRIGGER");
 	}
 
+	// the copied text is stored as the buff "horrors_of_the_past_yellow-{copiedCardID}"
+	function AbilitiesToAdd($param = "-") {
+		return $param != "-" ? $param : "";
+	}
+
 	function ProcessAttackTrigger($target, $uniqueID) {
 		global $chainLinks, $combatChain;
 		for ($i = count($chainLinks) - 1; $i >=0; --$i) {

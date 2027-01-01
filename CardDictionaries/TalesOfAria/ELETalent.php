@@ -47,7 +47,7 @@
         return "";
       case "plume_of_evergrowth":
         $params = explode("-", $target);
-        $index = SearchdiscardForUniqueID($params[1], $currentPlayer);
+        $index = SearchdiscardForUniqueID($params[1] ?? "-", $currentPlayer);
         if ($index != -1) {
           AddDecisionQueue("PASSPARAMETER", $currentPlayer, "MYDISCARD-" . $index, 1);
           AddDecisionQueue("MZADDZONE", $currentPlayer, "MYHAND", 1);
@@ -79,7 +79,7 @@
         return "";
       case "sow_tomorrow_red": case "sow_tomorrow_yellow": case "sow_tomorrow_blue":
         $params = explode("-", $target);
-        $index = SearchdiscardForUniqueID($params[1], $currentPlayer);
+        $index = SearchdiscardForUniqueID($params[1] ?? "-", $currentPlayer);
         if ($index != -1) {
           AddDecisionQueue("PASSPARAMETER", $currentPlayer, "MYDISCARD-" . $index, 1);
           AddDecisionQueue("MZADDZONE", $currentPlayer, "MYBOTDECK", 1);

@@ -592,8 +592,9 @@ function MZGainControlAwait($player) {
   global $dqVars;
   $target = $dqVars["MZIndex"] ?? "-";
   $temporary = $dqVars["temporary"] ?? 0;
+  $realSteal = $dqVars["realSteal"] ?? true;
   if ($target != "-")
-    MZGainControl($player, $target, $temporary);
+    MZGainControl($player, $target, $temporary, $realSteal);
 }
 
 function ArcaneHitEffectAwait($player) {

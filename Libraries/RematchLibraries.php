@@ -12,8 +12,9 @@ function ResetGameGUIDForRematch(): string
 
 function QueueRematchPrompt(int $player, string $question): void
 {
-  global $EffectContext;
+  global $EffectContext, $decisionQueue;
   $EffectContext = "-";
+  $decisionQueue = [];
   AddDecisionQueue("YESNO", $player, $question);
 }
 

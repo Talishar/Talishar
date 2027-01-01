@@ -45,6 +45,17 @@ class ChainLinks {
 		return implode(",", $found);
   }
 
+	// finds a past chain link's attack by unique ID, even if it has since left the chain
+	function FindAttackUID($uid) {
+		if ($uid === "" || $uid === "-" || $uid == -1) return new LinkCard(-1, -1);
+		$numLinks = $this->NumLinks();
+		for ($i = 0; $i < $numLinks; ++$i) {
+			$Card = $this->GetLink($i)->AttackCard();
+			if ($Card->UniqueID() == $uid) return $Card;
+		}
+		return new LinkCard(-1, -1);
+	}
+
 	function RemoveOriginUID($uid) {
 		$numLinks = $this->NumLinks();
 		for ($i = 0; $i < $numLinks; ++$i) {

@@ -268,6 +268,7 @@ function ROSPlayAbility($cardID, $from, $resourcesPaid, $target = "-", $addition
         if ($MZInds == "PASS") $MZInds = "";
         $pastChoices = GetPastChainLinkCards($currentPlayer, asMZInd: true, subtype:"Aura");
         $MZInds = CombineSearches($MZInds, $pastChoices);
+        if ($MZInds == "") $MZInds = "PASS";
         AddDecisionQueue("PASSPARAMETER", $currentPlayer, $MZInds);
       }
       AddDecisionQueue("CHOOSEMULTIZONE", $currentPlayer, "<-", 1);

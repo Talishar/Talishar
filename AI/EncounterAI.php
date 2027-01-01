@@ -103,6 +103,11 @@ function EncounterAI()
           else ContinueDecisionQueue($choice);
         }
       }
+      else if(($baitNode = BotBaitNode($currentPlayer)) !== null)
+      {
+        if($AIDebug) WriteLog("AI Branch - Bait");
+        PlayCardAttempt($baitNode);
+      }
       else if(($turn[0] == "INSTANT" || $turn[0] == "D") && ($polarityNode = BotArcanePolarityNode($currentPlayer)) !== null)
       {
         PlayCardAttempt($polarityNode);

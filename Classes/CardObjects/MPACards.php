@@ -1036,8 +1036,6 @@ class patrons_lockbox_valuables_blue extends Card {
 }
 
 class patrons_lockbox_carriers_blue extends Card {
-  // Go again
-  // When you complete a contract, destroy this. If you do, create 2 Silver tokens.
   function __construct($controller) {
     $this->cardID = "patrons_lockbox_carriers_blue";
     $this->controller = $controller;

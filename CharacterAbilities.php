@@ -316,9 +316,8 @@ function MainCharacterEndTurnAbilities()
   global $mainClassState, $CS_HitsWDawnblade, $CS_AttacksWithWeapon, $mainPlayer, $CS_NumNonAttackCards, $defPlayer;
   global $CS_NumAttackCards, $CS_ArcaneDamageDealt;
   $mainCharacter = &GetPlayerCharacter($mainPlayer);
-  $mainCharCount = count($mainCharacter);
   $characterPieces = CharacterPieces();
-  for ($i = 0; $i < $mainCharCount; $i += $characterPieces) {
+  for ($i = 0; $i < count($mainCharacter); $i += $characterPieces) {
     $characterID = ShiyanaCharacter($mainCharacter[$i]);
     switch ($characterID) {
       case "kassai_cintari_sellsword":
@@ -1116,10 +1115,6 @@ function EquipPayAdditionalCosts($cardIndex)
         $character[$cardIndex + 2] -= 3;
         IncrementClassState($currentPlayer, $CS_TunicTicks, 1);
       }
-      break;
-    case "talishar_the_lost_prince": //Talishar rust counters
-      $character[$cardIndex + 1] = 1;
-      ++$character[$cardIndex + 2];
       break;
     case "primeval_bellow_blue":
     case "bravo_showstopper":

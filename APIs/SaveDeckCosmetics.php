@@ -146,8 +146,12 @@ try {
   mysqli_commit($conn);
   InvalidateDeckCosmeticCache($userID, $decklink);
 } catch (Exception $e) {
-  mysqli_rollback($conn);
-  mysqli_close($conn);
+  try {
+    mysqli_rollback($conn);
+    mysqli_close($conn);
+  } catch (Throwable $rollbackError) {
+    error_log("SaveDeckCosmetics rollback failed: " . $rollbackError->getMessage());
+  }
   DeckCosmeticsError("Failed to save deck customization. Please try again later.", 500);
 }
 

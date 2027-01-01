@@ -535,8 +535,9 @@ function ProcessInput($playerID, $mode, $buttonInput, $cardID, $chkCount, $chkIn
       $index = $cardID; //Overridden to be index instead
       $combatChainAttacks = GetCombatChainAttacks();
       if (!isset($combatChainAttacks[$index])) break;
-      $cardID = $combatChainAttacks[$index];
-      if (AbilityPlayableFromCombatChain($cardID) && IsPlayable($cardID, $turn[0], "COMBATCHAINATTACKS", intdiv($index, ChainLinksPieces()))) {
+      // the link's own ability, or one it has gained (e.g. Horrors of the Past playing Prey on Insecurity's ability)
+      $cardID = PastLinkAbilityToActivate($combatChainAttacks[$index], $playerID, intdiv($index, ChainLinksPieces()), $turn[0]);
+      if ($cardID != "-") {
         SetClassState($playerID, $CS_PlayIndex, $index);
         PlayCard($cardID, "COMBATCHAINATTACKS", -1, $index, "-", zone: "COMBATCHAINATTACKS");
       }
@@ -1108,6 +1109,7 @@ function ProcessInput($playerID, $mode, $buttonInput, $cardID, $chkCount, $chkIn
         AddDecisionQueue("OVER", $playerID, "-");
       }
       else {
+        $GLOBALS["decisionQueue"] = [];
         AddDecisionQueue("QUICKREMATCH", $otherPlayer, "-", 1);
       }
       ProcessDecisionQueue();
@@ -1634,8 +1636,9 @@ function ReorderTriggerEntries($triggerOrder, $submittedCardIDs)
 // rearranged trigger order, swap the line for the explicit command so replays reproduce it.
 function RecordPassAsReplayCommand($player, $command)
 {
-  global $gameName;
-  if (IsReplay()) return;
+  global $gameName, $MakeStartGameBackup;
+  // Until the start-of-game snapshot is saved, replays already contain this pass
+  if (IsReplay() || !empty($MakeStartGameBackup)) return;
   $filename = "./Games/$gameName/commandfile.txt";
   $contents = @file_get_contents($filename);
   if (!is_string($contents)) $contents = "";
@@ -1897,7 +1900,7 @@ function ChainLinkBeginResolutionEffects()
 function ResolveChainLink()
 {
   global $combatChain, $combatChainState, $mainPlayer, $defPlayer, $CCS_CombatDamageReplaced, $CCS_LinkTotalPower;
-  global $CCS_DamageDealt;
+  global $CCS_DamageDealt, $CCS_AttackEffects;
   BuildMainPlayerGameState();
 
   $totalPower = 0;
@@ -1906,6 +1909,7 @@ function ResolveChainLink()
   EvaluateCombatChain($totalPower, $totalDefense, $powerModifiers);
 
   SetCombatChainState($CCS_LinkTotalPower, $totalPower);
+  SetCombatChainState($CCS_AttackEffects, SerializeAttackEffects($totalPower, $powerModifiers));
 
   LogCombatResolutionStats($totalPower, $totalDefense);
   $targets = explode(",", GetAttackTarget());
@@ -2126,7 +2130,7 @@ function FinalizeChainLink($chainClosed = false)
   global $turn, $actionPoints, $combatChain, $mainPlayer, $currentPlayer, $combatChainState, $actionPoints, $CCS_DamageDealt;
   global $mainClassState, $CS_AttacksWithWeapon, $CCS_GoesWhereAfterLinkResolves, $CS_LastAttack, $CCS_LinkTotalPower, $CS_NumSwordAttacks, $chainLinks, $chainLinkSummary;
   global $CS_AnotherWeaponGainedGoAgain, $CCS_HitThisLink, $CS_ModalAbilityChoosen, $CS_NumSpectralShieldAttacks, $CombatChain;
-  global $layerPriority, $Stack, $AttackQueue, $attackQueue, $CurrentTurnEffects, $CS_ResolvingLayerUniqueID;
+  global $layerPriority, $Stack, $AttackQueue, $attackQueue, $CurrentTurnEffects, $CS_ResolvingLayerUniqueID, $CCS_AttackEffects;
   BuildMainPlayerGameState();
   if (DoesAttackHaveGoAgain() && !$chainClosed) {
     $attackID = $combatChain[0] ?? "";
@@ -2159,6 +2163,7 @@ function FinalizeChainLink($chainClosed = false)
   $chainLinkSummary[] = ColorOverride($combatChain[0] ?? "", $mainPlayer);
   $chainLinkSummary[] = "";
   $resolvedValuesSlot = count($chainLinkSummary) - 1;
+  $chainLinkSummary[] = GetCombatChainState($CCS_AttackEffects) ?: "-";
 
   if (!$chainClosed) {
     ResolutionStepEffectTriggers();
@@ -2506,7 +2511,6 @@ function FinalizeTurn()
   $countDefChar = count($defCharacter);
   $charPieces = CharacterPieces();
   for ($i = $countMainChar - $charPieces + 1; $i >= 1; $i -= $charPieces) {
-    if ($mainCharacter[$i - 1] == "talishar_the_lost_prince" && $mainCharacter[$i + 1] >= 3) $mainCharacter[$i] = 0; //Destroy Talishar if >= 3 rust counters
     if ($mainCharacter[$i + 6] == 1) {
       DestroyCharacter($mainPlayer, $i-1); //Destroy if it was flagged for destruction
     }
@@ -5083,6 +5087,18 @@ function AddEvent($type, $value)
   global $events;
   $events[] = $type;
   $events[] = $value;
+}
+
+function ReplaceLastEvent($replacedType, $type, $value)
+{
+  global $events;
+  $eventPieces = EventPieces();
+  for ($i = count($events) - $eventPieces; $i >= 0; $i -= $eventPieces) {
+    if ($events[$i] != $replacedType) continue;
+    array_splice($events, $i, $eventPieces);
+    break;
+  }
+  AddEvent($type, $value);
 }
 
 function ConsumeUndoRequestEvents()

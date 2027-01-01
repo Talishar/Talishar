@@ -657,7 +657,7 @@ class fractal_replication_red extends Card {
 		return $this->controller == $mainPlayer ? $this->AttackAbilityIDs() : $this->DefendAbilityIDs();
 	}
 
-	function AbilitiesToAdd() {
+	function AbilitiesToAdd($param = "-") {
 		return implode(",", $this->AttackAbilityIDs());
 	}
 

@@ -341,7 +341,7 @@ function MSTPlayAbility($cardID, $from, $resourcesPaid, $target = "-", $addition
       return "";
     case "cosmic_awakening_blue":
       $chiArray = explode(",", SearchCardList($additionalCosts, $currentPlayer, subtype: "Chi"));
-      $amountChiPitch = count($chiArray);
+      $amountChiPitch = min(3, count($chiArray));
       if (SearchCardList($additionalCosts, $currentPlayer, subtype: "Chi") != "") {
         AddCurrentTurnEffect("$cardID-$amountChiPitch", $currentPlayer);
       }
