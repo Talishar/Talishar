@@ -535,11 +535,13 @@ function ContractType($cardID, $chosenName="-", $player=1)
   }
 }
 
-function ContractCompleted($player, $cardID)
+function ContractCompleted($player, $cardID, $cardNumber = 0, $link = -1)
 {
-  global $CS_NumContractsCompleted, $EffectContext, $CurrentTurnEffects;
+  global $CS_NumContractsCompleted, $EffectContext, $CurrentTurnEffects, $chainLinks;
   WriteLog("Player " . $player . " completed the contract for " . CardLink($cardID, $cardID));
   IncrementClassState($player, $CS_NumContractsCompleted);
+  if ($link == -1) $link = count($chainLinks ?? []);
+  AddEvent("CONTRACT_COMPLETED", "$player:$link:$cardNumber:" . GetClassState($player, $CS_NumContractsCompleted));
   LogContractCompletedStats($player, $cardID);
   if($EffectContext == "coercive_tendency_blue") AddCurrentTurnEffect("coercive_tendency_blue", $player);
   $Items = new Items($player);
@@ -592,7 +594,7 @@ function CheckInfectContracts($player, $aura, $number) {
     if ($chainCard->PlayerID() != $player) continue;
     if ($i > 0 && !TypeContains($chainCard->ID(), "DR")) continue; // only dreacts are active while defending
     $contractType = ContractType($chainCard->ID(), player:$player);
-    if($contractType != "" && CheckInfectContract($contractType, $aura)) ContractCompleted($player, $chainCard->ID());
+    if($contractType != "" && CheckInfectContract($contractType, $aura)) ContractCompleted($player, $chainCard->ID(), $i);
     if ($i == 0) {
       $extraText = GetHorrorsBuff();
       $contractType = ContractType($extraText, player:$player);
@@ -608,11 +610,11 @@ function CheckInfectContracts($player, $aura, $number) {
       if($chainLinks[$i][$j+1] != $player) continue;
       if ($j > 0 && !TypeContains($chainLinks[$i][$j], "DR")) continue; // only dreacts are active while defending
       $contractType = ContractType($chainLinks[$i][$j], player:$player);
-      if($contractType != "" && CheckInfectContract($contractType, $aura)) ContractCompleted($player, $chainLinks[$i][$j]);
+      if($contractType != "" && CheckInfectContract($contractType, $aura)) ContractCompleted($player, $chainLinks[$i][$j], intdiv($j, $chainLinksPieces), $i);
       if ($j == 0) {
         $extraText = GetHorrorsBuff($i);
         $contractType = ContractType($extraText, $player);
-        if($contractType != "" && CheckInfectContract($contractType, $aura)) ContractCompleted($player, $extraText);
+        if($contractType != "" && CheckInfectContract($contractType, $aura)) ContractCompleted($player, $extraText, 0, $i);
       }
     }
   }
@@ -631,7 +633,7 @@ function CheckHitContracts($mainPlayer, $otherPlayer)
     $chainCard = $CombatChain->Card($i, cardNumber:true);
     if ($chainCard->PlayerID() == $defPlayer && !TypeContains($chainCard->ID(), "DR")) continue;
     $contractType = ContractType($chainCard->ID(), player:$mainPlayer);
-    if($contractType != "" && CheckHitContract($contractType, $otherPlayer)) ContractCompleted($mainPlayer, $chainCard->ID());
+    if($contractType != "" && CheckHitContract($contractType, $otherPlayer)) ContractCompleted($mainPlayer, $chainCard->ID(), $i);
     if ($i == 0) {
       $extraText = GetHorrorsBuff();
       $contractType = ContractType($extraText, player:$mainPlayer);
@@ -646,11 +648,11 @@ function CheckHitContracts($mainPlayer, $otherPlayer)
       if($chainLinks[$i][$j+2] == 0) continue;
       $contractType = ContractType($chainLinks[$i][$j], player:$mainPlayer);
       if ($chainLinks[$i][$j+1] == $defPlayer && !TypeContains($chainCard->ID(), "DR")) continue;
-      if($contractType != "" && CheckHitContract($contractType, $otherPlayer)) ContractCompleted($mainPlayer, $chainLinks[$i][$j]);
+      if($contractType != "" && CheckHitContract($contractType, $otherPlayer)) ContractCompleted($mainPlayer, $chainLinks[$i][$j], intdiv($j, $chainLinksPieces), $i);
       if ($j == 0) {
         $extraText = GetHorrorsBuff($i);
         $contractType = ContractType($extraText, player:$mainPlayer);
-        if($contractType != "" && CheckHitContract($contractType, $otherPlayer)) ContractCompleted($mainPlayer, $extraText);
+        if($contractType != "" && CheckHitContract($contractType, $otherPlayer)) ContractCompleted($mainPlayer, $extraText, 0, $i);
       }
     }
   }
@@ -683,7 +685,7 @@ function CheckContracts($banishedBy, $cardBanished)
         $chosenName = explode("|", $buff, 2)[1] ?? "-";
     }
     $contractType = ContractType($chainCard->ID(), $chosenName, $banishedBy);
-    if($contractType != "" && CheckContract($contractType, $cardBanished, $banishedBy)) ContractCompleted($banishedBy, $chainCard->ID());
+    if($contractType != "" && CheckContract($contractType, $cardBanished, $banishedBy)) ContractCompleted($banishedBy, $chainCard->ID(), $i);
   }
   $chainLinksCount = count($chainLinks);
   $chainLinksPieces = ChainLinksPieces();
@@ -705,7 +707,7 @@ function CheckContracts($banishedBy, $cardBanished)
           $chosenName = explode("|", $buff, 2)[1] ?? "-";
       }
       $contractType = ContractType($chainLinks[$i][$j], $chosenName, $banishedBy);
-      if($contractType != "" && CheckContract($contractType, $cardBanished, $banishedBy)) ContractCompleted($banishedBy, $chainLinks[$i][$j]);
+      if($contractType != "" && CheckContract($contractType, $cardBanished, $banishedBy)) ContractCompleted($banishedBy, $chainLinks[$i][$j], intdiv($j, $chainLinksPieces), $i);
     }
   }
 }

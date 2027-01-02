@@ -317,7 +317,7 @@ function AnimationEventTypes()
   static $animationTypes = [
     "ARSENALFROMDECK" => true, "DECKBOLT" => true, "DECK_PUT" => true,
     "HERO_FLIP" => true, "RIPTIDE_SPIKES" => true, "SHARPEN" => true, "DRAW" => true,
-    "SCABSKIN_ROLL" => true,
+    "SCABSKIN_ROLL" => true, "CONTRACT_COMPLETED" => true,
   ];
   return $animationTypes;
 }
